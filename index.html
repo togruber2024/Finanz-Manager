@@ -264,6 +264,22 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 @media print{#dlg div[style*="max-height"],#dlg .scroll{max-height:none!important;overflow:visible!important}}
 #iTbl td input[type=month]{width:132px!important;padding-left:6px;padding-right:4px}#iTbl td select{width:170px}#iTbl td input[type=text]{width:130px}#iTbl{overflow-x:auto}
 .pendrow input{border-color:#e0a400!important;background:#fff8e1!important}:root[data-theme="dark"] .pendrow input{background:#3a2c10!important}
+/* ===== iPhone / schmale Bildschirme ===== */
+.closelist{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ci{min-width:0}.ci-main b{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+@media (max-width:980px){.closelist{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){
+  .top-inner{flex-wrap:wrap;row-gap:4px;padding:8px 12px 4px}
+  .top-inner .brand{flex:1;min-width:0}
+  nav.tabs{order:3;flex:1 0 100%;margin:0 -4px}
+  #ovShare td:nth-child(2){display:none}
+  #ovShare td{width:auto!important;padding-left:4px;padding-right:4px}
+  #ovShare td:first-child{overflow-wrap:anywhere}
+  .ci{padding:10px}.ci-main{gap:8px}
+}
+@media (max-width:420px){#ovShare td:nth-child(3){display:none}}
+#cpCarYear{overflow-x:auto}@media (max-width:700px){#cpCarYear table{font-size:13px}#cpCarYear th,#cpCarYear td{padding-left:4px;padding-right:4px}}
+.view p.desc{text-align:left}@media (max-width:480px){.closelist{grid-template-columns:1fr}.ci{flex-direction:row;align-items:center;justify-content:space-between}.view p.sub{text-align:left}}
 
 </style>
 </head>
@@ -690,7 +706,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 16; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 17; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2262,6 +2278,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.17','iPhone-Ansicht','Auf schmalen Bildschirmen stehen die Reiter in einer eigenen Zeile (mit „…“-Menü), Tabellen und der Monatsabschluss passen in die Breite.'],
   ['0.16','Vermögensstand automatisch','Beim Import eines Kontoauszugs (PDF oder CSV) legt die App den Vermögensstand zum Monatsende selbst an: Girokonto aus dem Auszug, die übrigen Konten vom Vormonat. Nur Trade Republic trägst du noch ein – der Monatsabschluss erinnert daran.'],
   ['0.15','Amazon-Bestellungen','Die Amazon-Bestellliste (Order History.csv) im Import mit ins Feld ziehen: Bei Amazon-Buchungen schlägt die App den gekauften Artikel als Beschreibung vor, Kleidung landet direkt in „Kleidung & Schuhe“.'],
   ['0.14','DKB-Umsatzliste (CSV)','Der CSV-Export der DKB-Umsatzliste wird wie der Kontoauszug eingelesen: Kartenzahlungen zählen zum Kaufdatum, vorgemerkte Umsätze werden erst übernommen, wenn sie gebucht sind.'],
