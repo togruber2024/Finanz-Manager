@@ -190,6 +190,11 @@ dialog{position:fixed}
 .cu-done button{height:34px;border:1px solid #9fd3b4;border-radius:9px;background:#fff;color:#1f7a45;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;padding:0 12px}
 .cu-done .cu-news{font-weight:600}.cu-done .cu-x{border:0;background:none;color:#5f7a6a;padding:0 10px}
 
+/* Auswahlfelder: eigener Pfeil mit Abstand zum Rand (wie Classroom-Manager) */
+select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;padding-right:32px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23718096' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px}
+:root[data-theme="dark"] select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9b6c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9b6c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+
 </style>
 </head>
 <body>
@@ -613,7 +618,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 9; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 10; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1731,6 +1736,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.10','Auswahlfelder','Der Pfeil in Auswahlfeldern hat jetzt Abstand zum Rand.'],
   ['0.09','Druck ohne Leerseite','Beim Drucken einer Lohnabrechnung entsteht keine zweite, leere Seite mehr.'],
   ['0.08','Update-Hinweis','Neue Versionen werden oben angekündigt („Jetzt aktualisieren“ / „Später“). Nach dem Update erscheint kurz „Aktualisiert auf Version …“ mit „Was ist neu?“.'],
   ['0.07','Kennnummern in Lohnabrechnungen','Der Nachbau speichert Aktenzeichen, Personal-Nr., Steuer-ID sowie Gehalts- und VL-Konto (maskiert wie im Original).'],
