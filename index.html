@@ -263,6 +263,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 @media print{.no-print{display:none!important}.slip tr.chg td,.slip .chgm{background:none!important}.taxrep{color:#000}.taxrep td,.taxrep th{color:#000}}
 @media print{#dlg div[style*="max-height"],#dlg .scroll{max-height:none!important;overflow:visible!important}}
 #iTbl td input[type=month]{width:132px!important;padding-left:6px;padding-right:4px}#iTbl td select{width:170px}#iTbl td input[type=text]{width:130px}#iTbl{overflow-x:auto}
+.pendrow input{border-color:#e0a400!important;background:#fff8e1!important}:root[data-theme="dark"] .pendrow input{background:#3a2c10!important}
 
 </style>
 </head>
@@ -689,7 +690,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 15; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 16; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1070,20 +1071,20 @@ function dedupeRows(rows){
   return rows;
 }
 async function readFiles(files){
-  const all=[]; PP_USED=new Set();
+  const all=[], anchors=[]; PP_USED=new Set();
   const texts=new Map(); let ppN=null, amN=null;
   for(const f of files){if(/\.csv$/i.test(f.name)||/csv/.test(f.type)){try{const tx=await readText(f);texts.set(f,tx);if(isPayPalCsv(tx)){ppN=(ppN||0)+ppImport(tx)}else if(isAmazonCsv(tx)){amN=(amN||0)+amzImport(tx)}}catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}}}
   if(ppN!=null||amN!=null){save();toast([ppN!=null?`PayPal: ${fnum(ppN)} neue Zahlungen`:'',amN!=null?`Amazon: ${fnum(amN)} neue Bestellungen`:''].filter(Boolean).join(' · ')+' übernommen');if(!IMP)rImport()}
   for(const f of files){
     try{
-      if(texts.has(f)){const x=texts.get(f);if(!isPayPalCsv(x)&&!isAmazonCsv(x))all.push(...parseCsv(x))}
+      if(texts.has(f)){const x=texts.get(f);if(!isPayPalCsv(x)&&!isAmazonCsv(x)){const L=parseCsv(x);all.push(...L);anchors.push({...LAST_ANCHOR,list:L})}}
       else if(/\.csv$/i.test(f.name)||/csv/.test(f.type)) continue;
-      else all.push(...parseStatementLines(await pdfLines(f)));
+      else {const L=parseStatementLines(await pdfLines(f));all.push(...L);anchors.push({...LAST_ANCHOR,list:L})}
     }catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}
   }
   const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text.slice(0,50);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
   if(!uniq.length){if(ppN==null&&amN==null)toast('Keine Buchungen gefunden');return}
-  IMP=dedupeRows(uniq.map(classifyBooking)); IMP_F='all'; rImport();
+  IMP=dedupeRows(uniq.map(classifyBooking)); IMP_BAL=monthEndBalances(anchors); IMP_F='all'; rImport();
 }
 function readText(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{let t=r.result;if(/Ã¤|Ã¶|Ã¼/.test(t)){const r2=new FileReader();r2.onload=()=>res(r2.result);r2.readAsText(f,'ISO-8859-1');}else res(t)};r.onerror=rej;r.readAsText(f,'UTF-8')})}
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Laden fehlgeschlagen: '+src));document.head.appendChild(s)})}
@@ -1102,12 +1103,13 @@ async function pdfLines(file){
 }
 function deAmt(s){return parseFloat(s.replace(/\./g,'').replace(',','.'))}
 function parseStatementLines(lines){
-  const out=[]; let cur=null; let stop=false;
+  const out=[]; let cur=null; let stop=false; LAST_ANCHOR={};
   const NEW=/^\s*(\d{2})\.(\d{2})\.(\d{4})\s+(\S.*?)\s{2,}(-?[\d.]+,\d{2})\s*$/;
   const EXP=/^\s*(\d{2})\.(\d{2})\.(\d{2})\s{2,}(\S.*?)\s{2,}(-?[\d,]*\d\.\d{2})\s*$/;
   const FOOT=/Deutsche Kreditbank AG|DEUTSCHE KREDITBANK|Kontoauszug \d+\/\d{4}|Seite \d+ von|^Girokonto \d|Datum\s+Erläuterung|Heidestraße|Taubenstraße|Ein Unternehmen der|Bayerischen Landesbank|Winkelmeier|Vorstand|Vorsitzender|Telefon 0|Telefax 0|info@dkb|www\.dkb|Handelsregister|USt-ID|BIC:|Berlin-Charlottenburg|HRB 34165|Export Umsatzliste|Anzahl der Umsätze|Zeitraum:/;
   const isExport=lines.slice(0,40).some(l=>/Export Umsatzliste/.test(l));
   for(const l of lines){
+    {const k=l.match(/Kontostand am (\d\d)\.(\d\d)\.(\d{4})(.*?)(-?[\d.]+,\d\d)\s*(?:€|EUR)?\s*$/);if(k){const d=`${k[3]}-${k[2]}-${k[1]}`,v=deAmt(k[5]);if(/Auszug/.test(k[4]))LAST_ANCHOR.from=d;else if(/um \d/.test(k[4])){LAST_ANCHOR.c=d;LAST_ANCHOR.bal=v}}}
     if(/Kontostand am .*(um|Auszug)|Neuer Kontostand|Rechnungsabschluss/.test(l)){if(cur){out.push(cur);cur=null}stop=/um \d|Neuer|Rechnungsabschluss/.test(l);continue}
     let m=isExport?null:l.match(NEW), me=isExport?l.match(EXP):null;
     if(m){if(cur)out.push(cur);stop=false;cur={date:`${m[3]}-${m[2]}-${m[1]}`,type:m[4].trim(),amt:deAmt(m[5]),text:[]};continue}
@@ -1129,6 +1131,7 @@ function parseCsv(text){
     if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"')q=true; else if(c===sep){row.push(f);f=''} else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''} else if(c!=='\r')f+=c}
   if(f||row.length){row.push(f);rows.push(row)}
+  LAST_ANCHOR={}; {const kr=rows.find(r=>/^Kontostand vom/i.test((r[0]||'').trim()));if(kr){const k=kr[0].match(/(\d\d)\.(\d\d)\.(\d{2,4})/);if(k){LAST_ANCHOR.c=(k[3].length===2?'20'+k[3]:k[3])+'-'+k[2]+'-'+k[1];LAST_ANCHOR.bal=deAmt(String(kr[1]||'').replace(/[^\d,.-]/g,''))}}}
   const hi=rows.findIndex(r=>r.some(c=>/betrag/i.test(c))&&r.some(c=>/datum|buchungstag/i.test(c)));
   if(hi<0) throw new Error('CSV-Kopfzeile nicht erkannt');
   const H=rows[hi].map(h=>h.trim().toLowerCase());
@@ -1219,9 +1222,11 @@ $('#iCommit').onclick=()=>{
       if(r.kind!=='salary'&&r.kind!=='transfer'&&r.kind!=='cash'&&r.cat!=='verkauf'&&r.key&&r.key!=='?') learn(r);
     }
     if(take.length){S.settings.importSinceBackup=true;S.settings.lastImport=today()}
+    const wNew=wealthAuto(IMP_BAL);
     HINTS=importHints(allRows,newTx);
     for(const r of allRows)if(r.rule&&r.rule.fix&&r.kind!=='done'&&r.b.date>(r.rule.lastDate||'')){r.rule.lastAmt=r.amt;r.rule.lastDate=r.b.date}
     save(); IMP=null; rImport(); toast(`${n} Posten übernommen${sal?' · Gehalt in '+sal+' Monat(en) eingetragen':''}`);
+    if(wNew) toast(`${wNew} Vermögensstand/-stände angelegt – Trade Republic bitte ergänzen`);
     if(HINTS.length) setTimeout(showHints,250);
   };
   if(noDesc.length) openDlg(`<h2>${noDesc.length} Posten ohne Beschreibung</h2><p>Sie werden mit dem Händlernamen aus dem Kontoauszug gespeichert (z. B. „AMAZON“). Du kannst die Beschreibung später im Monat ändern.</p>`,[['Zurück'],['Trotzdem übernehmen','primary',go]]);
@@ -1496,7 +1501,7 @@ function rWealth(){
   wealthTable(W);
 }
 function wealthTable(W){
-  $('#wTbl').innerHTML='<table><tr><th>Datum</th><th class="num">Summe</th><th class="num">Δ</th><th>Notiz</th><th></th></tr>'+W.slice().reverse().map((s,i,arr)=>{const p=arr[i+1];return `<tr><td>${new Date(s.date).toLocaleDateString('de-DE')}</td><td class="num">${fmt0(s.total)}</td><td class="num ${p&&s.total<p.total?'down-bad':''}">${p?fmt0(s.total-p.total):''}</td><td class="small muted">${esc(s.note)}</td><td class="right">${s.values?`<button class="btn sm" data-wedit="${s.date}">Bearbeiten</button>`:''}</td></tr>`}).join('')+'</table>';
+  $('#wTbl').innerHTML='<table><tr><th>Datum</th><th class="num">Summe</th><th class="num">Δ</th><th>Notiz</th><th></th></tr>'+W.slice().reverse().map((s,i,arr)=>{const p=arr[i+1];return `<tr><td>${new Date(s.date).toLocaleDateString('de-DE')}</td><td class="num">${fmt0(s.total)}</td><td class="num ${p&&s.total<p.total?'down-bad':''}">${p?fmt0(s.total-p.total):''}</td><td class="small muted">${s.pending&&s.pending.length?'<span class="badge">vorläufig</span> ':''}${esc(s.note)}</td><td class="right">${s.values?`<button class="btn sm" data-wedit="${s.date}">Bearbeiten</button>`:''}</td></tr>`}).join('')+'</table>';
 }
 function rProj(start){
   start=start??(wealthSeries().slice(-1)[0]?.total||0);
@@ -1516,11 +1521,12 @@ function wealthDialog(date){
   const vals=s?s.values:(last?last.values:S.wealth.accounts.map(()=>0)); let d=s?s.date:(last?nextYm(last.date.slice(0,7)):NOW_YM)+'-01';
   openDlg(`<h2>${s?'Kontostand bearbeiten':'Neuer Kontostand'}</h2><p class="desc mb">${s?'':'Vorbelegt mit dem letzten Stand – nur Abweichungen ändern.'}</p>
     <div class="formrow"><label>Datum</label><input type="date" name="date" value="${d}" required></div>
-    ${S.wealth.accounts.map((a,i)=>`<div class="formrow"><label>${esc(a)}</label><input type="number" step="0.01" name="a${i}" value="${vals[i]??0}"></div>`).join('')}
+    ${s&&s.auto?`<p class="small muted mb">Automatisch angelegt: Girokonto aus dem Kontoauszug, übrige Konten vom Vormonat übernommen.${s.pending&&s.pending.length?' <b>Markierte Werte bitte aktualisieren.</b>':''}</p>`:''}
+    ${S.wealth.accounts.map((a,i)=>{const p=s&&s.pending&&s.pending.includes(i);return `<div class="formrow ${p?'pendrow':''}"><label>${esc(a)}${p?' <span class="badge">bitte aktualisieren</span>':''}</label><input type="number" step="0.01" name="a${i}" value="${vals[i]??0}"></div>`}).join('')}
     <div class="formrow"><label>Notiz</label><input type="text" name="note" value="${esc(s?.note||'')}"></div>`,
     [...(s?[['Löschen','danger',()=>{S.wealth.snaps=S.wealth.snaps.filter(x=>x!==s);save();render()}]]:[]),['Abbrechen'],['Speichern','primary',f=>{
       const o={date:f.date.value,values:S.wealth.accounts.map((_,i)=>r2(parseFloat(f['a'+i].value)||0)),note:f.note.value.trim()};
-      if(s) Object.assign(s,o); else {S.wealth.snaps=S.wealth.snaps.filter(x=>x.date!==o.date);S.wealth.snaps.push(o)}
+      if(s){Object.assign(s,o);delete s.pending;delete s.auto} else {S.wealth.snaps=S.wealth.snaps.filter(x=>x.date!==o.date);S.wealth.snaps.push(o)}
       save();render();toast('Gespeichert')}]]);
 }
 $('#wNew').onclick=()=>wealthDialog();
@@ -1918,6 +1924,37 @@ function openDlg(html,buttons,onClose){
   d.onclose=()=>{if(!done){done=true;onClose&&onClose()}};
   d.showModal();
 }
+
+// ---------- Vermögensstand automatisch aus dem Kontoauszug ----------
+let LAST_ANCHOR={}, IMP_BAL=new Map();
+const lastDay=ym=>{const [y,m]=ym.split('-').map(Number);return ym+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')};
+function monthEndBalances(anchors){
+  const out=new Map();
+  for(const a of anchors){
+    if(!a.c||a.bal==null||isNaN(a.bal)||!a.list.length) continue;
+    const from=a.from||a.list.map(b=>b.date).sort()[0];
+    let ym=from.slice(0,7);
+    for(let i=0;i<14&&ym<=a.c.slice(0,7);i++,ym=nextYm(ym)){
+      const E=lastDay(ym); if(E<from||E>=a.c) continue;
+      out.set(E,r2(a.bal-sum(a.list.filter(b=>b.date>E).map(b=>b.amt))));
+    }
+  }
+  return out;
+}
+const isVolatile=a=>/trade republic|depot|portfolio|etf|aktien|krypto/i.test(a);
+function wealthAuto(bal){
+  const W=S.wealth; const gi=W.accounts.findIndex(a=>/girokonto/i.test(a)); if(gi<0||!bal||!bal.size) return 0;
+  const vol=W.accounts.map((a,i)=>isVolatile(a)?i:-1).filter(i=>i>=0); let n=0;
+  for(const [E,v] of [...bal].sort()){
+    const date=nextYm(E.slice(0,7))+'-01'; let s=W.snaps.find(x=>x.date===date);
+    if(s&&s.values){if(s.auto){s.values[gi]=v}continue}
+    const prev=W.snaps.filter(x=>x.values&&x.date<date).sort((a,b)=>a.date.localeCompare(b.date)).pop();
+    const vals=prev?prev.values.slice():W.accounts.map(()=>0); vals[gi]=v;
+    W.snaps.push({date,values:vals,note:'',auto:true,pending:vol}); n++;
+  }
+  return n;
+}
+
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
@@ -1954,7 +1991,9 @@ function closingState(ym){
       detail:impOk?'':inMonth.length?`bisher bis ${de(inMonth[inMonth.length-1])} importiert`:'noch keine Buchungen aus diesem Monat'},
     {k:'slip',label:'Gehaltsmitteilung eingelesen',auto:!!(S.payslips||{})[ym],man:!!C.slip,go:()=>show('pay'),mark:'keine erhalten',
       detail:'kommt nur bei Änderungen – sonst „keine erhalten“'},
-    {k:'wealth',label:'Vermögensstand eingetragen',auto:snapOk,man:!!C.wealth,go:()=>show('wealth'),detail:'Kontostände zum Monatsende'},
+    (()=>{const sn=(S.wealth.snaps||[]).find(s=>s.date>=ym+'-25'&&s.date<=nx+'-15');const pend=sn&&sn.pending&&sn.pending.length?sn.pending.map(i=>S.wealth.accounts[i]):null;
+      if(pend){const tr=pend.every(a=>/trade republic/i.test(a));return {k:'wealth',label:tr?'Trade Republic aktualisieren':'Depotwerte aktualisieren',auto:false,man:!!C.wealth,go:()=>{show('wealth');wealthDialog(sn.date)},detail:`Girokonto steht schon drin – nur noch ${pend.length===1?'1 Wert':pend.length+' Werte'} eintragen`}}
+      return {k:'wealth',label:'Vermögensstand eingetragen',auto:snapOk,man:!!C.wealth,go:()=>show('wealth'),detail:'Kontostände zum Monatsende'}})(),
     {k:'backup',label:'Sicherung erstellt',auto:bkOk,man:!!C.backup,go:()=>backupDialog(),detail:st.importSinceBackup?'nach dem letzten Import noch nicht gesichert':'nach Monatsende noch nicht gesichert'}
   ];
 }
@@ -2223,6 +2262,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.16','Vermögensstand automatisch','Beim Import eines Kontoauszugs (PDF oder CSV) legt die App den Vermögensstand zum Monatsende selbst an: Girokonto aus dem Auszug, die übrigen Konten vom Vormonat. Nur Trade Republic trägst du noch ein – der Monatsabschluss erinnert daran.'],
   ['0.15','Amazon-Bestellungen','Die Amazon-Bestellliste (Order History.csv) im Import mit ins Feld ziehen: Bei Amazon-Buchungen schlägt die App den gekauften Artikel als Beschreibung vor, Kleidung landet direkt in „Kleidung & Schuhe“.'],
   ['0.14','DKB-Umsatzliste (CSV)','Der CSV-Export der DKB-Umsatzliste wird wie der Kontoauszug eingelesen: Kartenzahlungen zählen zum Kaufdatum, vorgemerkte Umsätze werden erst übernommen, wenn sie gebucht sind.'],
   ['0.13','PayPal-Daten','Den PayPal-Aktivitätsbericht (CSV) einfach im Import mit ins Feld ziehen: Die App erkennt bei PayPal-Buchungen Händler und – wo vorhanden – den Artikel und schlägt ihn als Beschreibung vor.'],
