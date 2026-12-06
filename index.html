@@ -181,6 +181,15 @@ dialog{position:fixed}
 .slip input[type=text]{width:96px;text-align:right;font:inherit;padding:2px 4px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#111}
 .slip textarea{font:inherit;font-size:12px}
 
+.cu-banner{position:sticky;top:57px;z-index:19;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:9px 16px;background:#eaf2fc;color:#173a66;border-bottom:1px solid #c6dbf5;font-size:14px}
+:root[data-theme="dark"] .cu-banner{background:#13243a;color:#cfe2fb;border-color:#24426a}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .cu-banner{background:#13243a;color:#cfe2fb;border-color:#24426a}}
+.cu-banner .cu-actions{display:flex;gap:8px}
+.cu-done{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border:1px solid #9fd3b4;border-radius:14px;background:#f1faf4;color:#1f4d33;box-shadow:0 10px 30px #1c2b4630;transition:opacity .25s,transform .25s}
+.cu-done.cu-out{opacity:0;transform:translate(-50%,10px)}
+.cu-done button{height:34px;border:1px solid #9fd3b4;border-radius:9px;background:#fff;color:#1f7a45;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;padding:0 12px}
+.cu-done .cu-news{font-weight:600}.cu-done .cu-x{border:0;background:none;color:#5f7a6a;padding:0 10px}
+
 </style>
 </head>
 <body>
@@ -604,7 +613,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 7; // nur für file:// – sonst wird die Nummer aus sw.js gelesen
+const VERSION_FALLBACK = 8; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1715,14 +1724,65 @@ Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",sans-serif';
 if(load()) render(); else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
-if(location.protocol.startsWith('http')){
-  fetch('sw.js').then(r=>r.text()).then(t=>{const m=t.match(/VERSION\s*=\s*(\d+)/);if(m)setVer(+m[1])}).catch(()=>{});
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
-    let reloaded=false;
-    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(navigator.serviceWorker.controller)location.reload()});
-  }
+$('#appVer').style.cursor='pointer';$('#appVer').title='Was ist neu?';$('#appVer').onclick=()=>showNews();
+if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+// ---------- UPDATE-HINWEIS (wie im Classroom-Manager) ----------
+// Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
+// (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
+const NEWS = [
+  ['0.08','Update-Hinweis','Neue Versionen werden oben angekündigt („Jetzt aktualisieren“ / „Später“). Nach dem Update erscheint kurz „Aktualisiert auf Version …“ mit „Was ist neu?“.'],
+  ['0.07','Kennnummern in Lohnabrechnungen','Der Nachbau speichert Aktenzeichen, Personal-Nr., Steuer-ID sowie Gehalts- und VL-Konto (maskiert wie im Original).'],
+  ['0.06','Lohnabrechnungen und „+ Ausgabe“','Neuer Tab „Gehalt“: Gehaltsmitteilung als PDF einlesen, Rechenprobe, Nachbau ansehen und drucken. Oben rechts erfasst „+ Ausgabe“ schnell eine Barzahlung.'],
+  ['0.05','App-Icon','Neues Icon (Balken mit €-Münze).'],
+  ['0.04','App-Name','Beim Hinzufügen zum Dock bzw. Home-Bildschirm heißt die App „Finanz-Manager“.'],
+  ['0.03','Excel-Export und Sicherung','Excel-Export mit Jahresblättern und Formeln; Sicherung als HTML (im Browser lesbar, optional mit Passwort). Beide lassen sich wiederherstellen.'],
+  ['0.02','Neue Gruppen und Kontoauszug-Import','13 Ausgabengruppen, Merkmale F/O/W/T, DKB-Kontoauszüge (PDF/CSV) mit gelernten Händlern einlesen.'],
+  ['0.01','Erste Version','Finanz-Manager aus der Excel-Datei „Ausgaben.xlsx“.'],
+];
+const verNum=t=>{const m=/(\d+)\.(\d{2})/.exec(String(t||''));return m?Number(m[1])*100+Number(m[2]):0};
+const verLabel=n=>(n/100).toFixed(2);
+function showNews(since){
+  const items=NEWS.filter(n=>!since||verNum(n[0])>since);
+  openDlg(`<h2>Was ist neu?</h2><div style="margin-top:10px">${items.map(n=>`<div style="padding:8px 0;border-bottom:1px solid var(--grid)"><span class="badge">Version ${n[0]}</span> <b>${esc(n[1])}</b><div class="small muted" style="margin-top:3px">${esc(n[2])}</div></div>`).join('')}</div>`,[]);
 }
+(()=>{
+  if(location.protocol==='file:'||!('fetch' in window)) return;
+  const mine=VERSION_FALLBACK;
+  // Nach einem Update einmal kurz zeigen „Aktualisiert auf Version …“
+  setTimeout(()=>{try{const K='finanz-manager-last-version',seen=+localStorage.getItem(K)||0;localStorage.setItem(K,String(mine));if(!seen||mine<=seen)return;
+    const fresh=NEWS.some(n=>verNum(n[0])>seen&&verNum(n[0])<=mine);
+    const t=document.createElement('div');t.className='cu-done';t.setAttribute('role','status');
+    t.innerHTML=`<span class="cu-msg">✓ Aktualisiert auf <b>Version ${verLabel(mine)}</b></span>${fresh?'<button type="button" class="cu-news">Was ist neu?</button>':''}<button type="button" class="cu-x" aria-label="Hinweis schließen">✕</button>`;
+    document.body.append(t);const close=()=>{t.classList.add('cu-out');setTimeout(()=>t.remove(),250)};
+    t.querySelector('.cu-x').onclick=close;if(fresh)t.querySelector('.cu-news').onclick=()=>{close();showNews(seen)};setTimeout(close,12000)}catch(e){}},1500);
+  let checking=false,lastCheck=0;
+  async function remoteVersion(){const r=await fetch('sw.js?update-check='+Date.now(),{cache:'no-store'});if(!r.ok)return 0;const m=/VERSION\s*=\s*(\d+)/.exec(await r.text());return m?Number(m[1]):0}
+  const later=n=>{try{return sessionStorage.getItem('finanz-manager-update-later')===String(n)}catch(e){return false}};
+  function show(n){
+    if(later(n)) return; let bar=document.querySelector('.cu-banner');
+    if(!bar){bar=document.createElement('div');bar.className='cu-banner';bar.setAttribute('role','status');
+      bar.innerHTML='<span class="cu-text"></span><span class="cu-actions"><button type="button" class="btn primary sm cu-now">Jetzt aktualisieren</button><button type="button" class="btn sm cu-later">Später</button></span>';
+      bar.querySelector('.cu-later').onclick=()=>{try{sessionStorage.setItem('finanz-manager-update-later',bar.dataset.version)}catch(e){}bar.remove()};
+      bar.querySelector('.cu-now').onclick=update; document.querySelector('header.top').after(bar)}
+    bar.dataset.version=String(n); bar.querySelector('.cu-text').innerHTML=`✨ Neue <b>Version ${verLabel(n)}</b> verfügbar (installiert: Version ${verLabel(mine)}). Deine Daten bleiben erhalten.`;
+  }
+  async function update(){
+    const bar=document.querySelector('.cu-banner');if(bar){bar.querySelector('.cu-now').disabled=true;bar.querySelector('.cu-text').textContent='Neue Version wird geladen …'}
+    try{const reg=await navigator.serviceWorker?.getRegistration();
+      if(reg){await reg.update();const sw=reg.installing||reg.waiting;
+        if(sw) await new Promise(res=>{const t=setTimeout(res,8000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);res()},{once:true});sw.addEventListener('statechange',()=>{if(sw.state==='activated'){clearTimeout(t);res()}})})}
+    }catch(e){}
+    location.reload();
+  }
+  async function check(){
+    if(checking||document.visibilityState!=='visible'||Date.now()-lastCheck<60000) return; checking=true; lastCheck=Date.now();
+    try{const remote=await remoteVersion();if(remote&&remote>mine)show(remote);else document.querySelector('.cu-banner')?.remove()}catch(e){}finally{checking=false}
+  }
+  window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()}};
+  setTimeout(check,5000); setInterval(check,30*60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()}); addEventListener('focus',check);
+})();
 </script>
 </body>
 </html>

@@ -1,19 +1,30 @@
 // Finanz-Manager – Service Worker
 // Bei jedem Update VERSION um 1 erhöhen. Die App zeigt sie als Versionsnummer an (1 = 0.01, 12 = 0.12, 100 = 1.00).
-const VERSION = 7;
+const VERSION = 8;
 const CACHE = 'finanz-manager-v' + VERSION;
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './sw.js', './pdf.min.js', './pdf.worker.min.js', './exceljs.min.js'];
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './pdf.min.js', './pdf.worker.min.js', './exceljs.min.js'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
-  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
-
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('finanz-manager-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('finanz-manager-') && k !== CACHE) await caches.delete(k);
+    await self.clients.claim();
+  })());
 });
-
+// Immer zuerst beim Server nachfragen (meist nur „unverändert“), damit eine neue Version nicht im Zwischenspeicher hängen bleibt.
+// Ohne Internet kommt alles aus dem Speicher – die App läuft offline weiter.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await fetch(new Request(e.request, { cache: 'no-cache' }));
+      if (res.ok && !new URL(e.request.url).searchParams.has('update-check')) await cache.put(e.request, res.clone());
+      return res;
+    } catch (err) {
+      return (await cache.match(e.request, { ignoreSearch: true })) || Response.error();
+    }
+  })());
 });
