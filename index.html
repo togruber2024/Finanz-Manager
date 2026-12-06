@@ -707,7 +707,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 20; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 21; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2360,6 +2360,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.21','Update auf Knopfdruck','Ein Tippen auf die Versionsnummer oben sucht sofort nach einer neuen Version und lädt sie gleich. Gibt es keine, erscheint „Was ist neu?“ mit dem Hinweis, dass du aktuell bist.'],
   ['0.20','Ausgaben im Monat','Die Karte in der Übersicht vergleicht jetzt deine Ausgaben vom 1. bis heute mit dem Ø der Vormonate bis zum selben Tag – statt des Kontostands. Weniger ausgegeben erscheint als grüne Plus-Zahl, mehr ausgegeben als rote Minus-Zahl. Einmalig die Kontoauszüge der letzten 12 Monate importieren (danach „Verwerfen“).'],
   ['0.19','Girokonto im Monat','Neu in der Übersicht: der aktuelle Kontostand im Monatsverlauf im Vergleich zum Durchschnitt der letzten 12 Monate am selben Tag. Der Verlauf entsteht automatisch beim Import von Kontoauszügen oder der CSV-Umsatzliste.'],
   ['0.18','App-Icon','Das Icon füllt jetzt die ganze Fläche – kein weißer Rand mehr auf dem Home-Bildschirm.'],
@@ -2383,9 +2384,9 @@ const NEWS = [
 ];
 const verNum=t=>{const m=/(\d+)\.(\d{2})/.exec(String(t||''));return m?Number(m[1])*100+Number(m[2]):0};
 const verLabel=n=>(n/100).toFixed(2);
-function showNews(since){
+function showNews(since,head){
   const items=NEWS.filter(n=>!since||verNum(n[0])>since);
-  openDlg(`<h2>Was ist neu?</h2><div style="margin-top:10px">${items.map(n=>`<div style="padding:8px 0;border-bottom:1px solid var(--grid)"><span class="badge">Version ${n[0]}</span> <b>${esc(n[1])}</b><div class="small muted" style="margin-top:3px">${esc(n[2])}</div></div>`).join('')}</div>`,[]);
+  openDlg(`<h2>Was ist neu?</h2>${head?`<p class="note" style="margin:10px 0 0">${esc(head)}</p>`:''}<div style="margin-top:10px">${items.map(n=>`<div style="padding:8px 0;border-bottom:1px solid var(--grid)"><span class="badge">Version ${n[0]}</span> <b>${esc(n[1])}</b><div class="small muted" style="margin-top:3px">${esc(n[2])}</div></div>`).join('')}</div>`,[]);
 }
 (()=>{
   if(location.protocol==='file:'||!('fetch' in window)) return;
@@ -2401,15 +2402,15 @@ function showNews(since){
   async function remoteVersion(){const r=await fetch('sw.js?update-check='+Date.now(),{cache:'no-store'});if(!r.ok)return 0;const m=/VERSION\s*=\s*(\d+)/.exec(await r.text());return m?Number(m[1]):0}
   const later=n=>{try{return sessionStorage.getItem('finanz-manager-update-later')===String(n)}catch(e){return false}};
   function show(n){
-    if(later(n)) return; let bar=document.querySelector('.cu-banner');
-    if(!bar){bar=document.createElement('div');bar.className='cu-banner';bar.setAttribute('role','status');
+    if(later(n)) return; let bar=document.querySelector('.cu-upd');
+    if(!bar){bar=document.createElement('div');bar.className='cu-banner cu-upd';bar.setAttribute('role','status');
       bar.innerHTML='<span class="cu-text"></span><span class="cu-actions"><button type="button" class="btn primary sm cu-now">Jetzt aktualisieren</button><button type="button" class="btn sm cu-later">Später</button></span>';
       bar.querySelector('.cu-later').onclick=()=>{try{sessionStorage.setItem('finanz-manager-update-later',bar.dataset.version)}catch(e){}bar.remove()};
       bar.querySelector('.cu-now').onclick=update; document.querySelector('header.top').after(bar)}
     bar.dataset.version=String(n); bar.querySelector('.cu-text').innerHTML=`✨ Neue <b>Version ${verLabel(n)}</b> verfügbar (installiert: Version ${verLabel(mine)}). Deine Daten bleiben erhalten.`;
   }
   async function update(){
-    const bar=document.querySelector('.cu-banner');if(bar){bar.querySelector('.cu-now').disabled=true;bar.querySelector('.cu-text').textContent='Neue Version wird geladen …'}
+    const bar=document.querySelector('.cu-upd');if(bar){bar.querySelector('.cu-now').disabled=true;bar.querySelector('.cu-text').textContent='Neue Version wird geladen …'}
     try{const reg=await navigator.serviceWorker?.getRegistration();
       if(reg){await reg.update();const sw=reg.installing||reg.waiting;
         if(sw) await new Promise(res=>{const t=setTimeout(res,8000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(t);res()},{once:true});sw.addEventListener('statechange',()=>{if(sw.state==='activated'){clearTimeout(t);res()}})})}
@@ -2418,9 +2419,17 @@ function showNews(since){
   }
   async function check(){
     if(checking||document.visibilityState!=='visible'||Date.now()-lastCheck<60000) return; checking=true; lastCheck=Date.now();
-    try{const remote=await remoteVersion();if(remote&&remote>mine)show(remote);else document.querySelector('.cu-banner')?.remove()}catch(e){}finally{checking=false}
+    try{const remote=await remoteVersion();if(remote&&remote>mine)show(remote);else document.querySelector('.cu-upd')?.remove()}catch(e){}finally{checking=false}
   }
   window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()}};
+  // Tippen auf die Versionsnummer: sofort nach Updates suchen, sonst „Was ist neu?“
+  $('#appVer').title='Nach Updates suchen · Was ist neu?';
+  $('#appVer').onclick=async()=>{
+    toast('Suche nach Updates …');
+    let remote=0,fail=false;try{remote=await remoteVersion()}catch(e){fail=true}
+    if(remote&&remote>mine){toast(`Version ${verLabel(remote)} wird geladen …`);try{sessionStorage.removeItem('finanz-manager-update-later')}catch(e){}show(remote);update();return}
+    showNews(0,fail?'⚠️ Keine Verbindung – die Update-Prüfung war gerade nicht möglich.':`✓ Du hast die neueste Version (${verLabel(mine)}).`);
+  };
   setTimeout(check,5000); setInterval(check,30*60000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()}); addEventListener('focus',check);
 })();
