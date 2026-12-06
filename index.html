@@ -159,6 +159,28 @@ dialog{position:fixed}
 #dlgForm{position:relative;padding-right:28px}
 #dlgForm h2{margin-right:20px}
 
+#quickAdd{white-space:nowrap}
+.slip{font-family:"Courier New",Courier,monospace;font-size:12.5px;color:#111;background:#fff;border:1px solid #bbb;padding:18px 20px;max-width:780px;margin:0 auto;line-height:1.35}
+.slip .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid #999;padding-bottom:10px;margin-bottom:10px}
+.slip .org{font-family:system-ui,sans-serif;font-size:12px;font-weight:600;text-align:right}
+.slip h3{font-size:16px;margin:0}
+.slip .boxes{display:flex;gap:0;margin:8px 0 12px;font-size:11px}
+.slip .boxes div{border:1px solid #999;padding:3px 8px;margin-right:-1px}
+.slip .boxes b{display:block;font-family:system-ui,sans-serif;font-size:9px;font-weight:500;color:#555}
+.slip .cols{display:grid;grid-template-columns:1.05fr 1fr;gap:0;border-top:1px solid #999}
+.slip .cols>div{padding:8px 10px}.slip .cols>div:first-child{border-right:1px solid #999}
+.slip table{width:100%;border-collapse:collapse}.slip td,.slip th{padding:1px 2px;border:0;font-weight:400;white-space:nowrap;position:static;background:none;color:#111;font-size:12.5px}
+.slip th{border-bottom:1px dashed #999}.slip td.n,.slip th.n{text-align:right}
+.slip tr.b td{font-weight:700}.slip tr.sp td{padding-top:8px}
+.slip .fx{color:#b45309;cursor:help}
+.slip .note{white-space:normal;font-size:12px;margin-top:10px}
+.slip .foot{font-family:system-ui,sans-serif;font-size:10px;color:#666;margin-top:12px;border-top:1px solid #999;padding-top:6px}
+.slipedit td{padding:2px 4px}.slipedit input{width:110px;text-align:right}
+@media print{body *{visibility:hidden}#dlg,#dlg *{visibility:visible}#dlg{position:absolute;left:0;top:0;border:0;box-shadow:none}.dlgx,#dlgForm .flex{display:none}@page{size:A4 portrait}}
+
+.slip input[type=text]{width:96px;text-align:right;font:inherit;padding:2px 4px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#111}
+.slip textarea{font:inherit;font-size:12px}
+
 </style>
 </head>
 <body>
@@ -168,6 +190,7 @@ dialog{position:fixed}
     <button data-v="overview" class="active">Übersicht</button>
     <button data-v="month">Monat erfassen</button>
     <button data-v="import">Import</button>
+    <button data-v="pay">Gehalt</button>
     <button data-v="analysis">Analysen</button>
     <button data-v="search">Suche</button>
     <button data-v="fixed">Fixkosten</button>
@@ -176,6 +199,7 @@ dialog{position:fixed}
     <button data-v="budget">Budget & Prognose</button>
     <button data-v="data">Daten</button>
   </nav>
+  <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)">+ Ausgabe</button>
   <button class="iconbtn" id="themeBtn" title="Hell/Dunkel umschalten">◐</button>
 </div></header>
 
@@ -258,6 +282,19 @@ dialog{position:fixed}
         <li><b>Amazon/PayPal</b>: Der Kontoauszug verrät nicht, was gekauft wurde – trage die Beschreibung selbst ein.</li>
       </ul></div>
     <div class="card"><div class="head"><div><h2>Gelernte Zuordnungen</h2><p class="desc" id="iRulesDesc"></p></div><input type="search" id="iRuleQ" placeholder="Händler suchen …" style="width:180px"></div><div class="scroll" id="iRules"></div></div>
+  </div>
+</section>
+
+<!-- GEHALT -->
+<section class="view" id="v-pay">
+  <h1>Gehalt & Lohnabrechnungen</h1>
+  <p class="sub">Gehaltsmitteilung als gescannte PDF hineinziehen – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau (ohne Steuer‑ID, Personal‑Nr. und Kontonummern).</p>
+  <label class="drop" id="pDrop"><input type="file" id="pFile" accept=".pdf,application/pdf,image/*" multiple hidden>
+    <div><b>Gehaltsmitteilung hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">Gescannte PDF mit Texterkennung · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div></label>
+  <div class="grid g4 kpis" id="pKpis"></div>
+  <div class="grid g2 mb">
+    <div class="card"><div class="head"><div><h2>Brutto, Lohnsteuer, Netto</h2><p class="desc">laufender Monat laut Abrechnung (ohne Nachzahlungen)</p></div></div><div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Gesamtbrutto</span><span><i class="sw" style="background:var(--s3)"></i>Netto</span><span><i class="sw" style="background:var(--s8)"></i>Lohnsteuer</span></div><div class="chart"><canvas id="cPay"></canvas></div></div>
+    <div class="card"><div class="head"><div><h2>Abrechnungen</h2><p class="desc">✓ = Überweisungsbetrag stimmt mit dem Gehalt im Monat überein</p></div></div><div class="scroll" id="pList"></div></div>
   </div>
 </section>
 
@@ -422,9 +459,143 @@ dialog{position:fixed}
 //# sourceMappingURL=chart.umd.js.map
 </script>
 <script>
+// Gehaltsmitteilung (NLBV) aus Textpositionen lesen. pages: [{w, items:[{x,y,w,s}]}]
+const LOHN_MON=['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
+const LOHN_LABELS=[[/Grundbez/i,'Grundbezug'],[/Stellenz/i,'Allg. Stellenzulage'],[/VL-?Zul/i,'VL-Zulage'],[/Versg/i,'Versorgungsausgleich'],[/Bruttounw/i,'Summe Bruttounwirksam'],[/Gesamtbr/i,'Summe Gesamtbrutto'],[/Lohnsteuer\s*SB/i,'Lohnsteuer SB'],[/^Lohnsteuer/i,'Lohnsteuer'],[/Solid/i,'Solidaritätszuschlag'],[/Kirchen/i,'Kirchensteuer'],[/Nettob/i,'Summe Nettobezüge'],[/Vw-?Leist/i,'Vw-Leistung'],[/Auszahl/i,'Auszahlungsbetrag'],[/berweis/i,'Überweisungsbetrag'],[/SoZa/i,'Sonderzahlung §63a']];
+function lohnLabel(l){for(const [re,n] of LOHN_LABELS) if(re.test(l)) return n; return l}
+function lohnLines(items){
+  const rows=[];
+  for(const it of items){if(!it.s||!it.s.trim())continue;let r=rows.find(r=>Math.abs(r.y-it.y)<2.6);if(!r){r={y:it.y,items:[]};rows.push(r)}r.items.push(it)}
+  rows.sort((a,b)=>b.y-a.y); rows.forEach(r=>r.items.sort((a,b)=>a.x-b.x)); return rows;
+}
+// Zahlen-Token: aufeinanderfolgende Ziffern/Komma/Minus-Stücke mit kleinem Abstand zusammenfassen
+function lohnTokens(items){
+  const out=[];let cur=null;
+  for(const it of items){
+    const s=it.s.trim(); const isNum=/^[-\d.,\s]+$/.test(s)&&/[\d,-]/.test(s);
+    if(isNum&&cur&&cur.num&&it.x-cur.x2<9&&!(cur.s.replace(/\s/g,'').match(/,\d\d$/))){cur.s+=s;cur.x2=it.x+it.w;continue}
+    if(cur)out.push(cur);
+    cur={s,x:it.x,x2:it.x+it.w,num:isNum};
+  }
+  if(cur)out.push(cur);
+  for(const t of out){t.s=t.s.replace(/\s+/g,'');if(t.num&&/^-?\d{1,3}(\.\d{3})*,\d{2}$|^-?\d+,\d{2}$/.test(t.s))t.val=parseFloat(t.s.replace(/\./g,'').replace(',','.'))}
+  return out;
+}
+function lohnParse(pages){
+  const p=pages[0];
+  const anchor=p.items.filter(i=>/^(Stpfl\.?|Summen|Zusätzliche|Steuertage|Arbeitgeberbrutto)$/.test(i.s.trim())&&i.x>p.w*0.4).map(i=>i.x);
+  const mid=anchor.length?Math.min(...anchor)-4:p.w*0.52;
+  const rows=lohnLines(p.items);
+  const L=rows.map(r=>({y:r.y,t:lohnTokens(r.items.filter(i=>i.x<mid))})).filter(r=>r.t.length);
+  const R=rows.map(r=>({y:r.y,t:lohnTokens(r.items.filter(i=>i.x>=mid))})).filter(r=>r.t.length);
+  const txt=r=>r.t.map(t=>t.s).join(' ');
+  const all=rows.map(r=>r.items.map(i=>i.s).join(' ')).join('\n');
+  const res={rows:[],sums:[],notes:'',meta:{},extra:[]};
+  const m=all.match(/f[üu]r\s+([A-Za-zäÄ]+)\s+(\d{4})/); if(m){const i=LOHN_MON.indexOf(m[1].toLowerCase());if(i>=0)res.ym=m[2]+'-'+String(i+1).padStart(2,'0')}
+  const bes=all.match(/\b([ABRW]\d{1,2})\s+[\d-]+\s+\w+\s+(\d{1,2})\b/); if(bes){res.meta.gruppe=bes[1];res.meta.stufe=bes[2]}
+  const stk=all.match(/Stkl\.?\s*(\d)/); if(stk) res.meta.stkl=stk[1];
+  const kfb=all.match(/\b(0,5|1,0|1,5|2,0|2,5|3,0)\b/); if(kfb) res.meta.kfb=kfb[1];
+  // Spaltenköpfe links (Monat / Vormonate) und rechts (Monat / Jahr)
+  const hdrL=L.find(r=>/Abrechnungsergebnisse/.test(txt(r)));
+  const colL=hdrL?[hdrL.t.find(t=>/Monat/.test(t.s)),hdrL.t.find(t=>/Vormonate/.test(t.s))]:[];
+  const hdrR=R.find(r=>/Summen/.test(txt(r))&&/Jahr/.test(txt(r)));
+  const colR=hdrR?[hdrR.t.find(t=>/^Monat/.test(t.s)),hdrR.t.find(t=>/Jahr/.test(t.s))]:[];
+  const pick=(t,cols)=>{if(!cols[0]||!cols[1])return 0;return Math.abs(t.x2-cols[0].x2)<=Math.abs(t.x2-cols[1].x2)?0:1};
+  const yTop=hdrL?hdrL.y:999, idY=(L.find(r=>/Steuer-ID/.test(txt(r)))||{y:-1}).y;
+  for(const r of L){
+    if(r.y>=yTop||r.y<=idY) continue;
+    const nums=r.t.filter(t=>t.val!=null); if(!nums.length) continue;
+    const label=r.t.filter(t=>!t.num).map(t=>t.s).join(' ').replace(/^(JLL|NNN|JEE|J[A-Z]{2})\s+/,'').trim();
+    if(!label||!/[A-Za-zÄÖÜäöü]{3}/.test(label)||/^\*|BIC|IBAN|Betr/.test(label)) continue;
+    const row={label:lohnLabel(label),monat:null,vormonate:null};
+    for(const n of nums){if(pick(n,colL)===0)row.monat=n.val;else row.vormonate=n.val}
+    res.rows.push(row);
+  }
+  const zfa=R.findIndex(r=>/Altersvorsorge/.test(txt(r)));
+  for(const r of R){
+    if(hdrR&&r.y<hdrR.y){
+      const label=r.t.filter(t=>!t.num).map(t=>t.s).join(' ').trim(); if(!label||/Bescheinigung/.test(label)) continue;
+      const nums=r.t.filter(t=>t.num&&/\d/.test(t.s));
+      const row={label,monat:null,jahr:null};
+      for(const n of nums){const v=n.val!=null?n.val:(/^\d+$/.test(n.s)?+n.s:null);if(v==null)continue;if(pick(n,colR)===0)row.monat=v;else row.jahr=v}
+      if(row.monat!=null||row.jahr!=null) res.sums.push(row);
+    }
+  }
+  // Hinweise: links unterhalb von ELStAM/Gilt-ab, rechts oberhalb „Zusätzliche Altersvorsorge“
+  const ga=L.filter(r=>r.y<idY&&/Gilt-ab/.test(txt(r))).map(r=>r.y)[0];
+  const noteL=ga?L.filter(r=>r.y<ga-4&&!/M01\d|##/.test(txt(r))).map(txt):[];
+  const noteR=zfa>0?R.slice(0,zfa).filter(r=>hdrL&&r.y<=hdrL.y+3).map(txt):[];
+  res.notes=[...noteL,...noteR].join(' ').replace(/(\w)-\s+(\w)/g,'$1$2').replace(/\s+/g,' ').split(/Zusätzliche Altersvorsorge|ZFA-ZUL/)[0].replace(/(?:\b\S\s){4,}\S\b/g,'…').trim();
+  // Folgeseite mit Rückrechnung
+  for(const pg of pages.slice(1)){
+    const rr=lohnLines(pg.items); const alltxt=rr.map(r=>r.items.map(i=>i.s).join(' ')).join(' ');
+    if(!/Rückrechen/.test(alltxt)) continue;
+    const hdr=rr.find(r=>r.items.filter(i=>/^\d\d\.\d\d$/.test(i.s.trim())).length>=1);
+    if(!hdr) continue;
+    const cols=hdr.items.filter(i=>/^\d\d\.\d\d$/.test(i.s.trim())).map(i=>({m:i.s.trim(),x2:i.x+i.w}));
+    const ex={months:cols.map(c=>c.m),rows:[]};
+    for(const r of rr.filter(r=>r.y<hdr.y)){
+      const toks=lohnTokens(r.items); const nums=toks.filter(t=>t.val!=null); if(!nums.length) continue;
+      const label=toks.filter(t=>!t.num).map(t=>t.s).join(' ').replace(/^(JLL|NNN|JEE)\s+/,'').replace(/\d.*$/,'').trim(); if(!label||/Tarif/.test(label)) continue;
+      const vals=cols.map(()=>null); nums.forEach(n=>{let bi=0,bd=1e9;cols.forEach((c,i)=>{const d=Math.abs(c.x2-n.x2);if(d<bd){bd=d;bi=i}});vals[bi]=n.val});
+      ex.rows.push({label,vals});
+    }
+    res.extra.push(ex);
+  }
+  lohnRepair(res,p.items);
+  res.checks=lohnChecks(res);
+  return res;
+}
+// Unleserliche Werte aus den übrigen Zeilen ergänzen. Vorwärts: Brutto − Lohnsteuer = Netto, Netto − VL = Auszahlung;
+// Rest = Vormonate. Ein Wert wird nur übernommen, wenn er als Zahl irgendwo auf der Seite steht – sonst als „errechnet“ markiert.
+function lohnRepair(res,items){
+  const r2=v=>Math.round(v*100)/100;
+  const find=re=>res.rows.find(r=>re.test(r.label));
+  const onPage=new Set(lohnTokens(items).filter(t=>t.val!=null).map(t=>Math.abs(t.val).toFixed(2)));
+  const mark=(row,k,v)=>{v=r2(v);if(row[k]===v)return;row[k]=v;row.fixed=row.fixed||{};row.fixed[k]=onPage.has(Math.abs(v).toFixed(2))?'gelesen':'errechnet'};
+  const gb=find(/Gesamtbrutto/), ub=find(/Überweisung|Uberweisung/); if(!gb) return;
+  let nb=find(/Nettobez/), az=find(/Auszahlung/), vw=find(/Vw-Leistung/);
+  const ins=(row,before)=>{const i=before?res.rows.indexOf(before):res.rows.length;res.rows.splice(i<0?res.rows.length:i,0,row);return row};
+  if(!az) az=ins({label:'Auszahlungsbetrag',monat:null,vormonate:null},ub);
+  if(!vw&&onPage.has('6.65')) vw=ins({label:'Vw-Leistung',monat:-6.65,vormonate:null,fixed:{monat:'gelesen'}},az);
+  if(!nb) nb=ins({label:'Summe Nettobezüge',monat:null,vormonate:null},vw&&res.rows.indexOf(vw)<res.rows.indexOf(az)?vw:az);
+  // Abzüge zwischen Brutto und Netto (Lohnsteuer, Lohnsteuer SB …)
+  let ded=res.rows.slice(res.rows.indexOf(gb)+1,res.rows.indexOf(nb));
+  const sumLSt=(res.sums.find(r=>/^Lohnsteuer/.test(r.label))||{}).monat;
+  if(!ded.some(r=>r.monat!=null)&&sumLSt){const l={label:'Lohnsteuer',monat:null,vormonate:null};res.rows.splice(res.rows.indexOf(gb)+1,0,l);mark(l,'monat',-sumLSt);ded=[l]}
+  const dedM=r2(ded.reduce((s,r)=>s+(r.monat||0),0));
+  const expN=r2(gb.monat+dedM);
+  const between=(a,b,k)=>res.rows.slice(res.rows.indexOf(a)+1,res.rows.indexOf(b)).reduce((s,r)=>s+(r[k]||0),0);
+  if(nb.monat!==expN&&(onPage.has(expN.toFixed(2))||nb.monat==null)) mark(nb,'monat',expN);
+  const expA=r2(nb.monat+between(nb,az,'monat'));
+  if(az.monat!==expA&&(onPage.has(expA.toFixed(2))||az.monat==null)) mark(az,'monat',expA);
+  if(ub&&ub.monat!=null){
+    const rest=r2(ub.monat-az.monat);
+    if(Math.abs(rest)>=0.01&&az.vormonate==null){mark(az,'vormonate',rest);if(nb.vormonate==null)mark(nb,'vormonate',rest)}
+    if(Math.abs(rest)<0.01&&az.vormonate!=null&&!onPage.has(Math.abs(az.vormonate).toFixed(2))){az.vormonate=null}
+  }
+  // Nettozeile enthielt fälschlich einen Vormonatswert? (wird oben überschrieben) – Vormonate-Lohnsteuer ergänzen
+  if(nb.vormonate!=null){const d=r2(nb.vormonate-(gb.vormonate||0));const have=r2(ded.reduce((s,r)=>s+(r.vormonate||0),0));if(have!==d){const l=ded.find(r=>/^Lohnsteuer$/.test(r.label));if(l)mark(l,'vormonate',(l.vormonate||0)+d-have)}}
+}
+function lohnChecks(res){
+  const find=re=>res.rows.find(r=>re.test(r.label));
+  const r2=v=>Math.round(v*100)/100;
+  const out=[];
+  const gb=find(/Gesamtbrutto/), nb=find(/Nettobez/), az=find(/Auszahlung/), ub=find(/Überweisung|Uberweisung/);
+  const iG=res.rows.indexOf(gb), iN=res.rows.indexOf(nb);
+  for(const k of ['monat','vormonate']){
+    if(gb&&gb[k]!=null){const s=r2(res.rows.slice(0,iG).filter(r=>!/Versg|Versorgungsausgl|unwirk|Summe/.test(r.label)).reduce((a,r)=>a+(r[k]||0),0));out.push({ok:Math.abs(s-gb[k])<0.011,text:`Gesamtbrutto ${k==='monat'?'lfd. Monat':'Vormonate'}: Summe der Bezüge ${s.toFixed(2)} ↔ ${gb[k].toFixed(2)}`})}
+    if(gb&&nb&&nb[k]!=null){const s=r2((gb[k]||0)+res.rows.slice(iG+1,iN).reduce((a,r)=>a+(r[k]||0),0));out.push({ok:Math.abs(s-nb[k])<0.011,text:`Netto ${k==='monat'?'lfd. Monat':'Vormonate'}: Brutto − Abzüge ${s.toFixed(2)} ↔ ${nb[k].toFixed(2)}`})}
+    if(nb&&az&&az[k]!=null){const s=r2((nb[k]||0)+res.rows.slice(iN+1,res.rows.indexOf(az)).reduce((a,r)=>a+(r[k]||0),0));out.push({ok:Math.abs(s-az[k])<0.011,text:`Auszahlung ${k==='monat'?'lfd. Monat':'Vormonate'}: ${s.toFixed(2)} ↔ ${az[k].toFixed(2)}`})}
+  }
+  if(az&&ub&&ub.monat!=null){const s=r2((az.monat||0)+(az.vormonate||0));out.push({ok:Math.abs(s-ub.monat)<0.011,text:`Überweisung: Auszahlung lfd. + Vormonate ${s.toFixed(2)} ↔ ${ub.monat.toFixed(2)}`})}
+  return out;
+}
+
+
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 5; // nur für file:// – sonst wird die Nummer aus sw.js gelesen
+const VERSION_FALLBACK = 6; // nur für file:// – sonst wird die Nummer aus sw.js gelesen
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -505,7 +676,7 @@ function migrate(d){
 }
 
 // ---------- Zustand ----------
-function ensure(d){d.rules=d.rules||[];d.settings=d.settings||{ownNames:[]};d.imported=d.imported||[];d.events=d.events||[];d.budgets=d.budgets||{};d.checks=d.checks||[];d.taxes=d.taxes||{};d.car=d.car||[];d.power=d.power||[];d.wealth=d.wealth||{accounts:[],snaps:[]};return d}
+function ensure(d){d.rules=d.rules||[];d.settings=d.settings||{ownNames:[]};d.imported=d.imported||[];d.events=d.events||[];d.budgets=d.budgets||{};d.checks=d.checks||[];d.payslips=d.payslips||{};d.taxes=d.taxes||{};d.car=d.car||[];d.power=d.power||[];d.wealth=d.wealth||{accounts:[],snaps:[]};return d}
 function load(){
   try{const raw=localStorage.getItem(STORE); if(raw){const d=JSON.parse(raw);const v=d.version||1;S=ensure(migrate(d));if(v<2){save();setTimeout(()=>toast('Daten auf die neuen Gruppen umgestellt'),400)}return true}}catch(e){console.error(e)}
   return false;
@@ -579,7 +750,7 @@ const stackStyle={borderRadius:0,borderWidth:{top:1},borderColor:()=>css('--surf
 let VIEW='overview';
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.v)});
 function show(v){VIEW=v;$$('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));render()}
-function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]()}
+function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1250,6 +1421,120 @@ $('#dReset').onclick=()=>openDlg('<h2>Alle Daten in diesem Browser löschen?</h2
   [['Abbrechen'],['Alles löschen','danger',()=>{try{localStorage.removeItem(STORE)}catch(e){}S=null;invalidate();showWelcome();toast('Gelöscht')}]]);
 
 
+
+// ---------- GEHALT / LOHNABRECHNUNGEN ----------
+async function pdfPages(file){
+  if(!window.pdfjsLib){await loadScript('pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js'}
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
+    pages.push({w:vp.width,items:tc.items.map(it=>({x:it.transform[4],y:it.transform[5],w:it.width,s:it.str}))})}
+  return pages;
+}
+async function readPayslips(files){
+  for(const f of files){
+    if(/^image\//.test(f.type)){toast('Fotos (JPG) kann die App noch nicht lesen – bitte als PDF mit Texterkennung scannen');continue}
+    try{
+      const pages=await pdfPages(f);
+      if(!pages.length||pages[0].items.filter(i=>i.s.trim()).length<30){toast(`„${f.name}“ enthält keinen erkannten Text – bitte mit Texterkennung scannen`);continue}
+      const r=lohnParse(pages);
+      if(!r.ym||!r.rows.length){toast(`„${f.name}“: keine Gehaltsmitteilung erkannt`);continue}
+      await new Promise(res=>reviewSlip(r,res));
+    }catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}
+  }
+}
+const slipVal=(s,re,k='monat')=>{const r=(s.rows||[]).find(x=>re.test(x.label));return r?r[k]:null};
+function slipHtml(s,edit){
+  const f=v=>v==null?'':v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const cell=(r,k,i)=>edit?`<input type="text" inputmode="decimal" data-r="${i}" data-k="${k}" value="${f(r[k])}">`:`<span class="${r.fixed&&r.fixed[k]?'fx':''}" ${r.fixed&&r.fixed[k]?`title="${r.fixed[k]==='errechnet'?'aus den übrigen Werten errechnet':'Scan unleserlich – passender Wert von der Seite übernommen'}"`:''}>${f(r[k])}</span>`;
+  const bold=/Summe Gesamt|Nettobez|Auszahlung|Überweisung/;
+  const sp=/Summe Gesamt|^Lohnsteuer$|Vw-Leistung|Auszahlung|Überweisung/;
+  const [y,m]=s.ym.split('-');
+  return `<div class="slip">
+    <div class="top"><div><h3>Gehaltsmitteilung</h3><div>für ${MNL[+m-1]} ${y}</div></div><div class="org">Niedersächsisches Landesamt<br>für Bezüge und Versorgung</div></div>
+    <div class="boxes"><div><b>Besoldungsgruppe</b>${esc(s.meta?.gruppe||'–')}</div><div><b>Stufe</b>${esc(s.meta?.stufe||'–')}</div><div><b>Steuerklasse</b>${esc(s.meta?.stkl||'–')}</div><div><b>Kinderfreibetrag</b>${esc(s.meta?.kfb||'–')}</div></div>
+    <div class="cols"><div><table><tr><th>Abrechnungsergebnisse</th><th class="n">lfd. Monat</th><th class="n">Vormonate</th></tr>
+      ${(s.rows||[]).map((r,i)=>`<tr class="${bold.test(r.label)?'b':''} ${sp.test(r.label)?'sp':''}"><td>${esc(r.label)}</td><td class="n">${cell(r,'monat',i)}</td><td class="n">${cell(r,'vormonate',i)}</td></tr>`).join('')}
+      </table></div>
+      <div><table><tr><th>Summen</th><th class="n">Monat</th><th class="n">Jahr</th></tr>
+      ${(s.sums||[]).map(r=>`<tr><td>${esc(r.label)}</td><td class="n">${/tage/i.test(r.label)?(r.monat??''):f(r.monat)}</td><td class="n">${f(r.jahr)}</td></tr>`).join('')}</table>
+      ${(s.extra||[]).map(ex=>`<div style="margin-top:12px"><table><tr><th>Rückrechnung</th>${ex.months.map(mm=>`<th class="n">${mm}</th>`).join('')}</tr>${ex.rows.map(r=>`<tr><td>${esc(r.label)}</td>${r.vals.map(v=>`<td class="n">${f(v)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('')}
+      ${edit?`<div class="note"><b>Hinweise</b><br><textarea name="notes" rows="5" style="width:100%">${esc(s.notes||'')}</textarea></div>`:(s.notes?`<div class="note"><b>Hinweise:</b> ${esc(s.notes)}</div>`:'')}
+      </div></div>
+    <div class="foot">Nachbau aus dem Scan – ohne Steuer‑ID, Personal‑Nr. und Kontonummern. ${(s.rows||[]).some(r=>r.fixed)?'<span style="color:#b45309">Orange</span> = aus den übrigen Werten ergänzt.':''}</div>
+  </div>`;
+}
+function reviewSlip(r,done){
+  const m=S.months[r.ym]||{}; const ub=slipVal(r,/Überweisung|Uberweisung/);
+  const sal=m.salary; const diff=sal!=null&&ub!=null&&Math.abs(sal-ub)>0.005;
+  const exists=S.payslips&&S.payslips[r.ym];
+  const checks=(r.checks||[]).map(c=>`<div class="small">${c.ok?'✅':'⚠️'} ${esc(c.text)}</div>`).join('');
+  openDlg(`<h2>Gehaltsmitteilung ${ymLong(r.ym)} prüfen</h2>
+    <p class="desc mb">Werte bei Bedarf korrigieren. ${exists?'<b>Für diesen Monat ist schon eine Abrechnung gespeichert – sie wird ersetzt.</b>':''}</p>
+    <div style="max-height:58vh;overflow:auto;margin-bottom:10px" id="slipBox">${slipHtml(r,true)}</div>
+    <div class="note mb">${checks||'Keine Rechenprobe möglich.'}</div>
+    ${ub!=null?`<label class="small"><input type="checkbox" name="setSal" ${sal==null||diff?'checked':''}> Gehalt im Monat ${ymLong(r.ym)} auf ${fmt(ub)} setzen ${sal!=null?`(bisher ${fmt(sal)}${diff?'':' – stimmt schon'})`:''}</label>`:''}`,
+    [['Speichern','primary',fe=>{
+      for(const inp of fe){if(inp.dataset&&inp.dataset.r!=null){const row=r.rows[+inp.dataset.r];const v=inp.value.trim();const nv=v===''?null:parseFloat(v.replace(/\./g,'').replace(',','.'));if(row[inp.dataset.k]!==nv){row[inp.dataset.k]=nv;if(row.fixed)delete row.fixed[inp.dataset.k]}}}
+      if(fe.notes) r.notes=fe.notes.value.trim();
+      r.checks=lohnChecks(r);
+      S.payslips=S.payslips||{}; S.payslips[r.ym]={ym:r.ym,meta:r.meta,rows:r.rows,sums:r.sums,extra:r.extra,notes:r.notes,checks:r.checks,saved:today()};
+      const u=slipVal(r,/Überweisung|Uberweisung/);
+      if(fe.setSal&&fe.setSal.checked&&u!=null){S.months[r.ym]=S.months[r.ym]||{extra:0,interest:null,note:''};S.months[r.ym].salary=u}
+      save();if(VIEW==='pay')rPay();toast('Abrechnung '+ymLong(r.ym)+' gespeichert');done&&done();
+    }]],()=>done&&done());
+  $('#dlg').style.maxWidth='900px';
+}
+function showSlip(ym){
+  const s=S.payslips[ym]; if(!s) return;
+  openDlg(`<h2>Gehaltsmitteilung ${ymLong(ym)}</h2><div style="max-height:70vh;overflow:auto;margin-top:10px">${slipHtml(s,false)}</div>`,
+    [['Löschen','danger',()=>{delete S.payslips[ym];save();rPay();toast('Gelöscht')}],['Bearbeiten','',()=>reviewSlip(JSON.parse(JSON.stringify(s)))],['Drucken','primary',()=>{showSlip(ym);setTimeout(()=>window.print(),300)}]]);
+  $('#dlg').style.maxWidth='900px';
+}
+function rPay(){
+  const P=Object.values(S.payslips||{}).sort((a,b)=>a.ym.localeCompare(b.ym));
+  const last=P[P.length-1];
+  const y=last?last.ym.slice(0,4):String(new Date().getFullYear());
+  const sumJ=(s,re)=>{const r=(s?.sums||[]).find(x=>re.test(x.label));return r?r.jahr:null};
+  const PY=P.filter(s=>s.ym.startsWith(y));
+  const bruttoY=sumJ(last,/Stpfl\.? Brutto$|^Stpfl\. Brutto/), lstY=sumJ(last,/^Lohnsteuer/);
+  $('#pKpis').innerHTML=kpi('Abrechnungen gespeichert',fnum(P.length),last?'zuletzt '+ymLong(last.ym):'noch keine')+
+    kpi('Netto zuletzt',last?fmt(slipVal(last,/Nettobez/)):'–',last?'Gesamtbrutto '+fmt(slipVal(last,/Gesamtbrutto/)):'')+
+    kpi('Steuerpfl. Brutto '+y,bruttoY!=null?fmt0(bruttoY):'–','laut letzter Abrechnung (Jahressumme)')+
+    kpi('Lohnsteuer '+y,lstY!=null?fmt0(lstY):'–',bruttoY&&lstY?'Anteil '+pct(lstY/bruttoY):'');
+  chart('cPay',{type:'bar',data:{labels:P.map(s=>ymLabel(s.ym)),datasets:[
+    {label:'Gesamtbrutto',data:P.map(s=>slipVal(s,/Gesamtbrutto/)),backgroundColor:css('--s1'),...barStyle},
+    {label:'Netto',data:P.map(s=>slipVal(s,/Nettobez/)),backgroundColor:css('--s3'),...barStyle},
+    {label:'Lohnsteuer',data:P.map(s=>-(P&&((s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0)))),backgroundColor:css('--s8'),...barStyle}]},options:baseOpts()});
+  $('#pList').innerHTML=P.length?'<table><tr><th>Monat</th><th class="num">Brutto</th><th class="num">Lohnsteuer</th><th class="num">Netto</th><th class="num">Überweisung</th><th></th></tr>'+P.slice().reverse().map(s=>{
+    const ub=slipVal(s,/Überweisung|Uberweisung/), sal=S.months[s.ym]?.salary; const ok=ub!=null&&sal!=null&&Math.abs(ub-sal)<0.005;
+    const lst=(s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0);
+    return `<tr><td>${ymLong(s.ym)}</td><td class="num">${fmt(slipVal(s,/Gesamtbrutto/))}</td><td class="num">${fmt(lst)}</td><td class="num">${fmt(slipVal(s,/Nettobez/))}</td><td class="num">${fmt(ub)} ${sal==null?'':ok?'<span class="up-good" title="stimmt mit dem Gehalt im Monat überein">✓</span>':`<span class="down-bad" title="Gehalt im Monat: ${fmt(sal)}">≠</span>`}</td><td class="right"><button class="btn sm" data-slip="${s.ym}">Ansehen</button></td></tr>`}).join('')+'</table>':'<p class="muted">Noch keine Abrechnungen. Lege oben eine gescannte Gehaltsmitteilung ab.</p>';
+}
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-slip]');if(b)showSlip(b.dataset.slip)});
+(()=>{const d=$('#pDrop');['dragover','dragenter'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',e=>readPayslips([...e.dataTransfer.files]));$('#pFile').onchange=e=>{readPayslips([...e.target.files]);e.target.value=''}})();
+
+// ---------- SCHNELL ERFASSEN ----------
+$('#quickAdd').onclick=()=>{
+  if(!S) return;
+  const last=JSON.parse((()=>{try{return localStorage.getItem('finanz-manager-quick')||'{}'}catch(e){return '{}'}})());
+  openDlg(`<h2>Ausgabe erfassen</h2><p class="desc mb">z. B. eine Barzahlung – wird sofort im Monat gespeichert.</p>
+    <div class="formrow"><label>Monat</label><input type="month" name="ym" value="${NOW_YM}"></div>
+    <div class="formrow"><label>Betrag €</label><input type="text" inputmode="decimal" name="amt" placeholder="0,00" autofocus></div>
+    <div class="formrow"><label>Beschreibung</label><input type="text" name="desc" placeholder="z. B. Bäckerei, Döner, Flohmarkt"></div>
+    <div class="formrow"><label>Gruppe</label><select name="cat">${CATS.map(c=>`<option value="${c.k}" ${c.k===(last.cat||'lebensmittel')?'selected':''}>${c.n}</option>`).join('')}</select></div>
+    <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGS.map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}"> ${n}</label>`).join('')}</div></div>`,
+    [['Speichern','primary',f=>{
+      const v=parseFloat(String(f.amt.value).replace(/\./g,'').replace(',','.'));
+      if(isNaN(v)){toast('Bitte einen Betrag eingeben');setTimeout(()=>$('#quickAdd').click(),50);return}
+      const ym=f.ym.value||NOW_YM; S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
+      const t={id:newId(),ym,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
+      S.tx.push(t);save();render();
+      try{localStorage.setItem('finanz-manager-quick',JSON.stringify({cat:t.cat}))}catch(e){}
+      toast(`${fmt(t.amt)} · ${CATN[t.cat]} · ${ymLong(ym)} gespeichert`);
+    }]]);
+};
+
 // ---------- Sicherung & Export ----------
 const VIEWER = "\u003c!DOCTYPE html>\n\u003chtml lang=\"de\">\u003chead>\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>Finanz-Manager \u2013 Sicherung __DATE__\u003c/title>\n\u003cstyle>\n:root{--page:#f6f6f4;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--accent:#257de0;--neg:#c22f30}\n@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--accent:#338ced;--neg:#eb6263}}\n*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif}\nmain{max-width:1100px;margin:0 auto;padding:24px 20px}\nh1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}.sub{color:var(--ink2);margin:0 0 18px}\n.card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:16px;margin-bottom:16px;overflow:auto}\n.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}@media(max-width:800px){.kpis{grid-template-columns:1fr 1fr}}\n.k{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:12px 14px}.k .l{color:var(--ink2);font-size:12px}.k .v{font-size:22px;font-weight:650}\ntable{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:left;white-space:nowrap}th{color:var(--ink2);font-size:12px;font-weight:600}\ntd.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.t td{font-weight:650}.neg{color:var(--neg)}\ninput{font:inherit;padding:7px 10px;border:1px solid var(--grid);border-radius:8px;background:var(--surface);color:var(--ink)}\nbutton{font:inherit;padding:7px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer}\n.lock{max-width:420px;margin:12vh auto}.muted{color:var(--ink2);font-size:12px}\n.wrap td.d{white-space:normal}\n@media print{body{background:#fff;color:#000}.card,.k{border-color:#ccc;break-inside:avoid}#q{display:none}}\n@page{size:A4 portrait;margin:14mm}\n\u003c/style>\u003c/head>\u003cbody>\u003cmain id=\"app\">\u003c/main>\n\u003cscript type=\"application/json\" id=\"fm-backup\">__PAYLOAD__\u003c/script>\n\u003cscript>\n\"use strict\";\nconst P=JSON.parse(document.getElementById('fm-backup').textContent);\nconst app=document.getElementById('app');\nconst CATN={wohnen:'Wohnen & Energie',versicherung:'Versicherungen & Vorsorge',unterhalt:'Unterhalt',lebensmittel:'Lebensmittel & Drogerie',mobilitaet:'Mobilit\u00e4t',kleidung:'Kleidung & Schuhe',haushalt:'Haushalt & Technik',freizeit:'Freizeit & Essen gehen',urlaub:'Urlaub & Reisen',gesundheit:'Gesundheit & Pflege',abos:'Abos & Kommunikation',geschenke:'Geschenke & Familie',sonstiges:'Sonstiges',verkauf:'Verkaufserl\u00f6se',steuer:'Steuer-Notizen'};\nconst EXP=Object.keys(CATN).filter(k=>k!=='verkauf'&&k!=='steuer');\nconst MN=['Januar','Februar','M\u00e4rz','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];\nconst f=v=>(v||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' \u20ac';\nconst f0=v=>(v||0).toLocaleString('de-DE',{maximumFractionDigits:0})+' \u20ac';\nconst e=s=>String(s??'').replace(/[&\u003c>\"]/g,c=>({'&':'&amp;','\u003c':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst ml=ym=>{const [y,m]=ym.split('-');return MN[+m-1]+' '+y};\nasync function decrypt(pw){\n  const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));\n  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(P.salt),iterations:P.iter,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);\n  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(P.iv)},key,b(P.data));\n  return JSON.parse(new TextDecoder().decode(plain));\n}\nfunction render(S){\n  const months={};\n  for(const ym of Object.keys(S.months)) months[ym]={ym,cats:{},exp:0,inc:0};\n  for(const t of S.tx){const o=months[t.ym]||(months[t.ym]={ym:t.ym,cats:{},exp:0,inc:0});o.cats[t.cat]=(o.cats[t.cat]||0)+t.amt;if(EXP.includes(t.cat))o.exp+=t.amt}\n  for(const o of Object.values(months)){const m=S.months[o.ym]||{};o.inc=(+m.salary||0)+(+m.extra||0)+(+m.interest||0)+(o.cats.verkauf||0);o.save=o.inc-o.exp}\n  const L=Object.values(months).sort((a,b)=>a.ym.localeCompare(b.ym)).filter(o=>o.inc||o.exp);\n  const years=[...new Set(L.map(o=>o.ym.slice(0,4)))];\n  const snaps=(S.wealth?.snaps||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>({...s,total:s.values?s.values.reduce((a,b)=>a+b,0):s.total}));\n  const lw=snaps[snaps.length-1];\n  const l12=L.slice(-13,-1);\n  let h=`\u003ch1>\ud83d\udcb6 Finanz-Manager \u2013 Sicherung\u003c/h1>\u003cp class=\"sub\">Erstellt am ${e(P.created)} \u00b7 ${S.tx.length.toLocaleString('de-DE')} Posten \u00b7 ${L.length} Monate. Diese Datei kann in der App unter \u201eDaten \u2192 Sicherung laden\u201c wiederhergestellt werden.\u003c/p>`;\n  h+=`\u003cdiv class=\"kpis\">\u003cdiv class=\"k\">\u003cdiv class=\"l\">Nettoverm\u00f6gen\u003c/div>\u003cdiv class=\"v\">${lw?f0(lw.total):'\u2013'}\u003c/div>\u003cdiv class=\"muted\">${lw?'Stand '+new Date(lw.date).toLocaleDateString('de-DE'):''}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Einnahmen (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.inc,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Ausgaben (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.exp,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Ersparnis (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.save,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Jahre im \u00dcberblick\u003c/h2>\u003ctable>\u003ctr>\u003cth>Jahr\u003c/th>\u003cth class=\"n\">Monate\u003c/th>\u003cth class=\"n\">Einnahmen\u003c/th>\u003cth class=\"n\">Ausgaben\u003c/th>\u003cth class=\"n\">Ersparnis\u003c/th>\u003cth class=\"n\">Sparquote\u003c/th>\u003c/tr>`+\n     years.map(y=>{const ms=L.filter(o=>o.ym.startsWith(y));const i=ms.reduce((a,o)=>a+o.inc,0),x=ms.reduce((a,o)=>a+o.exp,0);return `\u003ctr>\u003ctd>${y}\u003c/td>\u003ctd class=\"n\">${ms.length}\u003c/td>\u003ctd class=\"n\">${f0(i)}\u003c/td>\u003ctd class=\"n\">${f0(x)}\u003c/td>\u003ctd class=\"n ${i-x\u003c0?'neg':''}\">${f0(i-x)}\u003c/td>\u003ctd class=\"n\">${i?((i-x)/i*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %':'\u2013'}\u003c/td>\u003c/tr>`}).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Ausgaben nach Gruppe (\u00d8 pro Monat)\u003c/h2>\u003ctable>\u003ctr>\u003cth>Gruppe\u003c/th>${years.map(y=>`\u003cth class=\"n\">${y}\u003c/th>`).join('')}\u003c/tr>`+\n     EXP.map(k=>`\u003ctr>\u003ctd>${CATN[k]}\u003c/td>${years.map(y=>{const ms=L.filter(o=>o.ym.startsWith(y));return `\u003ctd class=\"n\">${f0(ms.reduce((a,o)=>a+(o.cats[k]||0),0)/Math.max(1,ms.length))}\u003c/td>`}).join('')}\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Monate\u003c/h2>\u003ctable>\u003ctr>\u003cth>Monat\u003c/th>\u003cth class=\"n\">Einnahmen\u003c/th>\u003cth class=\"n\">Ausgaben\u003c/th>\u003cth class=\"n\">Ersparnis\u003c/th>\u003c/tr>`+L.slice().reverse().map(o=>`\u003ctr>\u003ctd>${ml(o.ym)}\u003c/td>\u003ctd class=\"n\">${f(o.inc)}\u003c/td>\u003ctd class=\"n\">${f(o.exp)}\u003c/td>\u003ctd class=\"n ${o.save\u003c0?'neg':''}\">${f(o.save)}\u003c/td>\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  if(snaps.length) h+=`\u003cdiv class=\"card\">\u003ch2>Verm\u00f6gen\u003c/h2>\u003ctable>\u003ctr>\u003cth>Datum\u003c/th>${(S.wealth.accounts||[]).map(a=>`\u003cth class=\"n\">${e(a)}\u003c/th>`).join('')}\u003cth class=\"n\">Summe\u003c/th>\u003c/tr>`+snaps.slice().reverse().map(s=>`\u003ctr>\u003ctd>${new Date(s.date).toLocaleDateString('de-DE')}\u003c/td>${(S.wealth.accounts||[]).map((a,i)=>`\u003ctd class=\"n\">${s.values?f0(s.values[i]):''}\u003c/td>`).join('')}\u003ctd class=\"n\">\u003cb>${f0(s.total)}\u003c/b>\u003c/td>\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card wrap\">\u003cdiv style=\"display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px\">\u003ch2 style=\"margin:0\">Alle Posten\u003c/h2>\u003cinput id=\"q\" type=\"search\" placeholder=\"Suchen \u2026\">\u003c/div>\u003ctable id=\"tx\">\u003c/table>\u003c/div>`;\n  app.innerHTML=h;\n  const rows=S.tx.slice().sort((a,b)=>b.ym.localeCompare(a.ym));\n  const draw=()=>{const q=(document.getElementById('q').value||'').toLowerCase();const r=rows.filter(t=>!q||t.desc.toLowerCase().includes(q)||(CATN[t.cat]||'').toLowerCase().includes(q));\n    document.getElementById('tx').innerHTML=`\u003ctr>\u003cth>Monat\u003c/th>\u003cth>Gruppe\u003c/th>\u003cth>Beschreibung\u003c/th>\u003cth class=\"n\">Betrag\u003c/th>\u003c/tr>`+r.slice(0,3000).map(t=>`\u003ctr>\u003ctd>${ml(t.ym)}\u003c/td>\u003ctd>${CATN[t.cat]||e(t.cat)}\u003c/td>\u003ctd class=\"d\">${e(t.desc)}\u003c/td>\u003ctd class=\"n\">${f(t.amt)}\u003c/td>\u003c/tr>`).join('')+(r.length>3000?`\u003ctr>\u003ctd colspan=\"4\" class=\"muted\">\u2026 ${r.length-3000} weitere \u2013 Suche eingrenzen\u003c/td>\u003c/tr>`:'')};\n  document.getElementById('q').oninput=draw; draw();\n}\nif(P.enc){\n  app.innerHTML=`\u003cdiv class=\"card lock\">\u003ch1>\ud83d\udd12 Finanz-Manager\u003c/h1>\u003cp class=\"sub\">Diese Sicherung vom ${e(P.created)} ist mit einem Passwort gesch\u00fctzt.\u003c/p>\u003cform id=\"pf\" style=\"display:flex;gap:8px\">\u003cinput type=\"password\" id=\"pw\" placeholder=\"Passwort\" autofocus style=\"flex:1\">\u003cbutton>\u00d6ffnen\u003c/button>\u003c/form>\u003cp class=\"muted\" id=\"msg\">\u003c/p>\u003c/div>`;\n  document.getElementById('pf').onsubmit=async ev=>{ev.preventDefault();try{render(await decrypt(document.getElementById('pw').value))}catch(err){document.getElementById('msg').textContent=window.crypto&&crypto.subtle?'Falsches Passwort.':'Dieser Browser kann die Datei hier nicht entschl\u00fcsseln \u2013 bitte in Safari oder Chrome \u00f6ffnen.'}};\n} else render(P.data);\n\u003c/script>\u003c/body>\u003c/html>\n";
 const b64e=buf=>{let s='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
@@ -1396,7 +1681,7 @@ async function readBackupFile(f){
 
 // ---------- Dialog ----------
 function openDlg(html,buttons,onClose){
-  const d=$('#dlg'),f=$('#dlgForm');
+  const d=$('#dlg'),f=$('#dlgForm'); d.style.maxWidth='';
   const btns=buttons.filter(b=>!/^(Abbrechen|Zurück)$/.test(b[0]));
   f.innerHTML=`<button type="button" class="dlgx" data-x title="Schließen">✕</button>`+html+(btns.length?`<div class="flex" style="margin-top:16px;justify-content:flex-end">${btns.map((b,i)=>`<button type="button" class="btn ${b[1]||''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`:'');
   let done=false;
