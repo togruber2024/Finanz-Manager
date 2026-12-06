@@ -288,7 +288,7 @@ dialog{position:fixed}
 <!-- GEHALT -->
 <section class="view" id="v-pay">
   <h1>Gehalt & Lohnabrechnungen</h1>
-  <p class="sub">Gehaltsmitteilung als gescannte PDF hineinziehen – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau (ohne Steuer‑ID, Personal‑Nr. und Kontonummern).</p>
+  <p class="sub">Gehaltsmitteilung als gescannte PDF hineinziehen – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau.</p>
   <label class="drop" id="pDrop"><input type="file" id="pFile" accept=".pdf,application/pdf,image/*" multiple hidden>
     <div><b>Gehaltsmitteilung hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">Gescannte PDF mit Texterkennung · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div></label>
   <div class="grid g4 kpis" id="pKpis"></div>
@@ -494,6 +494,15 @@ function lohnParse(pages){
   const m=all.match(/f[üu]r\s+([A-Za-zäÄ]+)\s+(\d{4})/); if(m){const i=LOHN_MON.indexOf(m[1].toLowerCase());if(i>=0)res.ym=m[2]+'-'+String(i+1).padStart(2,'0')}
   const bes=all.match(/\b([ABRW]\d{1,2})\s+[\d-]+\s+\w+\s+(\d{1,2})\b/); if(bes){res.meta.gruppe=bes[1];res.meta.stufe=bes[2]}
   const stk=all.match(/Stkl\.?\s*(\d)/); if(stk) res.meta.stkl=stk[1];
+  // Kennnummern (auf Wunsch gespeichert)
+  const flat=all.replace(/\s+/g,'');
+  const akz=flat.match(/(\d{4})-(\d{2})-(\d{6})(\d)?/); if(akz){res.meta.aktenzeichen=`${akz[1]}-${akz[2]}-${akz[3]}${akz[4]?' '+akz[4]:''}`;res.meta.personalNr=akz[3]}
+  const sid=all.match(/Steuer-ID\s*([\d ]{11,16})/); if(sid){const d=sid[1].replace(/\D/g,'');if(d.length>=11)res.meta.steuerId=d.slice(0,11)}
+  const ibans=[...flat.matchAll(/D?E(\d\d)[*X]{6,}(\d{3,4})/g)].map(m=>({cc:m[1],end:m[2]}));
+  const ib=(cc)=>{const m=ibans.find(x=>x.cc===cc);return m?`DE${cc}${'*'.repeat(14)}${m.end}`:null};
+  const gIban=ibans.find(x=>x.cc!=='78')||null; if(gIban) res.meta.ibanGehalt=ib(gIban.cc);
+  if(/DEBKDE51/.test(flat)){res.meta.vlBic='DEBKDE51';const v=ibans.find(x=>x.cc==='78');if(v)res.meta.vlIban=ib('78');const bt=all.match(/Betr:\s*([^\n]{3,30})/);if(bt)res.meta.vlBetreff=bt[1].trim()}
+  if(/BYLADEM1001/.test(flat)) res.meta.bicGehalt='BYLADEM1001';
   const kfb=all.match(/\b(0,5|1,0|1,5|2,0|2,5|3,0)\b/); if(kfb) res.meta.kfb=kfb[1];
   // Spaltenköpfe links (Monat / Vormonate) und rechts (Monat / Jahr)
   const hdrL=L.find(r=>/Abrechnungsergebnisse/.test(txt(r)));
@@ -595,7 +604,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 6; // nur für file:// – sonst wird die Nummer aus sw.js gelesen
+const VERSION_FALLBACK = 7; // nur für file:// – sonst wird die Nummer aus sw.js gelesen
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1452,19 +1461,28 @@ function slipHtml(s,edit){
   const [y,m]=s.ym.split('-');
   return `<div class="slip">
     <div class="top"><div><h3>Gehaltsmitteilung</h3><div>für ${MNL[+m-1]} ${y}</div></div><div class="org">Niedersächsisches Landesamt<br>für Bezüge und Versorgung</div></div>
-    <div class="boxes"><div><b>Besoldungsgruppe</b>${esc(s.meta?.gruppe||'–')}</div><div><b>Stufe</b>${esc(s.meta?.stufe||'–')}</div><div><b>Steuerklasse</b>${esc(s.meta?.stkl||'–')}</div><div><b>Kinderfreibetrag</b>${esc(s.meta?.kfb||'–')}</div></div>
+    ${(()=>{const M=s.meta||{};const v=k=>edit?`<input type="text" data-meta="${k}" value="${esc(M[k]||'')}" style="width:${k==='ibanGehalt'?190:k==='steuerId'?110:k==='aktenzeichen'?140:70}px;text-align:left">`:esc(M[k]||'–');
+      return `<div class="boxes"><div><b>Aktenzeichen</b>${v('aktenzeichen')}</div><div><b>Personal-Nr.</b>${v('personalNr')}</div><div><b>Steuer-ID</b>${v('steuerId')}</div></div>
+      <div class="boxes"><div><b>Besoldungsgruppe</b>${v('gruppe')}</div><div><b>Stufe</b>${v('stufe')}</div><div><b>Steuerklasse</b>${v('stkl')}</div><div><b>Kinderfreibetrag</b>${v('kfb')}</div><div><b>BIC</b>${v('bicGehalt')}</div><div><b>IBAN</b>${v('ibanGehalt')}</div></div>`})()}
     <div class="cols"><div><table><tr><th>Abrechnungsergebnisse</th><th class="n">lfd. Monat</th><th class="n">Vormonate</th></tr>
       ${(s.rows||[]).map((r,i)=>`<tr class="${bold.test(r.label)?'b':''} ${sp.test(r.label)?'sp':''}"><td>${esc(r.label)}</td><td class="n">${cell(r,'monat',i)}</td><td class="n">${cell(r,'vormonate',i)}</td></tr>`).join('')}
-      </table></div>
+      </table>${s.meta?.vlIban||s.meta?.vlBic?`<div style="margin-top:8px">Vermögenswirksame Leistung an:<br>*BIC: ${esc(s.meta.vlBic||'')}<br>*IBAN: ${esc(s.meta.vlIban||'')}<br>*Betr: ${esc(s.meta.vlBetreff||'')}</div>`:''}${s.meta?.steuerId?`<div style="margin-top:8px">Steuer-ID ${esc(s.meta.steuerId)}</div>`:''}</div>
       <div><table><tr><th>Summen</th><th class="n">Monat</th><th class="n">Jahr</th></tr>
       ${(s.sums||[]).map(r=>`<tr><td>${esc(r.label)}</td><td class="n">${/tage/i.test(r.label)?(r.monat??''):f(r.monat)}</td><td class="n">${f(r.jahr)}</td></tr>`).join('')}</table>
       ${(s.extra||[]).map(ex=>`<div style="margin-top:12px"><table><tr><th>Rückrechnung</th>${ex.months.map(mm=>`<th class="n">${mm}</th>`).join('')}</tr>${ex.rows.map(r=>`<tr><td>${esc(r.label)}</td>${r.vals.map(v=>`<td class="n">${f(v)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('')}
       ${edit?`<div class="note"><b>Hinweise</b><br><textarea name="notes" rows="5" style="width:100%">${esc(s.notes||'')}</textarea></div>`:(s.notes?`<div class="note"><b>Hinweise:</b> ${esc(s.notes)}</div>`:'')}
       </div></div>
-    <div class="foot">Nachbau aus dem Scan – ohne Steuer‑ID, Personal‑Nr. und Kontonummern. ${(s.rows||[]).some(r=>r.fixed)?'<span style="color:#b45309">Orange</span> = aus den übrigen Werten ergänzt.':''}</div>
+    <div class="foot">Nachbau aus dem Scan (Kontonummern wie auf dem Original nur teilweise sichtbar). ${(s.rows||[]).some(r=>r.fixed)?'<span style="color:#b45309">Orange</span> = aus den übrigen Werten ergänzt.':''}</div>
   </div>`;
 }
+const SLIP_IDS=['aktenzeichen','personalNr','steuerId','ibanGehalt','bicGehalt','vlBic','vlIban','vlBetreff','kfb'];
+function fillSlipMeta(r){
+  const prev=Object.values(S.payslips||{}).filter(x=>x.ym!==r.ym).sort((a,b)=>b.ym.localeCompare(a.ym));
+  r.meta=r.meta||{}; r.metaFilled=[];
+  for(const k of SLIP_IDS){const cur=r.meta[k];const bad=!cur||(/iban/i.test(k)&&!/\d{4}$/.test(cur));if(!bad)continue;const src=prev.find(x=>x.meta&&x.meta[k]);if(src){r.meta[k]=src.meta[k];r.metaFilled.push(k)}}
+}
 function reviewSlip(r,done){
+  fillSlipMeta(r);
   const m=S.months[r.ym]||{}; const ub=slipVal(r,/Überweisung|Uberweisung/);
   const sal=m.salary; const diff=sal!=null&&ub!=null&&Math.abs(sal-ub)>0.005;
   const exists=S.payslips&&S.payslips[r.ym];
@@ -1476,6 +1494,7 @@ function reviewSlip(r,done){
     ${ub!=null?`<label class="small"><input type="checkbox" name="setSal" ${sal==null||diff?'checked':''}> Gehalt im Monat ${ymLong(r.ym)} auf ${fmt(ub)} setzen ${sal!=null?`(bisher ${fmt(sal)}${diff?'':' – stimmt schon'})`:''}</label>`:''}`,
     [['Speichern','primary',fe=>{
       for(const inp of fe){if(inp.dataset&&inp.dataset.r!=null){const row=r.rows[+inp.dataset.r];const v=inp.value.trim();const nv=v===''?null:parseFloat(v.replace(/\./g,'').replace(',','.'));if(row[inp.dataset.k]!==nv){row[inp.dataset.k]=nv;if(row.fixed)delete row.fixed[inp.dataset.k]}}}
+      for(const inp of fe){if(inp.dataset&&inp.dataset.meta){const v=inp.value.trim();if(v)r.meta[inp.dataset.meta]=v;else delete r.meta[inp.dataset.meta]}}
       if(fe.notes) r.notes=fe.notes.value.trim();
       r.checks=lohnChecks(r);
       S.payslips=S.payslips||{}; S.payslips[r.ym]={ym:r.ym,meta:r.meta,rows:r.rows,sums:r.sums,extra:r.extra,notes:r.notes,checks:r.checks,saved:today()};
