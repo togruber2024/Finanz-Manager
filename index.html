@@ -262,6 +262,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .sorttbl select{width:220px}
 @media print{.no-print{display:none!important}.slip tr.chg td,.slip .chgm{background:none!important}.taxrep{color:#000}.taxrep td,.taxrep th{color:#000}}
 @media print{#dlg div[style*="max-height"],#dlg .scroll{max-height:none!important;overflow:visible!important}}
+#iTbl td input[type=month]{width:132px!important;padding-left:6px;padding-right:4px}#iTbl td select{width:170px}#iTbl td input[type=text]{width:130px}#iTbl{overflow-x:auto}
 
 </style>
 </head>
@@ -341,8 +342,8 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 <section class="view" id="v-import">
   <h1>Kontoauszug importieren</h1>
   <p class="sub">DKB-Kontoauszug (PDF) oder CSV-Export hineinziehen – die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor. Du prüfst, korrigierst und übernimmst.</p>
-  <label class="drop" id="iDrop"><input type="file" id="iFile" accept=".pdf,.csv,application/pdf,text/csv" multiple hidden>
-    <div><b>Dateien hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">PDF-Kontoauszug oder CSV · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div></label>
+  <label class="drop" id="iDrop"><input type="file" id="iFile" accept=".pdf,.csv,.CSV,application/pdf,text/csv" multiple hidden>
+    <div><b>Dateien hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">PDF-Kontoauszug oder CSV · dazu gern den PayPal-Aktivitätsbericht (CSV) · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div><div class="small muted" id="iPP" style="margin-top:4px"></div></label>
   <div id="iWork" style="display:none">
     <div class="grid g4 kpis" id="iKpis"></div>
     <div class="note mb" id="iFixNote" style="display:none"></div>
@@ -362,7 +363,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
         <li><b>Gehalt</b> wird ins Gehaltsfeld des richtigen Monats eingetragen (Bezüge für den Folgemonat).</li>
         <li><b>Umbuchungen</b> (Trade Republic, eigene Konten, Bausparen) und Bargeld werden übersprungen.</li>
         <li><b>Schon erfasst</b>: Gibt es im Monat bereits einen Posten mit gleichem Betrag, wird die Buchung nicht doppelt übernommen.</li>
-        <li><b>Amazon/PayPal</b>: Der Kontoauszug verrät nicht, was gekauft wurde – trage die Beschreibung selbst ein.</li>
+        <li><b>PayPal</b>: Mit dem PayPal-Aktivitätsbericht (CSV) erkennt die App Händler und – wo PayPal ihn mitliefert – den Artikel und schlägt ihn als Beschreibung vor. Einfach zusammen mit dem Kontoauszug ins Feld ziehen.</li><li><b>Amazon</b>: Der Kontoauszug verrät nicht, was gekauft wurde – trage die Beschreibung selbst ein (Amazon-Bestellliste folgt).</li>
       </ul></div>
     <div class="card"><div class="head"><div><h2>Gelernte Zuordnungen</h2><p class="desc" id="iRulesDesc"></p></div><input type="search" id="iRuleQ" placeholder="Händler suchen …" style="width:180px"></div><div class="scroll" id="iRules"></div></div>
   </div>
@@ -688,7 +689,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 12; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 13; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1038,12 +1039,14 @@ function classifyBooking(b){
   if(/geldautomat|bargeld/i.test(typ+' '+t)){row.kind='cash';row.act=false;row.note='Bargeld – Ausgaben einzeln erfassen';return row}
   if((own&&own.test(t)&&!/kartenzahlung/i.test(typ))||/trade ?republic|bausparkasse|abschluss|rechnungsabschluss/i.test(t)||/^abrechnung/i.test(typ)){row.kind='transfer';row.act=false;row.note='Umbuchung / Sparen';return row}
   if(b.amt>0&&/kleinanzeigen|vinted|ebay|instant transfer|verkauf/i.test(t)){row.kind='sale';row.cat='verkauf';row.amt=b.amt;row.desc=/vinted/i.test(t)?'vinted-Verkauf':/kleinanzeigen/i.test(t)?'Kleinanzeigen-Verkauf':/ebay/i.test(t)?'ebay-Verkauf':'Verkauf';return row}
+  const pe=ppFind(b); if(pe){row.pp=pe; if(row.key==='PAYPAL'&&pe[4]) row.key='PAYPAL '+bnorm(pe[4],2)}
   const r=findRule(row.key);
   if(r){
     row.rule=r; row.cat=r.cat; row.desc=r.desc||''; if(r.online)row.flags.online=true; if(r.fuel)row.flags.fuel=true;
     if(r.fix){row.kind='fix';row.flags.fix=true;row.act=false;row.note='Vertrag – läuft über die Fixkosten‑Vorlage'}
     else row.kind=(r.n>=2&&(r.conf??1)>=0.7&&row.desc)?'auto':'check';
   }else{row.kind='review';row.note='Neuer Händler'}
+  if(row.pp){const pe=row.pp;if(!row.desc&&row.kind!=='fix'){row.desc=pe[5]||ppName(pe[4]);row.ppDesc=row.desc}row.note=(row.note?row.note+' · ':'')+'PayPal: '+ppName(pe[4])+(pe[5]?' – '+pe[5]:'')}
   if(b.amt>0&&row.kind!=='fix'){row.note=(row.note?row.note+' · ':'')+'Gutschrift/Erstattung'}
   return row;
 }
@@ -1055,7 +1058,8 @@ function dedupeRows(rows){
     const h=r.b.date+'|'+r.b.amt.toFixed(2);
     if(imp.has(h)){r.kind='done';r.act=false;r.note='Diese Buchung wurde bereits übernommen';continue}
     if(r.kind==='transfer'||r.kind==='cash'||r.kind==='salary') continue;
-    const tx=S.tx.find(t=>!used.has(t.id)&&Math.abs(Math.abs(t.amt)-Math.abs(r.amt))<0.005&&t.ym===r.ym&&(t.cat==='verkauf')===(r.cat==='verkauf'));
+    const cand=S.tx.filter(t=>!used.has(t.id)&&Math.abs(Math.abs(t.amt)-Math.abs(r.amt))<0.005&&t.ym===r.ym&&(t.cat==='verkauf')===(r.cat==='verkauf'));
+    const tx=cand.find(t=>r.desc&&normKey(t.desc)===normKey(r.desc))||cand.find(t=>t.cat===r.cat)||cand[0];
     if(tx){used.add(tx.id);r.kind='dupe';r.act=false;r.dupe=tx;r.note=`schon erfasst: „${tx.desc}“ (${ymLabel(tx.ym)})`;continue}
     if(r.kind==='fix'){
       const tpl=S.tx.filter(t=>t.fix&&t.cat===r.cat&&ymDiff(r.ym,t.ym)>=0&&ymDiff(r.ym,t.ym)<=2&&(r.rule?.desc?normKey(t.desc)===normKey(r.rule.desc):true));
@@ -1065,15 +1069,19 @@ function dedupeRows(rows){
   return rows;
 }
 async function readFiles(files){
-  const all=[];
+  const all=[]; PP_USED=new Set();
+  const texts=new Map(); let ppN=null;
+  for(const f of files){if(/\.csv$/i.test(f.name)||/csv/.test(f.type)){try{const tx=await readText(f);texts.set(f,tx);if(isPayPalCsv(tx)){ppN=(ppN||0)+ppImport(tx)}}catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}}}
+  if(ppN!=null){save();toast(`PayPal-Daten übernommen: ${fnum(ppN)} neue Zahlungen`);if(!IMP)rImport()}
   for(const f of files){
     try{
-      if(/\.csv$/i.test(f.name)||f.type==='text/csv') all.push(...parseCsv(await readText(f)));
+      if(texts.has(f)){if(!isPayPalCsv(texts.get(f)))all.push(...parseCsv(texts.get(f)))}
+      else if(/\.csv$/i.test(f.name)||/csv/.test(f.type)) continue;
       else all.push(...parseStatementLines(await pdfLines(f)));
     }catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}
   }
   const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text.slice(0,50);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
-  if(!uniq.length){toast('Keine Buchungen gefunden');return}
+  if(!uniq.length){if(ppN==null)toast('Keine Buchungen gefunden');return}
   IMP=dedupeRows(uniq.map(classifyBooking)); IMP_F='all'; rImport();
 }
 function readText(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{let t=r.result;if(/Ã¤|Ã¶|Ã¼/.test(t)){const r2=new FileReader();r2.onload=()=>res(r2.result);r2.readAsText(f,'ISO-8859-1');}else res(t)};r.onerror=rej;r.readAsText(f,'UTF-8')})}
@@ -1143,6 +1151,7 @@ function impVisible(){
 }
 function catOptions(sel){return ALLCATS.filter(c=>c.k!=='steuer').map(c=>`<option value="${c.k}" ${c.k===sel?'selected':''}>${c.n}</option>`).join('')}
 function rImport(){
+  if($("#iPP"))$("#iPP").textContent=ppInfo();
   $('#iWork').style.display=IMP?'block':'none';
   rRules();
   if(!IMP) return;
@@ -1222,9 +1231,56 @@ function learn(r){
   rule.n=(rule.n||0)+1;
   if(rule.cat!==r.cat){rule.cat=r.cat;rule.conf=0.7}
   const generic=/^(AMAZON|PAYPAL)$/.test(r.key);
-  if(!generic&&r.desc) rule.desc=r.desc;
+  if(!generic&&r.desc&&!(r.ppDesc&&r.desc===r.ppDesc&&r.pp&&r.pp[5])) rule.desc=r.desc;
   for(const f of ['online','fuel']) if(r.flags[f]) rule[f]=true; else delete rule[f];
 }
+
+// ---------- PayPal-Daten (Aktivitätsbericht als CSV) ----------
+// gespeichert schlank: S.paypal.list = [[Transaktionscode, Bankreferenz, Datum, Betrag, Händler, Artikel], …]
+function csvRows(text){
+  const rows=[];let row=[],f='',q=false;text=text.replace(/^﻿/,'');
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true; else if(c===','){row.push(f);f=''} else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''} else if(c!=='\r')f+=c}
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows;
+}
+function isPayPalCsv(text){const h=text.slice(0,3000);return /Transaktionscode/.test(h)&&/Bankreferenz/.test(h)&&/Brutto/.test(h)}
+function ppItem(s){
+  s=String(s||'').replace(/\s+/g,' ').trim();
+  if(!s||/^(einkaufsbetrag|purchase amount|kaufbetrag|paypal\.cart|\{|\[)/i.test(s)) return '';
+  s=s.split(' ').filter(w=>!(/\d/.test(w)&&w.length>=8)&&!/^[A-Z0-9]{3,}-[A-Z0-9-]+$/.test(w)).join(' ').trim();
+  if(s.length<3||/^[\d\W]+$/.test(s)||/order via|^GIR\d/i.test(s)) return '';
+  return s.length>70?s.slice(0,68)+'…':s;
+}
+function ppName(n){return String(n||'').replace(/\s+(S\.?a\.?r\.?l\.?|GmbH.*|AG|SE|Inc\.?|Ltd\.?|B\.V\.|UAB|SA\.?|S\.A\.)$/i,'').replace(/\s+/g,' ').trim()}
+function ppImport(text){
+  const R=csvRows(text); const H=R[0].map(h=>h.trim()); const ix=n=>H.indexOf(n);
+  const c={d:ix('Datum'),n:ix('Name'),t:ix('Typ'),b:ix('Brutto'),id:ix('Transaktionscode'),rel:ix('Zugehöriger Transaktionscode'),art:ix('Artikelbezeichnung'),bet:ix('Betreff'),ref:ix('Bankreferenz')};
+  if(c.d<0||c.b<0||c.id<0) throw new Error('PayPal-Datei nicht erkannt');
+  const rows=R.slice(1).filter(r=>r.length>c.id&&r[c.d]);
+  const refOf=new Map(); for(const r of rows){const ref=(r[c.ref]||'').trim();if(/^\d{10,16}$/.test(ref)&&r[c.rel])refOf.set(r[c.rel],ref)}
+  S.paypal=S.paypal||{list:[]}; const have=new Map(S.paypal.list.map(e=>[e[0],e])); let neu=0;
+  for(const r of rows){
+    const amt=deAmt(r[c.b]); const typ=r[c.t]||''; const name=(r[c.n]||'').trim();
+    if(!(amt<0)||!name||name==='PayPal'||/Abbuchung|Einbehaltung|Währungsumrechnung|Rückbuchung/i.test(typ)) continue;
+    const [dd,mm,yy]=r[c.d].split('.'); const e=[r[c.id],refOf.get(r[c.id])||'',`${yy}-${mm}-${dd}`,r2(-amt),name,ppItem(r[c.art])||ppItem(r[c.bet])];
+    if(!have.has(e[0]))neu++; have.set(e[0],e);
+  }
+  S.paypal.list=[...have.values()].sort((a,b)=>a[2].localeCompare(b[2])); PP_IDX=null;
+  return neu;
+}
+let PP_IDX=null, PP_USED=new Set();
+function ppIndex(){if(!PP_IDX){PP_IDX=new Map();for(const e of (S.paypal?.list||[]))if(e[1])PP_IDX.set(e[1],e)}return PP_IDX}
+function ppFind(b){
+  if(!S.paypal||!S.paypal.list.length||b.amt>=0||!/paypal/i.test(b.text)) return null;
+  const idx=ppIndex(); const t=b.text;
+  for(const s of [t,t.replace(/\s+/g,'')]) for(const m of s.matchAll(/(?<!\d)(\d{12,14})(?!\d)/g)){const e=idx.get(m[1]);if(e&&!PP_USED.has(e[0])){PP_USED.add(e[0]);return e}}
+  const bd=new Date(b.date+'T12:00:00'); let best=null,bdist=99;
+  for(const e of S.paypal.list){if(PP_USED.has(e[0])||Math.abs(e[3]+b.amt)>=0.005)continue;const dist=(bd-new Date(e[2]+'T12:00:00'))/864e5;if(dist<-2||dist>8)continue;if(Math.abs(dist)<bdist){bdist=Math.abs(dist);best=e}}
+  if(best)PP_USED.add(best[0]); return best;
+}
+function ppInfo(){const L=S.paypal?.list||[];return L.length?`PayPal-Daten: ${fnum(L.length)} Zahlungen (${ymLong(L[0][2].slice(0,7))} – ${ymLong(L[L.length-1][2].slice(0,7))})`:'Noch keine PayPal-Daten – PayPal-Aktivitätsbericht (CSV) einfach mit ins Feld ziehen.'}
 
 // ---------- ANALYSEN ----------
 function rAnalysis(){
@@ -2123,6 +2179,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.13','PayPal-Daten','Den PayPal-Aktivitätsbericht (CSV) einfach im Import mit ins Feld ziehen: Die App erkennt bei PayPal-Buchungen Händler und – wo vorhanden – den Artikel und schlägt ihn als Beschreibung vor.'],
   ['0.12','Monatsabschluss, Steuerjahr und mehr','Monatsabschluss-Checkliste in der Übersicht · Erinnerung an die Sicherung · Hinweise nach dem Import (geänderte Beiträge, nicht abgebuchte Verträge, neue Abos) · Steuerjahr-Übersicht im Reiter Gehalt (Drucken und Excel) · Änderungen zur vorigen Lohnabrechnung markiert · „Sonstiges“ nachsortieren (Daten) · Zahlen in Feldern deutsch (5.289,33) · Reiter, die nicht passen, im „…“-Menü.'],
   ['0.11','Design wie im Classroom-Manager','Einheitliche Höhe für Felder und Knöpfe, aktiver Reiter halbfett, Blocksatz für längere Texte, 24 px Abstand zwischen den Karten, Datumsfelder linksbündig.'],
   ['0.10','Auswahlfelder','Der Pfeil in Auswahlfeldern hat jetzt Abstand zum Rand.'],
