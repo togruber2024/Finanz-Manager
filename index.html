@@ -280,12 +280,18 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 @media (max-width:420px){#ovShare td:nth-child(3){display:none}}
 #cpCarYear{overflow-x:auto}@media (max-width:700px){#cpCarYear table{font-size:13px}#cpCarYear th,#cpCarYear td{padding-left:4px;padding-right:4px}}
 .view p.desc{text-align:left}@media (max-width:480px){.closelist{grid-template-columns:1fr}.ci{flex-direction:row;align-items:center;justify-content:space-between}.view p.sub{text-align:left}}
+.brand{display:flex;align-items:center;gap:8px}
+.appicon{flex-shrink:0;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;border-radius:8px;overflow:hidden;display:inline-flex}
+.appicon img{width:30px;height:30px;border-radius:8px;display:block}
+.appicon:hover img{filter:brightness(1.08)}
+.appicon.spin img{animation:apspin .8s ease}
+@keyframes apspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 
 </style>
 </head>
 <body>
 <header class="top"><div class="top-inner">
-  <div class="brand">💶 Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div>
+  <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png" alt=""></button>Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div>
   <nav class="tabs" id="tabs">
     <button data-v="overview" class="active">Übersicht</button>
     <button data-v="month">Monat erfassen</button>
@@ -707,7 +713,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 21; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 22; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2360,7 +2366,8 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
-  ['0.21','Update auf Knopfdruck','Ein Tippen auf die Versionsnummer oben sucht sofort nach einer neuen Version und lädt sie gleich. Gibt es keine, erscheint „Was ist neu?“ mit dem Hinweis, dass du aktuell bist.'],
+  ['0.22','App-Icon als Update-Knopf','Oben links steht jetzt dein App-Icon. Ein Tippen darauf sucht sofort nach einer neuen Version und lädt sie gleich; die Versionsnummer öffnet weiterhin „Was ist neu?“.'],
+  ['0.21','Update auf Knopfdruck','Sofortige Update-Suche eingebaut.'],
   ['0.20','Ausgaben im Monat','Die Karte in der Übersicht vergleicht jetzt deine Ausgaben vom 1. bis heute mit dem Ø der Vormonate bis zum selben Tag – statt des Kontostands. Weniger ausgegeben erscheint als grüne Plus-Zahl, mehr ausgegeben als rote Minus-Zahl. Einmalig die Kontoauszüge der letzten 12 Monate importieren (danach „Verwerfen“).'],
   ['0.19','Girokonto im Monat','Neu in der Übersicht: der aktuelle Kontostand im Monatsverlauf im Vergleich zum Durchschnitt der letzten 12 Monate am selben Tag. Der Verlauf entsteht automatisch beim Import von Kontoauszügen oder der CSV-Umsatzliste.'],
   ['0.18','App-Icon','Das Icon füllt jetzt die ganze Fläche – kein weißer Rand mehr auf dem Home-Bildschirm.'],
@@ -2423,12 +2430,12 @@ function showNews(since,head){
   }
   window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()}};
   // Tippen auf die Versionsnummer: sofort nach Updates suchen, sonst „Was ist neu?“
-  $('#appVer').title='Nach Updates suchen · Was ist neu?';
-  $('#appVer').onclick=async()=>{
+  $('#appIcon').onclick=async()=>{
+    const ic=$('#appIcon');ic.classList.add('spin');setTimeout(()=>ic.classList.remove('spin'),900);
     toast('Suche nach Updates …');
     let remote=0,fail=false;try{remote=await remoteVersion()}catch(e){fail=true}
     if(remote&&remote>mine){toast(`Version ${verLabel(remote)} wird geladen …`);try{sessionStorage.removeItem('finanz-manager-update-later')}catch(e){}show(remote);update();return}
-    showNews(0,fail?'⚠️ Keine Verbindung – die Update-Prüfung war gerade nicht möglich.':`✓ Du hast die neueste Version (${verLabel(mine)}).`);
+    toast(fail?'Keine Verbindung – Update-Prüfung gerade nicht möglich':`✓ Du hast die neueste Version (${verLabel(mine)})`);
   };
   setTimeout(check,5000); setInterval(check,30*60000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()}); addEventListener('focus',check);
