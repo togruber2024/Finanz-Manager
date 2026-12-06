@@ -195,6 +195,36 @@ select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;paddi
 :root[data-theme="dark"] select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9b6c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9b6c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 
+/* ===== Design wie im Classroom-Manager (0.11) ===== */
+:root{--ctl-border:#d7dfed}
+:root[data-theme="dark"]{--ctl-border:rgba(255,255,255,.16)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--ctl-border:rgba(255,255,255,.16)}}
+/* 1 einheitliche Höhe, Rahmen, Rundung */
+select,input[type=text],input[type=number],input[type=date],input[type=month],input[type=search],input[type=password],.btn{box-sizing:border-box;height:40px;min-height:40px;border:1px solid var(--ctl-border);border-radius:10px;padding-top:0;padding-bottom:0;padding-left:12px;padding-right:12px;line-height:38px;vertical-align:middle}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{border-color:transparent}
+.btn.sm{height:30px;min-height:30px;line-height:28px;border-radius:8px;padding:0 10px}
+/* kompakte Felder in Tabellen und Listen bleiben klein */
+td select,td input[type],.entry input[type],.addrow input[type],.slip input[type]{height:32px;min-height:32px;line-height:30px;border-radius:8px;padding-left:8px;padding-right:8px}
+td select:not([multiple]):not([size]){padding-right:28px!important;background-position:right 9px center}
+.entry input[type]{border-color:transparent}
+.entry input[type]:hover,.entry input[type]:focus{border-color:var(--ctl-border)}
+/* 2 Reiter: aktiv halbfett, sonst normal */
+nav.tabs button{font-weight:400}nav.tabs button.active{font-weight:600}
+/* 3 Blocksatz für längere Texte */
+.view p,#dlgForm p,#dlgForm div.small,.insights li,#welcome p{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+/* 4 Karten mit 24 px Abstand */
+.grid,.catgrid{gap:24px}.mb{margin-bottom:24px}
+/* 5 Datumsfelder linksbündig, gleiche Breite */
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;width:190px;max-width:100%;text-align:left;justify-self:start}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left}
+td input[type=month]{width:150px!important}
+.top-inner .iconbtn,.top-inner #quickAdd{flex-shrink:0;box-sizing:border-box;height:40px;min-height:40px;border-radius:10px;font-size:14px}
+.top-inner .iconbtn{min-width:40px;padding:0 10px;border-color:var(--ctl-border)}
+.top-inner #quickAdd{padding:0 14px}
+#iRules table{table-layout:fixed}#iRules th:nth-child(1){width:26%}#iRules th:nth-child(2){width:212px}#iRules th:nth-child(4){width:40px}#iRules th:nth-child(5){width:34px}#iRules td:first-child{overflow-wrap:anywhere}#iRules select,#iRules td input{width:100%}
+.flex:has(>input,>select)>.btn.sm{height:40px;min-height:40px;line-height:38px;border-radius:10px;padding:0 12px;font-size:inherit}
+
 </style>
 </head>
 <body>
@@ -618,7 +648,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 10; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 11; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1736,6 +1766,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.11','Design wie im Classroom-Manager','Einheitliche Höhe für Felder und Knöpfe, aktiver Reiter halbfett, Blocksatz für längere Texte, 24 px Abstand zwischen den Karten, Datumsfelder linksbündig.'],
   ['0.10','Auswahlfelder','Der Pfeil in Auswahlfeldern hat jetzt Abstand zum Rand.'],
   ['0.09','Druck ohne Leerseite','Beim Drucken einer Lohnabrechnung entsteht keine zweite, leere Seite mehr.'],
   ['0.08','Update-Hinweis','Neue Versionen werden oben angekündigt („Jetzt aktualisieren“ / „Später“). Nach dem Update erscheint kurz „Aktualisiert auf Version …“ mit „Was ist neu?“.'],
