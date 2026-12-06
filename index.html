@@ -306,6 +306,16 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .spendtop .st-note{display:block;font-size:12px;margin-top:4px}
 @media (max-width:420px){.spendtop{padding:10px 12px}.spendtop b{font-size:19px}.spendtop .st-grid>span+span{padding-left:8px}}
 .brand{align-items:baseline}.brand .appicon{align-self:center}.brand .ver{margin-left:0}
+.spendcard .st-cap{font-size:12px;color:var(--ink-2);margin-bottom:6px}
+.spendcard .st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.spendcard .st-grid>span{display:flex;flex-direction:column;min-width:0}
+.spendcard .st-grid>span+span{border-left:1px solid var(--grid);padding-left:12px}
+.spendcard small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spendcard .st-grid b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.spendcard .st-note{font-size:12px;margin-top:4px}
+@media (max-width:420px){.spendcard .st-grid b{font-size:19px}.spendcard .st-grid>span+span{padding-left:8px}}
+.ovtop{margin-bottom:16px}
+@media (max-width:700px){.ovtop{flex-direction:column;align-items:flex-start;gap:6px}.ovtop .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-bottom:2px}.ovtop .chips::-webkit-scrollbar{display:none}.ovtop .chip{flex-shrink:0}}
 
 </style>
 </head>
@@ -332,13 +342,11 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 <main>
 <!-- ÜBERSICHT -->
 <section class="view active" id="v-overview">
+  <div class="filters ovtop"><div class="chips" id="ovRange"></div><span class="muted small" id="ovNote"></span></div>
   <div id="ovSpendTop"></div>
-  <h1>Übersicht</h1>
-  <p class="sub">Einnahmen, Ausgaben und Ersparnis – berechnet aus allen Einzelposten.</p>
-  <div id="ovClose"></div>
-  <div class="filters"><div class="chips" id="ovRange"></div><span class="muted small" id="ovNote"></span></div>
-  <div class="grid g4 kpis" id="ovKpis"></div>
   <div id="ovGiro"></div>
+  <div id="ovClose"></div>
+  <div class="grid g4 kpis" id="ovKpis"></div>
   <div class="grid g2 mb">
     <div class="card"><div class="head"><div><h2>Ausgaben & Einnahmen</h2><p class="desc">Gestapelte Monatsausgaben, Linie = Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe)</p></div></div>
       <div class="legend" id="lgSer"></div><div class="chart tall"><canvas id="cOvStack"></canvas></div></div>
@@ -734,7 +742,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 26; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 27; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -847,8 +855,10 @@ function agg(){
   const years=[...new Set(list.map(o=>o.ym.slice(0,4)))];
   AGG={months,list,years}; return AGG;
 }
+function curMonth(){const L=agg().list;return L.find(o=>o.ym===NOW_YM&&(o.inc||o.exp))||L.filter(o=>o.inc||o.exp).pop()}
 function monthsIn(range){
   const L=agg().list.filter(o=>o.complete);
+  if(range==='cur'){const c=curMonth();return c?[c]:[]}
   if(range==='all') return L;
   if(range==='12') return L.slice(-12);
   return L.filter(o=>o.ym.startsWith(range));
@@ -921,10 +931,10 @@ $('#themeBtn').onclick=()=>{
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 
 // ---------- ÜBERSICHT ----------
-let OV_RANGE='12';
+let OV_RANGE='cur';
 function rangeChips(el,cur,cb){
   const ys=agg().years.filter(y=>agg().list.some(o=>o.complete&&o.ym.startsWith(y)));
-  const items=[['12','Letzte 12 Monate'],...ys.slice().reverse().map(y=>[y,y]),['all','Alles']];
+  const items=[['cur','Aktueller Monat'],['12','Letzte 12 Monate'],...ys.slice().reverse().map(y=>[y,y]),['all','Alles']];
   el.innerHTML=items.map(([k,n])=>`<button class="chip ${k===cur?'on':''}" data-k="${k}">${n}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('.chip');if(b)cb(b.dataset.k)};
 }
@@ -936,35 +946,40 @@ function deltaTxt(cur,prev,goodUp=true,suffix='ggü. Vorjahreszeitraum'){
 }
 function rOverview(){
   rangeChips($('#ovRange'),OV_RANGE,k=>{OV_RANGE=k;rOverview()});
+  const CUR=OV_RANGE==='cur';
   const ms=monthsIn(OV_RANGE);
   const inc0=agg().list.filter(o=>!o.complete&&(o.inc||o.exp)).map(o=>ymLong(o.ym));
-  $('#ovNote').textContent=inc0.length?('Laufend bzw. unvollständig, daher nicht mitgezählt: '+inc0.join(', ')+'.'):'';
+  $('#ovNote').textContent=CUR?(ms[0]?ymLong(ms[0].ym)+(ms[0].complete?'':' – läuft noch'):''):(inc0.length?('Laufend bzw. unvollständig, daher nicht mitgezählt: '+inc0.join(', ')+'.'):'');
+  $('#ovGiro').style.display=CUR?'':'none';
+  const last12=agg().list.filter(o=>o.complete).slice(-12);
   const inc=sum(ms.map(o=>o.inc)), exp=sum(ms.map(o=>o.exp)), sv=inc-exp;
   const {months}=agg();
   const prevMs=ms.map(o=>months[(+o.ym.slice(0,4)-1)+o.ym.slice(4)]).filter(o=>o&&o.complete);
   const same=prevMs.length===ms.length&&ms.length>0;
   const pInc=same?sum(prevMs.map(o=>o.inc)):null, pExp=same?sum(prevMs.map(o=>o.exp)):null;
   const w=wealthSeries(); const lastW=w[w.length-1]; const w12=lastW&&w.find(x=>x.date===(+lastW.date.slice(0,4)-1)+lastW.date.slice(4));
+  const aInc=avg(last12.map(o=>o.inc)), aExp=avg(last12.map(o=>o.exp));
   $('#ovKpis').innerHTML=
-    kpi('Einnahmen',fmt0(inc),deltaTxt(inc,pInc,true))+
-    kpi('Ausgaben',fmt0(exp),deltaTxt(exp,pExp,false))+
+    kpi('Einnahmen',fmt0(inc),CUR?`bisher · Ø Monat ${fmt0(aInc)}`:deltaTxt(inc,pInc,true))+
+    kpi('Ausgaben',fmt0(exp),CUR?`bisher · Ø Monat ${fmt0(aExp)}`:deltaTxt(exp,pExp,false))+
     kpi('Ersparnis · Sparquote',fmt0(sv),`Sparquote <b>${pct(inc?sv/inc:0)}</b> · Ø ${fmt0(ms.length?sv/ms.length:0)}/Monat`)+
     (lastW?kpi('Nettovermögen',fmt0(lastW.total),`Stand ${new Date(lastW.date).toLocaleDateString('de-DE')} · `+(w12?deltaTxt(lastW.total,w12.total,true,'in 12 Monaten'):'')):kpi('Nettovermögen','–','noch kein Kontostand erfasst'));
   $('#lgSer').innerHTML=legendHtml([...SERIES.map(s=>[s.n,css(s.c)]),['Einnahmen',css('--ink')]]);
-  const labels=ms.map(o=>ymLabel(o.ym));
+  const msC=CUR?[...last12.filter(o=>!ms[0]||o.ym!==ms[0].ym),...ms]:ms;
+  const labels=msC.map(o=>ymLabel(o.ym));
   chart('cOvStack',{type:'bar',data:{labels,datasets:[
-    {type:'line',label:'Einnahmen',data:ms.map(o=>o.inc),borderColor:css('--ink'),backgroundColor:css('--ink'),borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.2,order:0},
-    ...SERIES.map(s=>({label:s.n,data:ms.map(o=>Math.max(0,o.ser[s.k])),backgroundColor:css(s.c),...stackStyle,stack:'s'}))]},
-    options:stackedOpts(items=>{const o=ms[items[0].dataIndex];const ev=eventsFor(o.ym).map(e=>'• '+e.text+(e.amt!=null?' ('+fmt(e.amt)+')':''));return ['Ausgaben gesamt: '+fmt(o.exp),'Ersparnis: '+fmt(o.save),...ev]})});
+    {type:'line',label:'Einnahmen',data:msC.map(o=>o.inc),borderColor:css('--ink'),backgroundColor:css('--ink'),borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.2,order:0},
+    ...SERIES.map(s=>({label:s.n,data:msC.map(o=>Math.max(0,o.ser[s.k])),backgroundColor:css(s.c),...stackStyle,stack:'s'}))]},
+    options:stackedOpts(items=>{const o=msC[items[0].dataIndex];const ev=eventsFor(o.ym).map(e=>'• '+e.text+(e.amt!=null?' ('+fmt(e.amt)+')':''));return ['Ausgaben gesamt: '+fmt(o.exp),'Ersparnis: '+fmt(o.save),...ev]})});
   const all=agg().list.filter(o=>o.complete); const roll=rolling(all.map(o=>o.save)); const rollMap=Object.fromEntries(all.map((o,i)=>[o.ym,roll[i]]));
   chart('cOvSave',{type:'bar',data:{labels,datasets:[
-    {type:'line',label:'Ø 12 Monate',data:ms.map(o=>rollMap[o.ym]),borderColor:css('--ink'),borderWidth:2,pointRadius:0,tension:.25,order:0},
-    {label:'Ersparnis',data:ms.map(o=>o.save),backgroundColor:ms.map(o=>o.save>=0?css('--pos'):css('--neg')),...barStyle,borderSkipped:false}]},
-    options:baseOpts({plugins:tipFooter(items=>{const o=ms[items[0].dataIndex];return ['Sparquote: '+pct(o.inc?o.save/o.inc:0),...eventsFor(o.ym).map(e=>'• '+e.text)]})})});
+    {type:'line',label:'Ø 12 Monate',data:msC.map(o=>rollMap[o.ym]),borderColor:css('--ink'),borderWidth:2,pointRadius:0,tension:.25,order:0},
+    {label:'Ersparnis',data:msC.map(o=>o.save),backgroundColor:msC.map(o=>o.save>=0?css('--pos'):css('--neg')),...barStyle,borderSkipped:false}]},
+    options:baseOpts({plugins:tipFooter(items=>{const o=msC[items[0].dataIndex];return ['Sparquote: '+pct(o.inc?o.save/o.inc:0),...eventsFor(o.ym).map(e=>'• '+e.text)]})})});
   const rows=CATS.map(c=>[c,sum(ms.map(o=>o.cats[c.k]))]).sort((a,b)=>b[1]-a[1]);
   const tot=sum(rows.map(r=>r[1])); const mx=Math.max(1,...rows.map(r=>r[1]));
-  $('#ovShare').innerHTML='<table>'+rows.map(([c,v])=>`<tr><td style="width:190px">${c.n}</td><td><div class="bar"><div style="width:${Math.max(0,v/mx*100)}%;background:var(--accent)"></div></div></td><td class="num" style="width:56px">${pct(tot?v/tot:0,0)}</td><td class="num" style="width:100px">${fmt0(v)}</td><td class="num muted" style="width:100px">Ø ${fmt0(ms.length?v/ms.length:0)}</td></tr>`).join('')+
-    `<tr class="total"><td>Gesamt</td><td></td><td></td><td class="num">${fmt0(tot)}</td><td class="num muted">Ø ${fmt0(ms.length?tot/ms.length:0)}</td></tr></table>`;
+  $('#ovShare').innerHTML='<table>'+rows.map(([c,v])=>`<tr><td style="width:190px">${c.n}</td><td><div class="bar"><div style="width:${Math.max(0,v/mx*100)}%;background:var(--accent)"></div></div></td><td class="num" style="width:56px">${pct(tot?v/tot:0,0)}</td><td class="num" style="width:100px">${fmt0(v)}</td><td class="num muted" style="width:100px">Ø ${fmt0(CUR?avg(last12.map(o=>o.cats[c.k]||0)):(ms.length?v/ms.length:0))}</td></tr>`).join('')+
+    `<tr class="total"><td>Gesamt</td><td></td><td></td><td class="num">${fmt0(tot)}</td><td class="num muted">Ø ${fmt0(CUR?aExp:(ms.length?tot/ms.length:0))}</td></tr></table>`;
   const ins=[];
   if(ms.length){
     const maxE=ms.reduce((a,b)=>b.exp>a.exp?b:a), minE=ms.reduce((a,b)=>b.exp<a.exp?b:a);
@@ -2068,15 +2083,14 @@ function rGiro(){
   const now=curve[dIdx], av=avgC?avgC[dIdx]:null, diff=av!=null?r2(av-now):null;
   const mName=MNL[+cur.slice(5)-1];
   const bal=diff==null?'–':`<span class="${diff>=0?'up-good':'down-bad'}">${diff>=0?'+':'−'}${fmt0(Math.abs(diff))}</span>`;
-  const top=$('#ovSpendTop');
-  if(top) top.innerHTML=`<button type="button" class="spendtop" id="spendTop" title="Zum Verlauf">
-    <span class="st-cap">Ausgaben im ${mName} · bis zum ${day}.</span>
-    <span class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>Ø ${prev.length} Monate</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></span>
-    <span class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</span></button>`;
-  if(top) $('#spendTop').onclick=()=>$('#ovGiro').scrollIntoView({behavior:'smooth',block:'start'});
-  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Ausgaben im ${mName}</h2><p class="desc">Summe der Ausgaben vom 1. bis zum ${day}. (letzter Buchungstag im Import) im Vergleich zum Ø der letzten ${prev.length} Monate bis zum selben Tag. Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen; Erstattungen werden abgezogen.</p></div></div>
-    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>${mName}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich (mittlere Hälfte der Monate)</span>':''}</div>
-    <div class="chart"><canvas id="cGiro"></canvas></div></div>`;
+  if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';
+  el.innerHTML=`<div class="card mb spendcard">
+    <div class="st-cap">Ausgaben im ${mName} · bis zum ${day}.</div>
+    <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>Ø ${prev.length} Monate</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
+    <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>
+    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:var(--accent)"></i>${mName}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
+    <div class="chart"><canvas id="cGiro"></canvas></div>
+    <p class="small muted" style="margin:8px 0 0">Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen; Erstattungen werden abgezogen. Stand: letzter Buchungstag im Import (${day}.${last.slice(5,7)}.). Üblicher Bereich = mittlere Hälfte der Vormonate.</p></div>`;
   chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
     {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
@@ -2395,6 +2409,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.27','Aktueller Monat','Die Zeitraum-Leiste steht jetzt ganz oben in der Übersicht und beginnt mit „Aktueller Monat“: Ausgaben bis heute im Vergleich zum Ø der Vormonate (Werte und Verlauf), dazu Einnahmen, Ausgaben und Gruppen des laufenden Monats. „Letzte 12 Monate“ und die Jahre funktionieren wie bisher.'],
   ['0.26','Kopfzeile','Die Versionsnummer steht jetzt auf einer Linie mit dem App-Namen.'],
   ['0.25','Ausgaben auf einen Blick','Ganz oben in der Übersicht stehen jetzt in einer Zeile: ausgegeben bis heute, Ø der Vormonate bis zum selben Tag und die Bilanz. Tippen springt zum Diagramm.'],
   ['0.24','Update-Hinweis auf dem iPhone','Die Meldung „Aktualisiert auf Version …“ passt jetzt in eine Zeile.'],
