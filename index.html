@@ -706,7 +706,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 17; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 18; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2278,6 +2278,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.18','App-Icon','Das Icon füllt jetzt die ganze Fläche – kein weißer Rand mehr auf dem Home-Bildschirm.'],
   ['0.17','iPhone-Ansicht','Auf schmalen Bildschirmen stehen die Reiter in einer eigenen Zeile (mit „…“-Menü), Tabellen und der Monatsabschluss passen in die Breite.'],
   ['0.16','Vermögensstand automatisch','Beim Import eines Kontoauszugs (PDF oder CSV) legt die App den Vermögensstand zum Monatsende selbst an: Girokonto aus dem Auszug, die übrigen Konten vom Vormonat. Nur Trade Republic trägst du noch ein – der Monatsabschluss erinnert daran.'],
   ['0.15','Amazon-Bestellungen','Die Amazon-Bestellliste (Order History.csv) im Import mit ins Feld ziehen: Bei Amazon-Buchungen schlägt die App den gekauften Artikel als Beschreibung vor, Kleidung landet direkt in „Kleidung & Schuhe“.'],
