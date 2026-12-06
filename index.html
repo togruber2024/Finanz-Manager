@@ -224,6 +224,44 @@ td input[type=month]{width:150px!important}
 .top-inner #quickAdd{padding:0 14px}
 #iRules table{table-layout:fixed}#iRules th:nth-child(1){width:26%}#iRules th:nth-child(2){width:212px}#iRules th:nth-child(4){width:40px}#iRules th:nth-child(5){width:34px}#iRules td:first-child{overflow-wrap:anywhere}#iRules select,#iRules td input{width:100%}
 .flex:has(>input,>select)>.btn.sm{height:40px;min-height:40px;line-height:38px;border-radius:10px;padding:0 12px;font-size:inherit}
+.num-de{text-align:right;font-variant-numeric:tabular-nums}
+nav.tabs{overflow:hidden;min-width:0}
+nav.tabs button[hidden]{display:none}
+nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 12px}
+.tabmenu{position:fixed;z-index:40;min-width:200px;padding:6px;border:1px solid var(--ctl-border);border-radius:12px;background:var(--surface);box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:2px}
+.tabmenu[hidden]{display:none}
+.tabmenu button{text-align:left;background:none;border:0;border-radius:8px;padding:9px 12px;cursor:pointer;color:var(--ink);white-space:nowrap}
+.tabmenu button:hover{background:var(--surface-2)}
+/* Sicherungs-Erinnerung */
+.bk-banner{position:static;background:#fff7e6;color:#5c3b00;border-bottom-color:#f1d9a6}
+:root[data-theme="dark"] .bk-banner{background:#3a2c10;color:#f6deb0;border-color:#5a4518}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .bk-banner{background:#3a2c10;color:#f6deb0;border-color:#5a4518}}
+/* Monatsabschluss */
+.closelist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:980px){.closelist{grid-template-columns:1fr 1fr}}
+.ci{display:flex;flex-direction:column;gap:8px;align-items:flex-start;border:1px solid var(--ctl-border);border-radius:12px;padding:12px}
+.ci.ok{background:var(--surface-2)}
+.ci-main{display:flex;gap:10px;align-items:flex-start;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink)}
+.ci-main>span:last-child{display:flex;flex-direction:column;gap:2px}
+.ci-box{flex-shrink:0;width:22px;height:22px;border-radius:6px;border:2px solid var(--ctl-border);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff}
+.ci.ok .ci-box{background:var(--good,#1f9d55);border-color:transparent}
+.closing-done{font-size:13px;color:var(--ink-2)}
+/* Hinweise nach dem Import */
+.hints{display:flex;flex-direction:column;gap:10px}
+.hint{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--ctl-border);border-radius:10px}
+.hint-i{width:28px;height:28px;border-radius:50%;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+/* Lohnabrechnungen vergleichen */
+.slipdiff{max-width:780px;margin:0 auto 12px;padding:10px 14px;border:1px solid #f1d9a6;background:#fff7e6;color:#5c3b00;border-radius:10px;font-size:13px}
+.slipdiff table{margin-top:6px}.slipdiff td{border:0;padding:2px 8px 2px 0;color:inherit}
+.slip tr.chg td{background:#fff1b8}
+.slip .chgm{background:#fff1b8;padding:0 2px}
+/* Steuerjahr */
+.taxrep h3{font-size:15px;margin:18px 0 6px}.taxrep h3:first-child{margin-top:0}
+.taxrep table{margin-bottom:4px}.taxrep tr.tot td{font-weight:650;border-top:1px solid var(--axis)}
+/* Sonstiges nachsortieren */
+.sorttbl select{width:220px}
+@media print{.no-print{display:none!important}.slip tr.chg td,.slip .chgm{background:none!important}.taxrep{color:#000}.taxrep td,.taxrep th{color:#000}}
+@media print{#dlg div[style*="max-height"],#dlg .scroll{max-height:none!important;overflow:visible!important}}
 
 </style>
 </head>
@@ -252,6 +290,7 @@ td input[type=month]{width:150px!important}
 <section class="view active" id="v-overview">
   <h1>Übersicht</h1>
   <p class="sub">Einnahmen, Ausgaben und Ersparnis – berechnet aus allen Einzelposten.</p>
+  <div id="ovClose"></div>
   <div class="filters"><div class="chips" id="ovRange"></div><span class="muted small" id="ovNote"></span></div>
   <div class="grid g4 kpis" id="ovKpis"></div>
   <div class="grid g2 mb">
@@ -340,6 +379,7 @@ td input[type=month]{width:150px!important}
     <div class="card"><div class="head"><div><h2>Brutto, Lohnsteuer, Netto</h2><p class="desc">laufender Monat laut Abrechnung (ohne Nachzahlungen)</p></div></div><div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Gesamtbrutto</span><span><i class="sw" style="background:var(--s3)"></i>Netto</span><span><i class="sw" style="background:var(--s8)"></i>Lohnsteuer</span></div><div class="chart"><canvas id="cPay"></canvas></div></div>
     <div class="card"><div class="head"><div><h2>Abrechnungen</h2><p class="desc">✓ = Überweisungsbetrag stimmt mit dem Gehalt im Monat überein</p></div></div><div class="scroll" id="pList"></div></div>
   </div>
+  <div class="card mb"><div class="head"><div><h2>Steuerjahr</h2><p class="desc">Zusammenstellung für die Steuererklärung: Arbeitslohn und Lohnsteuer, Werbungskosten, Versicherungen, Gesundheit, Steuerbescheid</p></div><div class="flex"><select id="pTaxY"></select><button class="btn" id="pTaxShow">Ansehen & drucken</button><button class="btn" id="pTaxXlsx">Excel</button></div></div><div id="pTaxPrev"></div></div>
 </section>
 
 <!-- ANALYSEN -->
@@ -416,7 +456,7 @@ td input[type=month]{width:150px!important}
       <div class="grid g4" style="gap:8px">
         <label class="small muted">Sparrate / Monat<input type="number" id="pRate" style="width:100%"></label>
         <label class="small muted">Rendite p. a. (%)<input type="number" id="pRet" step="0.5" value="5" style="width:100%"></label>
-        <label class="small muted">Jahre<input type="number" id="pYears" value="10" style="width:100%"></label>
+        <label class="small muted">Jahre<input type="number" id="pYears" data-plain value="10" style="width:100%"></label>
         <label class="small muted">Ziel (€)<input type="number" id="pGoal" value="250000" style="width:100%"></label>
       </div>
       <div class="note" id="pOut" style="margin:10px 0"></div>
@@ -468,11 +508,11 @@ td input[type=month]{width:150px!important}
       <div class="flex mb"><button class="btn" id="dCsv">Alle Posten als CSV</button><button class="btn danger" id="dReset">Alle Daten löschen</button></div>
       <div class="note" id="dInfo"></div>
     </div>
-    <div class="card"><h2>Steuererstattungen / ‑nachzahlungen</h2><p class="desc mb">Pro Steuerjahr (negativ = Nachzahlung). Wird im Jahresvergleich anteilig als „bereinigte Ersparnis“ berücksichtigt.</p><div id="dTax"></div><div class="flex" style="margin-top:8px"><input type="number" id="dTaxY" placeholder="Jahr" style="width:90px"><input type="number" step="0.01" id="dTaxA" placeholder="Betrag €" style="width:120px"><button class="btn sm" id="dTaxAdd">Hinzufügen</button></div>
+    <div class="card"><h2>Steuererstattungen / ‑nachzahlungen</h2><p class="desc mb">Pro Steuerjahr (negativ = Nachzahlung). Wird im Jahresvergleich anteilig als „bereinigte Ersparnis“ berücksichtigt.</p><div id="dTax"></div><div class="flex" style="margin-top:8px"><input type="number" id="dTaxY" data-plain placeholder="Jahr" style="width:90px"><input type="number" step="0.01" id="dTaxA" placeholder="Betrag €" style="width:120px"><button class="btn sm" id="dTaxAdd">Hinzufügen</button></div>
       <h2 style="margin-top:18px">Eigene Namen (für Umbuchungen)</h2><p class="desc mb">Überweisungen an diese Namen gelten beim Import als Umbuchung zwischen eigenen Konten.</p><input type="text" id="dOwn" style="width:100%"></div>
   </div>
   <div class="grid g2">
-    <div class="card"><h2>Datenprüfung</h2><p class="desc mb">Hinweise aus dem Excel‑Import und der Umstellung auf die neuen Gruppen</p><div id="dChecks"></div></div>
+    <div class="card"><div class="head"><div><h2>Datenprüfung</h2><p class="desc">Hinweise aus dem Excel‑Import und der Umstellung auf die neuen Gruppen</p></div><button class="btn sm" id="dSort">„Sonstiges“ nachsortieren …</button></div><div id="dChecks"></div></div>
     <div class="card"><div class="head"><div><h2>Ereignisse & Notizen</h2><p class="desc">Werden in Diagramm‑Tooltips angezeigt, aber nicht mitgerechnet</p></div><button class="btn sm" id="dEvAdd">+ Notiz</button></div><div class="scroll" id="dEvents"></div></div>
   </div>
 </section>
@@ -648,7 +688,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 11; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 12; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -801,9 +841,30 @@ const stackStyle={borderRadius:0,borderWidth:{top:1},borderColor:()=>css('--surf
 
 // ---------- Navigation ----------
 let VIEW='overview';
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.v)});
-function show(v){VIEW=v;$$('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));render()}
-function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]()}
+// Reiterleiste: was nicht passt, wandert ins „…“-Menü (wie im Classroom-Manager)
+$('#tabs').insertAdjacentHTML('beforeend','<button type="button" id="tabMore" class="tabmore" title="Weitere Bereiche" aria-haspopup="menu" hidden>…</button>');
+document.body.insertAdjacentHTML('beforeend','<div class="tabmenu" id="tabMenu" role="menu" hidden></div>');
+function fitTabs(){
+  const nav=$('#tabs'),more=$('#tabMore'),bs=$$('#tabs button[data-v]');
+  bs.forEach(b=>b.hidden=false);more.hidden=true;
+  if(nav.scrollWidth<=nav.clientWidth+1)return;
+  more.hidden=false;
+  for(let i=bs.length-1;i>=0&&nav.scrollWidth>nav.clientWidth+1;i--){if(!bs[i].classList.contains('active'))bs[i].hidden=true}
+  more.classList.toggle('active',false);
+}
+function closeTabMenu(){$('#tabMenu').hidden=true}
+function openTabMenu(){
+  const m=$('#tabMenu'),r=$('#tabMore').getBoundingClientRect();
+  m.innerHTML=$$('#tabs button[data-v]').filter(b=>b.hidden).map(b=>`<button type="button" role="menuitem" data-v="${b.dataset.v}">${b.innerHTML}</button>`).join('');
+  m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tabMore'){$('#tabMenu').hidden?openTabMenu():closeTabMenu();return}show(b.dataset.v)});
+$('#tabMenu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;closeTabMenu();show(b.dataset.v)});
+document.addEventListener('click',e=>{if(!e.target.closest('#tabMenu,#tabMore'))closeTabMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
+addEventListener('resize',()=>{closeTabMenu();fitTabs()});
+function show(v){VIEW=v;$$('#tabs button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));fitTabs();render()}
+function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview')rClosing();if(VIEW==='pay')rTaxPrev();rBackupBanner()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1138,15 +1199,19 @@ $('#iCommit').onclick=()=>{
   if(!IMP) return;
   const take=IMP.filter(r=>r.act); const noDesc=take.filter(r=>r.kind!=='salary'&&!r.desc);
   const go=()=>{
-    let n=0,sal=0;
+    let n=0,sal=0; const newTx=[], allRows=IMP.slice();
     for(const r of take){
       S.months[r.ym]=S.months[r.ym]||{salary:null,extra:0,interest:null,note:''};
       if(r.kind==='salary'){S.months[r.ym].salary=r.amt;sal++}
-      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt};for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);n++}
+      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt};for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);newTx.push(t);if(r.key&&r.key!=='?')Object.defineProperty(t,'ruleKey',{value:r.key,enumerable:false});n++}
       S.imported.push(r.b.date+'|'+r.b.amt.toFixed(2));
       if(r.kind!=='salary'&&r.kind!=='transfer'&&r.kind!=='cash'&&r.cat!=='verkauf'&&r.key&&r.key!=='?') learn(r);
     }
+    if(take.length){S.settings.importSinceBackup=true;S.settings.lastImport=today()}
+    HINTS=importHints(allRows,newTx);
+    for(const r of allRows)if(r.rule&&r.rule.fix&&r.kind!=='done'&&r.b.date>(r.rule.lastDate||'')){r.rule.lastAmt=r.amt;r.rule.lastDate=r.b.date}
     save(); IMP=null; rImport(); toast(`${n} Posten übernommen${sal?' · Gehalt in '+sal+' Monat(en) eingetragen':''}`);
+    if(HINTS.length) setTimeout(showHints,250);
   };
   if(noDesc.length) openDlg(`<h2>${noDesc.length} Posten ohne Beschreibung</h2><p>Sie werden mit dem Händlernamen aus dem Kontoauszug gespeichert (z. B. „AMAZON“). Du kannst die Beschreibung später im Monat ändern.</p>`,[['Zurück'],['Trotzdem übernehmen','primary',go]]);
   else go();
@@ -1505,11 +1570,11 @@ function slipHtml(s,edit){
   const [y,m]=s.ym.split('-');
   return `<div class="slip">
     <div class="top"><div><h3>Gehaltsmitteilung</h3><div>für ${MNL[+m-1]} ${y}</div></div><div class="org">Niedersächsisches Landesamt<br>für Bezüge und Versorgung</div></div>
-    ${(()=>{const M=s.meta||{};const v=k=>edit?`<input type="text" data-meta="${k}" value="${esc(M[k]||'')}" style="width:${k==='ibanGehalt'?190:k==='steuerId'?110:k==='aktenzeichen'?140:70}px;text-align:left">`:esc(M[k]||'–');
+    ${(()=>{const M=s.meta||{};const MD=edit?[]:(slipDiff(s)?.meta||[]).map(m=>m.k);const v=k=>edit?`<input type="text" data-meta="${k}" value="${esc(M[k]||'')}" style="width:${k==='ibanGehalt'?190:k==='steuerId'?110:k==='aktenzeichen'?140:70}px;text-align:left">`:(MD.includes(k)?`<span class="chgm">${esc(M[k]||'–')}</span>`:esc(M[k]||'–'));
       return `<div class="boxes"><div><b>Aktenzeichen</b>${v('aktenzeichen')}</div><div><b>Personal-Nr.</b>${v('personalNr')}</div><div><b>Steuer-ID</b>${v('steuerId')}</div></div>
       <div class="boxes"><div><b>Besoldungsgruppe</b>${v('gruppe')}</div><div><b>Stufe</b>${v('stufe')}</div><div><b>Steuerklasse</b>${v('stkl')}</div><div><b>Kinderfreibetrag</b>${v('kfb')}</div><div><b>BIC</b>${v('bicGehalt')}</div><div><b>IBAN</b>${v('ibanGehalt')}</div></div>`})()}
     <div class="cols"><div><table><tr><th>Abrechnungsergebnisse</th><th class="n">lfd. Monat</th><th class="n">Vormonate</th></tr>
-      ${(s.rows||[]).map((r,i)=>`<tr class="${bold.test(r.label)?'b':''} ${sp.test(r.label)?'sp':''}"><td>${esc(r.label)}</td><td class="n">${cell(r,'monat',i)}</td><td class="n">${cell(r,'vormonate',i)}</td></tr>`).join('')}
+      ${(()=>{const D=edit?null:slipDiff(s);return (s.rows||[]).map((r,i)=>{const ch=D&&D.changed.get(r.label);return `<tr class="${bold.test(r.label)?'b':''} ${sp.test(r.label)?'sp':''} ${ch?'chg':''}" ${ch?`title="vorher: ${ch.from==null?'–':fnum(ch.from,2)}"`:''}><td>${esc(r.label)}</td><td class="n">${cell(r,'monat',i)}</td><td class="n">${cell(r,'vormonate',i)}</td></tr>`}).join('')})()}
       </table>${s.meta?.vlIban||s.meta?.vlBic?`<div style="margin-top:8px">Vermögenswirksame Leistung an:<br>*BIC: ${esc(s.meta.vlBic||'')}<br>*IBAN: ${esc(s.meta.vlIban||'')}<br>*Betr: ${esc(s.meta.vlBetreff||'')}</div>`:''}${s.meta?.steuerId?`<div style="margin-top:8px">Steuer-ID ${esc(s.meta.steuerId)}</div>`:''}</div>
       <div><table><tr><th>Summen</th><th class="n">Monat</th><th class="n">Jahr</th></tr>
       ${(s.sums||[]).map(r=>`<tr><td>${esc(r.label)}</td><td class="n">${/tage/i.test(r.label)?(r.monat??''):f(r.monat)}</td><td class="n">${f(r.jahr)}</td></tr>`).join('')}</table>
@@ -1550,7 +1615,7 @@ function reviewSlip(r,done){
 }
 function showSlip(ym){
   const s=S.payslips[ym]; if(!s) return;
-  openDlg(`<h2>Gehaltsmitteilung ${ymLong(ym)}</h2><div style="max-height:70vh;overflow:auto;margin-top:10px">${slipHtml(s,false)}</div>`,
+  openDlg(`<h2>Gehaltsmitteilung ${ymLong(ym)}</h2><div style="max-height:70vh;overflow:auto;margin-top:10px">${slipDiffBox(s)}${slipHtml(s,false)}</div>`,
     [['Löschen','danger',()=>{delete S.payslips[ym];save();rPay();toast('Gelöscht')}],['Bearbeiten','',()=>reviewSlip(JSON.parse(JSON.stringify(s)))],['Drucken','primary',()=>{showSlip(ym);setTimeout(()=>window.print(),300)}]]);
   $('#dlg').style.maxWidth='900px';
 }
@@ -1569,10 +1634,10 @@ function rPay(){
     {label:'Gesamtbrutto',data:P.map(s=>slipVal(s,/Gesamtbrutto/)),backgroundColor:css('--s1'),...barStyle},
     {label:'Netto',data:P.map(s=>slipVal(s,/Nettobez/)),backgroundColor:css('--s3'),...barStyle},
     {label:'Lohnsteuer',data:P.map(s=>-(P&&((s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0)))),backgroundColor:css('--s8'),...barStyle}]},options:baseOpts()});
-  $('#pList').innerHTML=P.length?'<table><tr><th>Monat</th><th class="num">Brutto</th><th class="num">Lohnsteuer</th><th class="num">Netto</th><th class="num">Überweisung</th><th></th></tr>'+P.slice().reverse().map(s=>{
+  $('#pList').innerHTML=P.length?'<table><tr><th>Monat</th><th>Änderung</th><th class="num">Brutto</th><th class="num">Lohnsteuer</th><th class="num">Netto</th><th class="num">Überweisung</th><th></th></tr>'+P.slice().reverse().map(s=>{
     const ub=slipVal(s,/Überweisung|Uberweisung/), sal=S.months[s.ym]?.salary; const ok=ub!=null&&sal!=null&&Math.abs(ub-sal)<0.005;
     const lst=(s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0);
-    return `<tr><td>${ymLong(s.ym)}</td><td class="num">${fmt(slipVal(s,/Gesamtbrutto/))}</td><td class="num">${fmt(lst)}</td><td class="num">${fmt(slipVal(s,/Nettobez/))}</td><td class="num">${fmt(ub)} ${sal==null?'':ok?'<span class="up-good" title="stimmt mit dem Gehalt im Monat überein">✓</span>':`<span class="down-bad" title="Gehalt im Monat: ${fmt(sal)}">≠</span>`}</td><td class="right"><button class="btn sm" data-slip="${s.ym}">Ansehen</button></td></tr>`}).join('')+'</table>':'<p class="muted">Noch keine Abrechnungen. Lege oben eine gescannte Gehaltsmitteilung ab.</p>';
+    return `<tr><td style="white-space:nowrap">${MN[+s.ym.slice(5)-1]} ${s.ym.slice(0,4)}</td><td class="small muted" style="min-width:110px">${esc(slipDiffShort(s))||'–'}</td><td class="num">${fmt(slipVal(s,/Gesamtbrutto/))}</td><td class="num">${fmt(lst)}</td><td class="num">${fmt(slipVal(s,/Nettobez/))}</td><td class="num">${fmt(ub)} ${sal==null?'':ok?'<span class="up-good" title="stimmt mit dem Gehalt im Monat überein">✓</span>':`<span class="down-bad" title="Gehalt im Monat: ${fmt(sal)}">≠</span>`}</td><td class="right"><button class="btn sm" data-slip="${s.ym}">Ansehen</button></td></tr>`}).join('')+'</table>':'<p class="muted">Noch keine Abrechnungen. Lege oben eine gescannte Gehaltsmitteilung ab.</p>';
 }
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-slip]');if(b)showSlip(b.dataset.slip)});
 (()=>{const d=$('#pDrop');['dragover','dragenter'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',e=>readPayslips([...e.dataTransfer.files]));$('#pFile').onchange=e=>{readPayslips([...e.target.files]);e.target.value=''}})();
@@ -1583,12 +1648,12 @@ $('#quickAdd').onclick=()=>{
   const last=JSON.parse((()=>{try{return localStorage.getItem('finanz-manager-quick')||'{}'}catch(e){return '{}'}})());
   openDlg(`<h2>Ausgabe erfassen</h2><p class="desc mb">z. B. eine Barzahlung – wird sofort im Monat gespeichert.</p>
     <div class="formrow"><label>Monat</label><input type="month" name="ym" value="${NOW_YM}"></div>
-    <div class="formrow"><label>Betrag €</label><input type="text" inputmode="decimal" name="amt" placeholder="0,00" autofocus></div>
+    <div class="formrow"><label>Betrag €</label><input type="number" step="0.01" name="amt" placeholder="0,00" autofocus></div>
     <div class="formrow"><label>Beschreibung</label><input type="text" name="desc" placeholder="z. B. Bäckerei, Döner, Flohmarkt"></div>
     <div class="formrow"><label>Gruppe</label><select name="cat">${CATS.map(c=>`<option value="${c.k}" ${c.k===(last.cat||'lebensmittel')?'selected':''}>${c.n}</option>`).join('')}</select></div>
     <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGS.map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}"> ${n}</label>`).join('')}</div></div>`,
     [['Speichern','primary',f=>{
-      const v=parseFloat(String(f.amt.value).replace(/\./g,'').replace(',','.'));
+      const v=parseFloat(f.amt.value);
       if(isNaN(v)){toast('Bitte einen Betrag eingeben');setTimeout(()=>$('#quickAdd').click(),50);return}
       const ym=f.ym.value||NOW_YM; S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
       const t={id:newId(),ym,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
@@ -1612,7 +1677,7 @@ async function backupHtml(pw){
   const payload=pw?{...await encryptObj(S,pw),created}:{enc:false,created,data:S};
   const html=VIEWER.replace('__DATE__',()=>todayDe()).replace('__PAYLOAD__',()=>JSON.stringify(payload).replace(/<\//g,'<\\/'));
   download('Finanz-Manager Sicherung '+today()+'.html',html,'text/html;charset=utf-8');
-  S.settings.lastBackup=today(); save(); if(VIEW==='data') rData();
+  backupDone();
 }
 function backupDialog(){
   openDlg(`<h2>Sicherung herunterladen</h2><p class="desc mb">Die Sicherung ist eine HTML-Datei: Im Browser geöffnet zeigt sie eine Übersicht aller Daten, und die App kann sie unter „Sicherung laden“ vollständig wiederherstellen.</p>
@@ -1720,7 +1785,7 @@ async function exportExcel(){
   wb.views=[{activeTab:0}];
   const buf=await wb.xlsx.writeBuffer();
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Finanz-Manager '+today()+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-  S.settings.lastBackup=today(); save(); if(VIEW==='data') rData(); toast('Excel-Datei erstellt');
+  backupDone(); toast('Excel-Datei erstellt');
 }
 async function readBackupFile(f){
   const name=f.name.toLowerCase();
@@ -1753,9 +1818,301 @@ function openDlg(html,buttons,onClose){
   d.onclose=()=>{if(!done){done=true;onClose&&onClose()}};
   d.showModal();
 }
+// ---------- Sicherungs-Erinnerung ----------
+function backupDue(){
+  if(!S||!S.tx||!S.tx.length) return null;
+  const st=S.settings||{}, lb=st.lastBackup;
+  if(st.importSinceBackup) return 'Seit dem letzten Import wurde keine Sicherung erstellt.';
+  if(!lb) return 'Aus dieser App wurde noch keine Sicherung erstellt.';
+  const days=Math.floor((Date.now()-new Date(lb+'T12:00:00'))/864e5);
+  if(days>=30) return `Die letzte Sicherung ist ${days} Tage alt.`;
+  return null;
+}
+function rBackupBanner(){
+  let el=$('#bkBanner'); const msg=backupDue();
+  let later=null; try{later=sessionStorage.getItem('finanz-manager-backup-later')}catch(e){}
+  if(!msg||later===msg){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='bkBanner';el.className='cu-banner bk-banner';el.setAttribute('role','status');$('main').before(el)}
+  el.innerHTML=`<span>💾 ${esc(msg)} Deine Daten liegen nur in diesem Browser.</span><span class="cu-actions"><button type="button" class="btn primary sm" id="bkNow">Jetzt sichern</button><button type="button" class="btn sm" id="bkLater">Später</button></span>`;
+  $('#bkNow').onclick=()=>backupDialog();
+  $('#bkLater').onclick=()=>{try{sessionStorage.setItem('finanz-manager-backup-later',msg)}catch(e){}el.remove()};
+}
+function backupDone(){S.settings.lastBackup=today();S.settings.importSinceBackup=false;save();if(VIEW==='data')rData();if(VIEW==='overview')rClosing();rBackupBanner()}
+
+// ---------- Monatsabschluss ----------
+function closingMonth(){return prevYm(NOW_YM)}
+function closingState(ym){
+  const st=S.settings||{}, C=((st.closing||{})[ym])||{}, nx=nextYm(ym);
+  const dates=(S.imported||[]).map(h=>h.slice(0,10));
+  const inMonth=dates.filter(d=>d.slice(0,7)===ym).sort();
+  const impOk=dates.some(d=>d>=ym+'-25');
+  const snapOk=(S.wealth.snaps||[]).some(s=>s.date>=ym+'-25'&&s.date<=nx+'-15');
+  const bkOk=!!st.lastBackup&&st.lastBackup>=nx+'-01'&&!st.importSinceBackup;
+  const de=d=>d.slice(8)+'.'+d.slice(5,7)+'.';
+  return [
+    {k:'imp',label:'Kontoauszug importiert',auto:impOk,man:!!C.imp,go:()=>show('import'),
+      detail:impOk?'':inMonth.length?`bisher bis ${de(inMonth[inMonth.length-1])} importiert`:'noch keine Buchungen aus diesem Monat'},
+    {k:'slip',label:'Gehaltsmitteilung eingelesen',auto:!!(S.payslips||{})[ym],man:!!C.slip,go:()=>show('pay'),mark:'keine erhalten',
+      detail:'kommt nur bei Änderungen – sonst „keine erhalten“'},
+    {k:'wealth',label:'Vermögensstand eingetragen',auto:snapOk,man:!!C.wealth,go:()=>show('wealth'),detail:'Kontostände zum Monatsende'},
+    {k:'backup',label:'Sicherung erstellt',auto:bkOk,man:!!C.backup,go:()=>backupDialog(),detail:st.importSinceBackup?'nach dem letzten Import noch nicht gesichert':'nach Monatsende noch nicht gesichert'}
+  ];
+}
+function rClosing(){
+  const el=$('#ovClose'); if(!el||!S) return;
+  const ym=closingMonth(), items=closingState(ym), done=items.filter(i=>i.auto||i.man).length;
+  if(done===items.length){el.innerHTML=`<div class="closing-done mb">✓ Monatsabschluss ${ymLong(ym)} erledigt</div>`;return}
+  el.innerHTML=`<div class="card mb closing"><div class="head"><div><h2>Monatsabschluss ${ymLong(ym)}</h2><p class="desc">${done} von ${items.length} erledigt – antippen, um direkt dorthin zu gelangen</p></div></div>
+    <div class="closelist">${items.map(i=>{const ok=i.auto||i.man;return `<div class="ci ${ok?'ok':''}">
+      <button type="button" class="ci-main" data-cgo="${i.k}"><span class="ci-box">${ok?'✓':''}</span><span><b>${i.label}</b><span class="small muted">${ok?(i.man&&!i.auto?(i.k==='slip'?'keine erhalten':'als erledigt markiert'):'erledigt'):esc(i.detail)}</span></span></button>
+      ${i.auto?'':`<button type="button" class="btn sm" data-cmark="${i.k}">${i.man?'rückgängig':(i.mark||'erledigt')}</button>`}</div>`}).join('')}</div></div>`;
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-cgo]'), m=e.target.closest('[data-cmark]');
+  if(!g&&!m) return;
+  const ym=closingMonth();
+  if(g){const it=closingState(ym).find(i=>i.k===g.dataset.cgo);if(it)it.go();return}
+  S.settings.closing=S.settings.closing||{}; const C=S.settings.closing[ym]=S.settings.closing[ym]||{};
+  if(C[m.dataset.cmark])delete C[m.dataset.cmark];else C[m.dataset.cmark]=true;
+  for(const k of Object.keys(S.settings.closing))if(ymDiff(ym,k)>12)delete S.settings.closing[k];
+  save();rClosing();
+});
+
+// ---------- Hinweise nach dem Import ----------
+let HINTS=[];
+function importHints(rows,taken){
+  const H=[], seen=new Set();
+  const txIn=(ym,pred)=>S.tx.filter(t=>t.ym===ym&&pred(t));
+  // 1) Vertrag: Abbuchung anders als beim letzten Mal (Vorlage wird um die Differenz angepasst)
+  for(const r of rows){
+    if(r.kind!=='fix'||!r.rule||r.rule.lastAmt==null||Math.abs(r.rule.lastAmt-r.amt)<0.005||r.b.date<=(r.rule.lastDate||'')) continue;
+    const old=r.rule.lastAmt, dv=r2(r.amt-old), day=+r.b.date.slice(8), cands=[r.ym, day>=20?nextYm(r.ym):prevYm(r.ym)];
+    let tx=null; if(r.rule.desc) for(const ym of cands){tx=txIn(ym,t=>t.fix&&t.cat===r.cat&&normKey(t.desc)===normKey(r.rule.desc))[0];if(tx)break}
+    if(seen.has('c'+r.rule.k)) continue; seen.add('c'+r.rule.k);
+    H.push({icon:'↕',text:`<b>${esc(r.rule.desc||r.key)}</b>: Abbuchung jetzt ${fmt(r.amt)} statt bisher ${fmt(old)} (${dv>0?'+':'−'}${fnum(Math.abs(dv),2)} €).${tx?` In ${ymLong(tx.ym)} stehen ${fmt(tx.amt)}.`:''}`,act:tx?`Posten auf ${fmt(r2(tx.amt+dv))} ändern`:'Zur Kenntnis',fn:()=>{if(tx)tx.amt=r2(tx.amt+dv)}});
+  }
+  // 2) Vertrag laut Vorlage, aber nicht abgebucht (nur Monate, die der Auszug vollständig abdeckt)
+  const ds=rows.map(r=>r.b.date).sort(); if(ds.length){
+    const hist=(S.imported||[]).map(h=>({d:h.slice(0,10),a:+h.slice(11)}));
+    const all=[...ds,...hist.map(h=>h.d)].sort(), lo=all[0], hi=ds[ds.length-1];
+    // Monate, die mit diesem Import vollständig werden (DKB-Auszüge laufen meist vom 5. bis zum 4.)
+    const months=[...new Set(rows.map(r=>r.b.date.slice(0,7)))].filter(ym=>lo<=ym+'-03'&&hi>=ym+'-25'&&rows.some(r=>r.b.date>=ym+'-20'));
+    const fixRules=S.rules.filter(r=>r.fix&&r.desc);
+    for(const ym of months) for(const t of txIn(ym,t=>t.fix)){
+      if(/\(\s*[\d.,]+\s*€?\s*\)/.test(t.desc)) continue; // anteilige Jahresbeträge
+      const rule=fixRules.find(r=>r.cat===t.cat&&normKey(r.desc)===normKey(t.desc)); if(!rule) continue;
+      if(rows.some(r=>r.key===rule.k&&Math.abs(ymDiff(r.ym,ym))<=1)) continue;
+      const from=prevYm(ym)+'-20', to=nextYm(ym)+'-10', hit=(a,b)=>hist.some(h=>h.d>=a&&h.d<=b&&Math.abs(h.a+t.amt)<0.005);
+      // nur Verträge, die bisher monatlich genau in dieser Höhe abgebucht wurden (keine anteiligen Jahres-/Quartalsbeträge)
+      let p=ym,reg=0;for(let i=0;i<3;i++){p=prevYm(p);if(hit(prevYm(p)+'-20',nextYm(p)+'-10'))reg++}
+      if(reg<2) continue;
+      if(hit(from,to)||rows.some(r=>Math.abs(r.amt-t.amt)<0.005&&r.b.date>=from&&r.b.date<=to)) continue;
+      if(seen.has('m'+t.id)) continue; seen.add('m'+t.id);
+      H.push({icon:'?',text:`<b>${esc(t.desc)}</b> (${fmt(t.amt)}) steht in der Vorlage für ${ymLong(ym)}, wurde laut Kontoauszug aber nicht abgebucht.`,act:'Aus dem Monat entfernen',fn:()=>{S.tx=S.tx.filter(x=>x.id!==t.id)}});
+    }
+  }
+  // 3) Neu wiederkehrend (gleicher Betrag drei Monate in Folge)
+  for(const t of taken){
+    if(t.fix||t.amt<=0||['lebensmittel','mobilitaet','verkauf','freizeit'].includes(t.cat)) continue;
+    const k=normKey(t.desc); if(seen.has('r'+k)) continue;
+    const same=ym=>S.tx.some(x=>x.id!==t.id&&x.ym===ym&&!x.fix&&normKey(x.desc)===k&&Math.abs(x.amt-t.amt)<=Math.max(0.01,t.amt*0.02));
+    if(!(same(prevYm(t.ym))&&same(prevYm(prevYm(t.ym))))) continue;
+    seen.add('r'+k);
+    H.push({icon:'↻',text:`<b>${esc(t.desc)}</b> (${fmt(t.amt)}) kam jetzt drei Monate in Folge – ein neues Abo oder ein Vertrag?`,act:'Als Vertrag markieren',fn:()=>{t.fix=true;const r=t.ruleKey&&S.rules.find(x=>x.k===t.ruleKey);if(r){r.fix=true;r.desc=r.desc||t.desc}}});
+  }
+  return H;
+}
+function showHints(){
+  if(!HINTS.length) return;
+  openDlg(`<h2>Hinweise zum Import</h2><p class="desc mb">Das ist beim Abgleich mit deinen Verträgen aufgefallen. Du entscheidest pro Hinweis.</p>
+    <div class="hints">${HINTS.map((h,i)=>`<div class="hint"><span class="hint-i">${h.icon}</span><div>${h.text}</div><button type="button" class="btn sm" data-hint="${i}">${h.act}</button></div>`).join('')}</div>`,[['Fertig','primary']]);
+  $('#dlg').style.maxWidth='720px';
+}
+$('#dlgForm').addEventListener('click',e=>{const b=e.target.closest('[data-hint]');if(!b)return;const h=HINTS[+b.dataset.hint];if(!h||h.done)return;h.fn();h.done=true;save();b.outerHTML='<span class="small up-good">✓ erledigt</span>'});
+
+// ---------- Lohnabrechnungen vergleichen ----------
+const META_N={gruppe:'Besoldungsgruppe',stufe:'Stufe',stkl:'Steuerklasse',kfb:'Kinderfreibetrag'};
+function slipPrev(s){return Object.values(S.payslips||{}).filter(x=>x.ym<s.ym).sort((a,b)=>b.ym.localeCompare(a.ym))[0]||null}
+function slipDiff(s){
+  const p=slipPrev(s); if(!p) return null;
+  const meta=Object.keys(META_N).filter(k=>(s.meta||{})[k]&&(p.meta||{})[k]&&String(s.meta[k])!==String(p.meta[k])).map(k=>({k,label:META_N[k],from:p.meta[k],to:s.meta[k]}));
+  const pm=new Map((p.rows||[]).map(r=>[r.label,r.monat]));
+  const sm=new Map((s.rows||[]).map(r=>[r.label,r.monat]));
+  const rows=[];
+  for(const r of s.rows||[]){const a=pm.has(r.label)?pm.get(r.label):null,b=r.monat;if((a??0)===(b??0))continue;if(Math.abs((b??0)-(a??0))<0.005)continue;rows.push({label:r.label,from:a,to:b,neu:!pm.has(r.label)||a==null})}
+  for(const r of p.rows||[]){if(!sm.has(r.label)&&r.monat!=null&&Math.abs(r.monat)>=0.005)rows.push({label:r.label,from:r.monat,to:null,weg:true})}
+  return {prev:p,meta,rows,changed:new Map(rows.map(r=>[r.label,r]))};
+}
+function slipDiffShort(s){
+  const d=slipDiff(s); if(!d) return '';
+  if(d.meta.length) return d.meta.map(m=>`${m.label==='Besoldungsgruppe'?'Gruppe':m.label} ${m.from} → ${m.to}`).join(', ');
+  const bez=d.rows.filter(r=>!/^Summe|Auszahlung|Überweisung|Uberweisung|Lohnsteuer|Vw-Leistung/i.test(r.label));
+  const pick=bez.find(r=>r.neu)||bez.find(r=>r.weg)||bez.sort((a,b)=>Math.abs((b.to??0)-(b.from??0))-Math.abs((a.to??0)-(a.from??0)))[0];
+  if(!pick){const ls=d.rows.filter(r=>/^Lohnsteuer/.test(r.label));if(ls.length){const dv=sum(ls.map(r=>(r.to??0)-(r.from??0)));return `Lohnsteuer ${dv>0?'+':'−'}${fnum(Math.abs(dv),2)} €`}return d.rows.length?'Abzüge geändert':'keine Änderung'}
+  const more=bez.length>1?` (+${bez.length-1})`:'';
+  if(pick.neu) return `neu: ${pick.label}${more}`;
+  if(pick.weg) return `entfällt: ${pick.label}${more}`;
+  const dv=(pick.to??0)-(pick.from??0);
+  return `${pick.label} ${dv>0?'+':'−'}${fnum(Math.abs(dv),2)} €${more}`;
+}
+function slipDiffBox(s){
+  const d=slipDiff(s); if(!d) return '<div class="slipdiff no-print"><b>Erste gespeicherte Abrechnung</b> – kein Vergleich möglich.</div>';
+  const f=v=>v==null?'–':fnum(v,2);
+  if(!d.meta.length&&!d.rows.length) return `<div class="slipdiff no-print">Keine Änderungen gegenüber ${ymLong(d.prev.ym)}.</div>`;
+  return `<div class="slipdiff no-print"><b>Änderungen gegenüber ${ymLong(d.prev.ym)}</b> <span class="muted small">(im Nachbau gelb markiert)</span>
+    <table>${d.meta.map(m=>`<tr><td>${m.label}</td><td class="num">${esc(m.from)}</td><td class="num">→ ${esc(m.to)}</td><td></td></tr>`).join('')}
+    ${d.rows.map(r=>{const dv=(r.to??0)-(r.from??0);return `<tr><td>${esc(r.label)}${r.neu?' <span class="badge">neu</span>':r.weg?' <span class="badge">entfällt</span>':''}</td><td class="num">${f(r.from)}</td><td class="num">→ ${f(r.to)}</td><td class="num ${dv>=0?'':'muted'}">${dv>0?'+':'−'}${fnum(Math.abs(dv),2)}</td></tr>`}).join('')}</table></div>`;
+}
+
+// ---------- Steuerjahr ----------
+function taxYears(){return [...new Set([...S.tx.map(t=>t.ym.slice(0,4)),...Object.keys(S.payslips||{}).map(k=>k.slice(0,4))])].sort().reverse()}
+function taxData(y){
+  const P=Object.values(S.payslips||{}).filter(s=>s.ym.startsWith(y)).sort((a,b)=>a.ym.localeCompare(b.ym)), last=P[P.length-1];
+  const sj=re=>{const r=(last?.sums||[]).find(x=>re.test(x.label));return r?r.jahr:null};
+  const tx=S.tx.filter(t=>t.ym.startsWith(y)).sort((a,b)=>a.ym.localeCompare(b.ym)||a.id-b.id);
+  const grp=list=>{const m=new Map();for(const t of list){const k=normKey(t.desc);const o=m.get(k)||{desc:t.desc,n:0,sum:0};o.n++;o.sum=r2(o.sum+t.amt);m.set(k,o)}return [...m.values()].sort((a,b)=>b.sum-a.sum)};
+  const months=Object.keys(S.months).filter(k=>k.startsWith(y)).sort();
+  const wk=tx.filter(t=>t.wk), vers=tx.filter(t=>t.cat==='versicherung'), ges=tx.filter(t=>t.cat==='gesundheit');
+  return {y,last,brutto:sj(/Stpfl\.? ?Brutto/),lst:sj(/^Lohnsteuer/),sonst:sj(/Sonst\. Bezug/),
+    netto:r2(sum(months.map(k=>S.months[k].salary||0))),nMonths:months.filter(k=>S.months[k].salary!=null).length,
+    wk,wkSum:r2(sum(wk.map(t=>t.amt))),vers:grp(vers),versSum:r2(sum(vers.map(t=>t.amt))),ges:grp(ges),gesSum:r2(sum(ges.map(t=>t.amt))),refund:(S.taxes||{})[y]};
+}
+function taxHtml(D){
+  const row=(l,v,n='')=>`<tr><td>${l}</td><td class="num">${v}</td><td class="small muted">${n}</td></tr>`;
+  return `<div class="taxrep">
+    <h3>1 · Einkünfte aus nichtselbständiger Arbeit</h3>
+    <table>${row('Steuerpflichtiger Arbeitslohn',D.brutto!=null?fmt(D.brutto):'–',D.last?'Jahressumme laut Gehaltsmitteilung '+ymLong(D.last.ym):'keine Gehaltsmitteilung gespeichert')}
+    ${D.sonst?row('davon sonstige Bezüge (§ 39b)',fmt(D.sonst)):''}
+    ${row('Einbehaltene Lohnsteuer',D.lst!=null?fmt(D.lst):'–',D.brutto&&D.lst?'Anteil '+pct(D.lst/D.brutto):'')}
+    ${row('Netto-Gehalt eingegangen',fmt(D.netto),D.nMonths+' Monate erfasst')}</table>
+    ${D.last&&D.last.ym<D.y+'-12'?`<p class="small muted">Vorläufig: Die letzte gespeicherte Gehaltsmitteilung ist von ${ymLong(D.last.ym)}. Maßgeblich ist die Lohnsteuerbescheinigung.</p>`:''}
+    <h3>2 · Werbungskosten <span class="muted small">(Posten mit Merkmal „W“)</span></h3>
+    ${D.wk.length?`<table><tr><th>Monat</th><th>Beschreibung</th><th class="num">Betrag</th></tr>${D.wk.map(t=>`<tr><td>${ymLong(t.ym)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Summe</td><td class="num">${fmt(D.wkSum)}</td></tr></table>`:'<p class="small muted">Keine Posten mit „W“ markiert.</p>'}
+    <h3>3 · Versicherungen & Vorsorge <span class="muted small">(zur Orientierung für die Sonderausgaben)</span></h3>
+    ${D.vers.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.vers.map(o=>`<tr><td>${esc(o.desc)}</td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.versSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
+    <h3>4 · Gesundheit & Pflege <span class="muted small">(zur Orientierung für außergewöhnliche Belastungen)</span></h3>
+    ${D.ges.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.ges.map(o=>`<tr><td>${esc(o.desc)}</td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.gesSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
+    <h3>5 · Steuerbescheid</h3>
+    <table>${row(D.refund==null?'Erstattung / Nachzahlung':D.refund<0?'Nachzahlung':'Erstattung',D.refund==null?'noch nicht eingetragen':fmt(Math.abs(D.refund)),'unter „Daten“ → Steuererstattungen')}</table>
+    <p class="small muted">Erstellt mit dem Finanz-Manager am ${todayDe()}. Keine Steuerberatung – die Zusammenstellung hilft beim Ausfüllen.</p></div>`;
+}
+function rTaxPrev(){
+  const sel=$('#pTaxY'); if(!sel) return;
+  const ys=taxYears(); const cur=sel.value&&ys.includes(sel.value)?sel.value:(ys.find(y=>y<String(new Date().getFullYear()))||ys[0]);
+  sel.innerHTML=ys.map(y=>`<option ${y===cur?'selected':''}>${y}</option>`).join('');
+  if(!cur){$('#pTaxPrev').innerHTML='';return}
+  const D=taxData(cur);
+  $('#pTaxPrev').innerHTML=`<div class="grid g4">${kpi('Steuerpfl. Arbeitslohn',D.brutto!=null?fmt0(D.brutto):'–',D.last?'laut '+ymLong(D.last.ym):'keine Abrechnung')+kpi('Lohnsteuer',D.lst!=null?fmt0(D.lst):'–','einbehalten')+kpi('Werbungskosten',fmt0(D.wkSum),D.wk.length+' Posten mit „W“')+kpi('Steuerbescheid',D.refund==null?'–':fmt0(D.refund),D.refund==null?'noch nicht eingetragen':D.refund<0?'Nachzahlung':'Erstattung')}</div>`;
+}
+function showTax(y){
+  const D=taxData(y);
+  openDlg(`<h2>Steuerjahr ${y}</h2><div style="max-height:70vh;overflow:auto;margin-top:10px">${taxHtml(D)}</div>`,
+    [['Excel','',()=>taxExcel(y)],['Drucken','primary',()=>{showTax(y);setTimeout(()=>window.print(),300)}]]);
+  $('#dlg').style.maxWidth='820px';
+}
+async function taxExcel(y){
+  const D=taxData(y); toast('Excel-Datei wird erstellt …');
+  await loadScript('exceljs.min.js');
+  const wb=new ExcelJS.Workbook(); wb.creator='Finanz-Manager';
+  const ws=wb.addWorksheet('Steuerjahr '+y,{views:[{showGridLines:false}]});
+  ws.pageSetup={orientation:'portrait',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
+  ws.columns=[{width:16},{width:46},{width:16},{width:14}];
+  const EUR='#,##0.00 "€";[Red]-#,##0.00 "€"';
+  const H=(t)=>{const r=ws.addRow([t]);r.font={bold:true,size:12,color:{argb:'FF257DE0'}};r.height=22};
+  const hd=(a)=>{const r=ws.addRow(a);r.eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF257DE0'}}})};
+  const tot=(r)=>{r.eachCell(c=>{c.font={bold:true};c.border={top:{style:'thin'}}})};
+  ws.addRow(['Steuerjahr '+y]).font={bold:true,size:15};
+  ws.addRow(['Zusammenstellung aus dem Finanz-Manager vom '+todayDe()]).font={color:{argb:'FF666666'},size:10};
+  ws.addRow([]);
+  H('1 · Einkünfte aus nichtselbständiger Arbeit');
+  const kv=(l,v,n)=>{const r=ws.addRow([l,'',v,n||'']);ws.mergeCells(r.number,1,r.number,2);r.getCell(3).numFmt=EUR};
+  kv('Steuerpflichtiger Arbeitslohn',D.brutto,D.last?'laut Gehaltsmitteilung '+ymLong(D.last.ym):'');
+  if(D.sonst) kv('davon sonstige Bezüge (§ 39b)',D.sonst);
+  kv('Einbehaltene Lohnsteuer',D.lst); kv('Netto-Gehalt eingegangen',D.netto,D.nMonths+' Monate');
+  ws.addRow([]); H('2 · Werbungskosten (Merkmal „W“)'); hd(['Monat','Beschreibung','Betrag']);
+  D.wk.forEach(t=>{const r=ws.addRow([ymLong(t.ym),t.desc,t.amt]);r.getCell(3).numFmt=EUR});
+  {const r=ws.addRow(['Summe','',D.wkSum]);r.getCell(3).numFmt=EUR;tot(r)}
+  for(const [t,list,s] of [['3 · Versicherungen & Vorsorge',D.vers,D.versSum],['4 · Gesundheit & Pflege',D.ges,D.gesSum]]){
+    ws.addRow([]); H(t); hd(['Anzahl','Beschreibung','Summe']);
+    list.forEach(o=>{const r=ws.addRow([o.n,o.desc,o.sum]);r.getCell(3).numFmt=EUR;r.getCell(1).alignment={horizontal:'left'}});
+    const r=ws.addRow(['Summe','',s]);r.getCell(3).numFmt=EUR;tot(r);
+  }
+  ws.addRow([]); H('5 · Steuerbescheid'); kv(D.refund==null?'Erstattung / Nachzahlung':D.refund<0?'Nachzahlung':'Erstattung',D.refund==null?null:Math.abs(D.refund),D.refund==null?'noch nicht eingetragen':'');
+  const buf=await wb.xlsx.writeBuffer();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Steuerjahr '+y+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('Excel-Datei erstellt');
+}
+$('#pTaxY').onchange=rTaxPrev;
+$('#pTaxShow').onclick=()=>showTax($('#pTaxY').value);
+$('#pTaxXlsx').onclick=()=>taxExcel($('#pTaxY').value);
+
+// ---------- „Sonstiges“ nachsortieren ----------
+function sortGroups(){
+  const own=S.tx.filter(t=>t.cat==='sonstiges');
+  const votes=new Map();
+  for(const t of S.tx){if(t.cat==='sonstiges'||t.cat==='steuer')continue;const k=normKey(t.desc);const m=votes.get(k)||{};m[t.cat]=(m[t.cat]||0)+1;votes.set(k,m)}
+  const g=new Map();
+  for(const t of own){const k=normKey(t.desc);const o=g.get(k)||{k,desc:t.desc,items:[],sum:0};o.items.push(t);o.sum=r2(o.sum+t.amt);g.set(k,o)}
+  return [...g.values()].map(o=>{const v=votes.get(o.k);o.sug=v?Object.entries(v).sort((a,b)=>b[1]-a[1])[0][0]:null;return o}).sort((a,b)=>(!!b.sug-!!a.sug)||b.items.length-a.items.length||b.sum-a.sum);
+}
+function sortDialog(){
+  const G=sortGroups();
+  if(!G.length){openDlg('<h2>„Sonstiges“ nachsortieren</h2><p>In „Sonstiges“ stehen keine Posten mehr. 🎉</p>',[['Fertig','primary']]);return}
+  const nSug=G.filter(o=>o.sug).length;
+  const opts=sel=>`<option value="">– bleibt in Sonstiges –</option>`+CATS.filter(c=>c.k!=='sonstiges').map(c=>`<option value="${c.k}" ${c.k===sel?'selected':''}>${c.n}</option>`).join('')+`<option value="verkauf" ${sel==='verkauf'?'selected':''}>Verkaufserlöse</option>`;
+  openDlg(`<h2>„Sonstiges“ nachsortieren</h2>
+    <p class="desc mb">${S.tx.filter(t=>t.cat==='sonstiges').length} Posten in ${G.length} Gruppen (gleiche Beschreibung). ${nSug?`Bei ${nSug} Gruppen gibt es einen Vorschlag – gleiche Beschreibungen stehen in anderen Monaten schon in dieser Gruppe.`:''} Wähle eine Gruppe und tippe auf „Zuordnen“.</p>
+    <div class="flex mb"><button type="button" class="btn sm" id="sgSug">Alle Vorschläge auswählen</button><button type="button" class="btn sm" id="sgNone">Auswahl leeren</button><input type="search" id="sgQ" placeholder="Beschreibung suchen …" style="width:220px"></div>
+    <div class="scroll" style="max-height:52vh"><table class="sorttbl"><tr><th>Beschreibung</th><th class="num">Posten</th><th class="num">Summe</th><th>Zeitraum</th><th>Neue Gruppe</th></tr>
+    ${G.map((o,i)=>{const yms=o.items.map(t=>t.ym).sort();return `<tr data-g="${i}" data-q="${esc(o.desc.toLowerCase())}"><td title="${esc(o.items.map(t=>ymLabel(t.ym)+': '+fmt(t.amt)).join('\n'))}">${esc(o.desc)}${o.sug?` <span class="badge" title="Vorschlag">Vorschlag: ${CATN[o.sug]}</span>`:''}</td><td class="num">${o.items.length}</td><td class="num">${fmt(o.sum)}</td><td class="small muted">${ymLabel(yms[0])}${yms.length>1&&yms[yms.length-1]!==yms[0]?' – '+ymLabel(yms[yms.length-1]):''}</td><td><select data-sg="${i}">${opts('')}</select></td></tr>`}).join('')}</table></div>`,
+    [['Zuordnen','primary',f=>{
+      let n=0;
+      for(const s of $$('#dlgForm select[data-sg]')){if(!s.value)continue;for(const t of G[+s.dataset.sg].items){t.cat=s.value;n++}}
+      if(n){save();render();toast(`${n} Posten zugeordnet`)}
+      setTimeout(sortDialog,60);
+    }]]);
+  $('#dlg').style.maxWidth='980px';
+  $('#sgSug').onclick=()=>$$('#dlgForm select[data-sg]').forEach(s=>{const o=G[+s.dataset.sg];if(o.sug)s.value=o.sug});
+  $('#sgNone').onclick=()=>$$('#dlgForm select[data-sg]').forEach(s=>s.value='');
+  $('#sgQ').oninput=e=>{const q=e.target.value.trim().toLowerCase();$$('#dlgForm tr[data-g]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q))};
+}
+$('#dSort').onclick=sortDialog;
+
+// ---------- Zahlenfelder deutsch (5.289,33; Eingabe mit Komma oder Punkt) ----------
+const NUMDESC=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+function deParse(raw){
+  let s=String(raw??'').trim().replace(/\s|€|%/g,'');
+  if(s==='')return '';
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');
+  else if(/^[-+]?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+  return s;
+}
+function deFormat(el,v){
+  if(v===''||v==null)return '';
+  const n=Number(v);if(!isFinite(n))return String(v);
+  const two=el.dataset.dec==='2';
+  return n.toLocaleString('de-DE',{minimumFractionDigits:two?2:0,maximumFractionDigits:2});
+}
+Object.defineProperty(HTMLInputElement.prototype,'value',{configurable:true,enumerable:NUMDESC.enumerable,
+  get(){const v=NUMDESC.get.call(this);return this.classList&&this.classList.contains('num-de')?deParse(v):v},
+  set(v){if(this.classList&&this.classList.contains('num-de')){NUMDESC.set.call(this,deFormat(this,v));return}NUMDESC.set.call(this,v)}});
+function numDe(root){
+  (root.querySelectorAll?root.querySelectorAll('input[type=number]:not([data-plain])'):[]).forEach(el=>{
+    const v=NUMDESC.get.call(el);
+    el.dataset.dec=el.getAttribute('step')==='0.01'?'2':'auto';
+    el.type='text';el.inputMode='decimal';el.autocomplete='off';el.classList.add('num-de');
+    el.value=v;
+    if(el.placeholder==='€'||/€/.test(el.placeholder))el.placeholder=el.placeholder.replace(/(\d)\.(\d)/,'$1,$2');
+  });
+}
+document.addEventListener('focusout',e=>{const el=e.target;if(el.classList&&el.classList.contains('num-de')){const v=el.value;if(v!==''&&isFinite(Number(v)))el.value=v}},true);
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches('input[type=number]:not([data-plain])'))numDe(n.parentNode);else numDe(n)}}).observe(document.documentElement,{childList:true,subtree:true});
+numDe(document);
+
 // ---------- Start ----------
 try{const t=localStorage.getItem('finanz-manager-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",sans-serif';
+fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
 if(load()) render(); else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
@@ -1766,6 +2123,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.12','Monatsabschluss, Steuerjahr und mehr','Monatsabschluss-Checkliste in der Übersicht · Erinnerung an die Sicherung · Hinweise nach dem Import (geänderte Beiträge, nicht abgebuchte Verträge, neue Abos) · Steuerjahr-Übersicht im Reiter Gehalt (Drucken und Excel) · Änderungen zur vorigen Lohnabrechnung markiert · „Sonstiges“ nachsortieren (Daten) · Zahlen in Feldern deutsch (5.289,33) · Reiter, die nicht passen, im „…“-Menü.'],
   ['0.11','Design wie im Classroom-Manager','Einheitliche Höhe für Felder und Knöpfe, aktiver Reiter halbfett, Blocksatz für längere Texte, 24 px Abstand zwischen den Karten, Datumsfelder linksbündig.'],
   ['0.10','Auswahlfelder','Der Pfeil in Auswahlfeldern hat jetzt Abstand zum Rand.'],
   ['0.09','Druck ohne Leerseite','Beim Drucken einer Lohnabrechnung entsteht keine zweite, leere Seite mehr.'],
