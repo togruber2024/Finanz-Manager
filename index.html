@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="app-icon-192.png">
 <link rel="apple-touch-icon" href="app-icon-180.png">
-<meta name="theme-color" content="#257de0">
+<meta name="theme-color" id="themeColor" content="#f6f6f4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finanz-Manager">
 <style>
@@ -713,7 +713,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 22; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 23; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -895,7 +895,7 @@ $('#themeBtn').onclick=()=>{
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
   document.documentElement.dataset.theme=dark?'light':'dark';
   try{localStorage.setItem('finanz-manager-theme',document.documentElement.dataset.theme)}catch(e){}
-  render();
+  syncThemeColor();render();
 };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 
@@ -2356,6 +2356,9 @@ numDe(document);
 try{const t=localStorage.getItem('finanz-manager-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",sans-serif';
 fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
+// Fensterleiste (installierte App) in der Farbe der Kopfzeile statt Blau – wie im Classroom-Manager
+function syncThemeColor(){try{const c=getComputedStyle($('header.top')).backgroundColor;$('#themeColor').setAttribute('content',c)}catch(e){}}
+syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
 if(load()) render(); else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
@@ -2366,6 +2369,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.23','Fensterleiste','Die Leiste ganz oben im App-Fenster ist jetzt nicht mehr blau, sondern hat die Farbe der Kopfzeile – hell bzw. dunkel wie die App.'],
   ['0.22','App-Icon als Update-Knopf','Oben links steht jetzt dein App-Icon. Ein Tippen darauf sucht sofort nach einer neuen Version und lädt sie gleich; die Versionsnummer öffnet weiterhin „Was ist neu?“.'],
   ['0.21','Update auf Knopfdruck','Sofortige Update-Suche eingebaut.'],
   ['0.20','Ausgaben im Monat','Die Karte in der Übersicht vergleicht jetzt deine Ausgaben vom 1. bis heute mit dem Ø der Vormonate bis zum selben Tag – statt des Kontostands. Weniger ausgegeben erscheint als grüne Plus-Zahl, mehr ausgegeben als rote Minus-Zahl. Einmalig die Kontoauszüge der letzten 12 Monate importieren (danach „Verwerfen“).'],
