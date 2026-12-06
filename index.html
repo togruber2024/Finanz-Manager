@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finanz-Manager</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="app-icon-192.png">
+<link rel="apple-touch-icon" href="app-icon-180.png">
 <meta name="theme-color" content="#257de0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finanz-Manager">
@@ -311,6 +311,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <div id="ovClose"></div>
   <div class="filters"><div class="chips" id="ovRange"></div><span class="muted small" id="ovNote"></span></div>
   <div class="grid g4 kpis" id="ovKpis"></div>
+  <div id="ovGiro"></div>
   <div class="grid g2 mb">
     <div class="card"><div class="head"><div><h2>Ausgaben & Einnahmen</h2><p class="desc">Gestapelte Monatsausgaben, Linie = Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe)</p></div></div>
       <div class="legend" id="lgSer"></div><div class="chart tall"><canvas id="cOvStack"></canvas></div></div>
@@ -706,7 +707,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 18; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 19; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -882,7 +883,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#tabMenu,#tabMore'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
 addEventListener('resize',()=>{closeTabMenu();fitTabs()});
 function show(v){VIEW=v;$$('#tabs button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));fitTabs();render()}
-function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview')rClosing();if(VIEW==='pay')rTaxPrev();rBackupBanner()}
+function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1100,7 +1101,9 @@ async function readFiles(files){
   }
   const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text.slice(0,50);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
   if(!uniq.length){if(ppN==null&&amN==null)toast('Keine Buchungen gefunden');return}
+  const gNew=giroUpdate(anchors);
   IMP=dedupeRows(uniq.map(classifyBooking)); IMP_BAL=monthEndBalances(anchors); IMP_F='all'; rImport();
+  if(gNew) toast(`Kontoverlauf ergänzt: ${fnum(gNew)} Tage`);
 }
 function readText(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{let t=r.result;if(/Ã¤|Ã¶|Ã¼/.test(t)){const r2=new FileReader();r2.onload=()=>res(r2.result);r2.readAsText(f,'ISO-8859-1');}else res(t)};r.onerror=rej;r.readAsText(f,'UTF-8')})}
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Laden fehlgeschlagen: '+src));document.head.appendChild(s)})}
@@ -1164,6 +1167,7 @@ function parseCsv(text){
     const party=a<0?(cE>=0?r[cE]:''):(cP>=0?r[cP]:(cE>=0?r[cE]:''));
     out.push({date:`${y}-${dm[2]}-${dm[1]}`,type:typ,amt:a,text:(party+' '+(cV>=0?r[cV]:'')).replace(/\s+/g,' ').trim()});
   }
+  if(LAST_ANCHOR.c){const mx=out.map(b=>b.date).sort().pop();if(mx&&mx>LAST_ANCHOR.c)LAST_ANCHOR.c=mx}
   return out;
 }
 function impVisible(){
@@ -1971,6 +1975,50 @@ function wealthAuto(bal){
   return n;
 }
 
+
+// ---------- Kontoverlauf Girokonto (Tagesendstände aus Auszügen / CSV) ----------
+function giroUpdate(anchors){
+  S.giro=S.giro||{}; let n=0;
+  for(const a of anchors){
+    if(!a.c||a.bal==null||isNaN(a.bal)||!a.list.length) continue;
+    const days=[...new Set(a.list.map(b=>b.date))].filter(d=>d<=a.c);
+    for(const d of [...days,a.c]){const v=r2(a.bal-sum(a.list.filter(b=>b.date>d&&b.date<=a.c).map(b=>b.amt)));if(S.giro[d]==null)n++;S.giro[d]=v}
+  }
+  if(n) save();
+  return n;
+}
+function giroAt(date,keys){let lo=0,hi=keys.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(keys[m]<=date){r=m;lo=m+1}else hi=m-1}return r<0?null:S.giro[keys[r]]}
+function giroMonthCurve(ym,keys,upto){
+  const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), out=[];
+  if(!(keys[0]<ym+'-01')) return null; if(!upto&&!(keys[keys.length-1]>=lastDay(ym))) return null;
+  for(let d=1;d<=31;d++){const ds=ym+'-'+String(Math.min(d,n)).padStart(2,'0');if(upto&&ds>upto){out.push(null);continue}out.push(giroAt(ds,keys))}
+  return out;
+}
+function rGiro(){
+  const el=$('#ovGiro'); if(!el) return;
+  const keys=Object.keys(S.giro||{}).sort();
+  const last=keys[keys.length-1];
+  if(!last||ymDiff(NOW_YM,last.slice(0,7))>2){el.innerHTML=`<div class="card mb"><h2>Girokonto im Monat</h2><p class="desc">Noch kein Kontoverlauf vorhanden. Zieh im Reiter „Import“ deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Feld – der Verlauf wird dabei automatisch berechnet (danach einfach „Verwerfen“).</p></div>`;return}
+  const cur=last.slice(0,7);
+  const curve=giroMonthCurve(cur,keys,last);
+  const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(keys[0]>ym+'-01')break;const c=giroMonthCurve(ym,keys);if(c)prev.push(c)}
+  const avgC=prev.length?Array.from({length:31},(_,i)=>r2(avg(prev.map(c=>c[i]).filter(v=>v!=null)))):null;
+  const dIdx=+last.slice(8)-1, now=curve[dIdx], av=avgC?avgC[dIdx]:null;
+  const diff=av!=null&&now!=null?now-av:null;
+  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Girokonto im ${MNL[+cur.slice(5)-1]}</h2><p class="desc">Tagesendstand laut letztem Import (${last.slice(8)}.${last.slice(5,7)}.) im Vergleich zum Ø der letzten ${prev.length} Monate am selben Tag</p></div></div>
+    <div class="grid g3 mb" style="gap:12px">${kpi('Stand am '+(+last.slice(8))+'.',fmt0(now),'DKB Girokonto')+kpi('Ø am '+(+last.slice(8))+'. eines Monats',av!=null?fmt0(av):'–','letzte '+prev.length+' Monate')+kpi('Abweichung',diff!=null?(diff>=0?'+':'−')+fmt0(Math.abs(diff)).replace('-',''):'–',diff==null?'':diff>=0?'<span class="up-good">mehr als üblich</span>':'<span class="down-bad">weniger als üblich</span>')}</div>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>${MNL[+cur.slice(5)-1]}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span><span><i class="sw" style="background:rgba(128,128,128,.25)"></i>Spanne (niedrigster–höchster Stand)</span></div>
+    <div class="chart"><canvas id="cGiro"></canvas></div></div>`;
+  const lo=avgC?Array.from({length:31},(_,i)=>Math.min(...prev.map(c=>c[i]).filter(v=>v!=null))):[];
+  const hi=avgC?Array.from({length:31},(_,i)=>Math.max(...prev.map(c=>c[i]).filter(v=>v!=null))):[];
+  chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
+    {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.13)',fill:'+1',stepped:true,order:3},
+    {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
+    {label:'Ø '+prev.length+' Monate',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
+    {label:MNL[+cur.slice(5)-1],data:curve,borderColor:css('--accent'),borderWidth:2.5,pointRadius:0,stepped:true,order:0}]},
+    options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>it[0].label+'. des Monats',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
+}
+
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
@@ -2278,6 +2326,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.19','Girokonto im Monat','Neu in der Übersicht: der aktuelle Kontostand im Monatsverlauf im Vergleich zum Durchschnitt der letzten 12 Monate am selben Tag. Der Verlauf entsteht automatisch beim Import von Kontoauszügen oder der CSV-Umsatzliste.'],
   ['0.18','App-Icon','Das Icon füllt jetzt die ganze Fläche – kein weißer Rand mehr auf dem Home-Bildschirm.'],
   ['0.17','iPhone-Ansicht','Auf schmalen Bildschirmen stehen die Reiter in einer eigenen Zeile (mit „…“-Menü), Tabellen und der Monatsabschluss passen in die Breite.'],
   ['0.16','Vermögensstand automatisch','Beim Import eines Kontoauszugs (PDF oder CSV) legt die App den Vermögensstand zum Monatsende selbst an: Girokonto aus dem Auszug, die übrigen Konten vom Vormonat. Nur Trade Republic trägst du noch ein – der Monatsabschluss erinnert daran.'],

@@ -1,8 +1,8 @@
 // Finanz-Manager – Service Worker
 // Bei jedem Update VERSION um 1 erhöhen. Die App zeigt sie als Versionsnummer an (1 = 0.01, 12 = 0.12, 100 = 1.00).
-const VERSION = 18;
+const VERSION = 19;
 const CACHE = 'finanz-manager-v' + VERSION;
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png', './pdf.min.js', './pdf.worker.min.js', './exceljs.min.js'];
+const ASSETS = ['./', './index.html', './manifest.json', './app-icon-192.png', './app-icon-512.png', './app-icon-180.png', './pdf.min.js', './pdf.worker.min.js', './exceljs.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
