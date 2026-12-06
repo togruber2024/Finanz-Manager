@@ -707,7 +707,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 19; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 20; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1102,8 +1102,9 @@ async function readFiles(files){
   const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text.slice(0,50);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
   if(!uniq.length){if(ppN==null&&amN==null)toast('Keine Buchungen gefunden');return}
   const gNew=giroUpdate(anchors);
-  IMP=dedupeRows(uniq.map(classifyBooking)); IMP_BAL=monthEndBalances(anchors); IMP_F='all'; rImport();
-  if(gNew) toast(`Kontoverlauf ergänzt: ${fnum(gNew)} Tage`);
+  const rows=uniq.map(classifyBooking); const sNew=spendUpdate(anchors,rows);
+  IMP=dedupeRows(rows); IMP_BAL=monthEndBalances(anchors); IMP_F='all'; rImport();
+  if(gNew||sNew) toast(`Tagesverlauf ergänzt: ${fnum(Math.max(gNew,sNew))} Tage`);
 }
 function readText(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{let t=r.result;if(/Ã¤|Ã¶|Ã¼/.test(t)){const r2=new FileReader();r2.onload=()=>res(r2.result);r2.readAsText(f,'ISO-8859-1');}else res(t)};r.onerror=rej;r.readAsText(f,'UTF-8')})}
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Laden fehlgeschlagen: '+src));document.head.appendChild(s)})}
@@ -1994,29 +1995,62 @@ function giroMonthCurve(ym,keys,upto){
   for(let d=1;d<=31;d++){const ds=ym+'-'+String(Math.min(d,n)).padStart(2,'0');if(upto&&ds>upto){out.push(null);continue}out.push(giroAt(ds,keys))}
   return out;
 }
+// Ausgaben je Buchungstag (aus Auszügen / CSV): alles, was vom Girokonto abgeht, außer Umbuchungen aufs eigene Konto/Sparen;
+// Erstattungen mindern die Summe, Gehalt und Verkäufe zählen nicht. Bargeldabhebungen zählen als Ausgabe.
+function isoDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function nextDay(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+1);return isoDay(d)}
+function spendUpdate(anchors,rows){
+  const bk=b=>b.date+'|'+b.amt+'|'+b.text.slice(0,50);
+  const kind=new Map(rows.map(r=>[bk(r.b),r.kind]));
+  S.spend=S.spend||{}; let n=0;
+  for(const a of anchors){
+    if(!a.list||!a.list.length) continue;
+    const ds=a.list.map(b=>b.date).sort(), day={};
+    for(let d=ds[0],i=0;d<=ds[ds.length-1]&&i<400;d=nextDay(d),i++) day[d]=0;
+    for(const b of a.list){const k=kind.get(bk(b));if(k==='salary'||k==='transfer'||k==='sale')continue;day[b.date]=r2((day[b.date]||0)-b.amt)}
+    for(const d in day){if(S.spend[d]==null)n++;S.spend[d]=day[d]}
+  }
+  if(n) save();
+  return n;
+}
+function spendCurve(ym,upto){
+  const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), out=[]; let run=0;
+  for(let d=1;d<=31;d++){
+    const ds=ym+'-'+String(Math.min(d,n)).padStart(2,'0');
+    if(upto&&ds>upto){out.push(null);continue}
+    if(d<=n) run+=S.spend[ds]||0;
+    out.push(r2(run));
+  }
+  return out;
+}
+function quantile(a,q){const s=a.slice().sort((x,y)=>x-y);if(!s.length)return null;const p=(s.length-1)*q,i=Math.floor(p);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(p-i)}
 function rGiro(){
   const el=$('#ovGiro'); if(!el) return;
-  const keys=Object.keys(S.giro||{}).sort();
+  const today=isoDay(new Date());
+  const keys=Object.keys(S.spend||{}).filter(k=>k<=today).sort();
   const last=keys[keys.length-1];
-  if(!last||ymDiff(NOW_YM,last.slice(0,7))>2){el.innerHTML=`<div class="card mb"><h2>Girokonto im Monat</h2><p class="desc">Noch kein Kontoverlauf vorhanden. Zieh im Reiter „Import“ deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Feld – der Verlauf wird dabei automatisch berechnet (danach einfach „Verwerfen“).</p></div>`;return}
-  const cur=last.slice(0,7);
-  const curve=giroMonthCurve(cur,keys,last);
-  const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(keys[0]>ym+'-01')break;const c=giroMonthCurve(ym,keys);if(c)prev.push(c)}
-  const avgC=prev.length?Array.from({length:31},(_,i)=>r2(avg(prev.map(c=>c[i]).filter(v=>v!=null)))):null;
-  const dIdx=+last.slice(8)-1, now=curve[dIdx], av=avgC?avgC[dIdx]:null;
-  const diff=av!=null&&now!=null?now-av:null;
-  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Girokonto im ${MNL[+cur.slice(5)-1]}</h2><p class="desc">Tagesendstand laut letztem Import (${last.slice(8)}.${last.slice(5,7)}.) im Vergleich zum Ø der letzten ${prev.length} Monate am selben Tag</p></div></div>
-    <div class="grid g3 mb" style="gap:12px">${kpi('Stand am '+(+last.slice(8))+'.',fmt0(now),'DKB Girokonto')+kpi('Ø am '+(+last.slice(8))+'. eines Monats',av!=null?fmt0(av):'–','letzte '+prev.length+' Monate')+kpi('Abweichung',diff!=null?(diff>=0?'+':'−')+fmt0(Math.abs(diff)).replace('-',''):'–',diff==null?'':diff>=0?'<span class="up-good">mehr als üblich</span>':'<span class="down-bad">weniger als üblich</span>')}</div>
-    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>${MNL[+cur.slice(5)-1]}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span><span><i class="sw" style="background:rgba(128,128,128,.25)"></i>Spanne (niedrigster–höchster Stand)</span></div>
+  if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Zieh im Reiter „Import“ einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Feld – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
+  const cur=last.slice(0,7), day=+last.slice(8), dIdx=day-1;
+  const covered=ym=>{const k=keys.filter(x=>x.startsWith(ym));return k.length&&k[0]<=ym+'-05'&&k[k.length-1]>=ym+'-25'};
+  const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(spendCurve(ym))}
+  const curve=spendCurve(cur,last);
+  const col=i=>prev.map(c=>c[i]).filter(v=>v!=null);
+  const avgC=prev.length?Array.from({length:31},(_,i)=>r2(avg(col(i)))):null;
+  const lo=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.25)):[];
+  const hi=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.75)):[];
+  const now=curve[dIdx], av=avgC?avgC[dIdx]:null, diff=av!=null?r2(av-now):null;
+  const mName=MNL[+cur.slice(5)-1];
+  const bal=diff==null?'–':`<span class="${diff>=0?'up-good':'down-bad'}">${diff>=0?'+':'−'}${fmt0(Math.abs(diff))}</span>`;
+  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Ausgaben im ${mName}</h2><p class="desc">Summe der Ausgaben vom 1. bis zum ${day}. (letzter Buchungstag im Import) im Vergleich zum Ø der letzten ${prev.length} Monate bis zum selben Tag. Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen; Erstattungen werden abgezogen.</p></div></div>
+    <div class="grid g3 mb" style="gap:12px">${kpi('Ausgegeben bis zum '+day+'.',fmt0(now),mName)+kpi('Ø bis zum '+day+'. eines Monats',av!=null?fmt0(av):'–','letzte '+prev.length+' Monate')+kpi('Bilanz',bal,diff==null?'':diff>=0?'<span class="up-good">weniger ausgegeben als üblich</span>':'<span class="down-bad">mehr ausgegeben als üblich</span>')}</div>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>${mName}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich (mittlere Hälfte der Monate)</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div></div>`;
-  const lo=avgC?Array.from({length:31},(_,i)=>Math.min(...prev.map(c=>c[i]).filter(v=>v!=null))):[];
-  const hi=avgC?Array.from({length:31},(_,i)=>Math.max(...prev.map(c=>c[i]).filter(v=>v!=null))):[];
   chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
-    {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.13)',fill:'+1',stepped:true,order:3},
+    {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
     {label:'Ø '+prev.length+' Monate',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
-    {label:MNL[+cur.slice(5)-1],data:curve,borderColor:css('--accent'),borderWidth:2.5,pointRadius:0,stepped:true,order:0}]},
-    options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>it[0].label+'. des Monats',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
+    {label:mName,data:curve,borderColor:css('--accent'),borderWidth:2.5,pointRadius:0,stepped:true,order:0}]},
+    options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>'bis zum '+it[0].label+'.',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
 }
 
 // ---------- Sicherungs-Erinnerung ----------
@@ -2326,6 +2360,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.20','Ausgaben im Monat','Die Karte in der Übersicht vergleicht jetzt deine Ausgaben vom 1. bis heute mit dem Ø der Vormonate bis zum selben Tag – statt des Kontostands. Weniger ausgegeben erscheint als grüne Plus-Zahl, mehr ausgegeben als rote Minus-Zahl. Einmalig die Kontoauszüge der letzten 12 Monate importieren (danach „Verwerfen“).'],
   ['0.19','Girokonto im Monat','Neu in der Übersicht: der aktuelle Kontostand im Monatsverlauf im Vergleich zum Durchschnitt der letzten 12 Monate am selben Tag. Der Verlauf entsteht automatisch beim Import von Kontoauszügen oder der CSV-Umsatzliste.'],
   ['0.18','App-Icon','Das Icon füllt jetzt die ganze Fläche – kein weißer Rand mehr auf dem Home-Bildschirm.'],
   ['0.17','iPhone-Ansicht','Auf schmalen Bildschirmen stehen die Reiter in einer eigenen Zeile (mit „…“-Menü), Tabellen und der Monatsabschluss passen in die Breite.'],
