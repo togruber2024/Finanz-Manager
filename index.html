@@ -286,6 +286,15 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .appicon:hover img{filter:brightness(1.08)}
 .appicon.spin img{animation:apspin .8s ease}
 @keyframes apspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.cu-done{width:max-content}
+.cu-done .cu-msg{white-space:nowrap}
+.cu-done .cu-short{display:none}
+@media (max-width:520px){
+  .cu-done{gap:6px;padding:6px 6px 6px 12px;font-size:14px;border-radius:12px}
+  .cu-done .cu-long{display:none}.cu-done .cu-short{display:inline}
+  .cu-done button{height:32px;padding:0 10px;font-size:13px}
+  .cu-done .cu-x{padding:0 8px}
+}
 
 </style>
 </head>
@@ -713,7 +722,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 23; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 24; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2369,6 +2378,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.24','Update-Hinweis auf dem iPhone','Die Meldung „Aktualisiert auf Version …“ passt jetzt in eine Zeile.'],
   ['0.23','Fensterleiste','Die Leiste ganz oben im App-Fenster ist jetzt nicht mehr blau, sondern hat die Farbe der Kopfzeile – hell bzw. dunkel wie die App.'],
   ['0.22','App-Icon als Update-Knopf','Oben links steht jetzt dein App-Icon. Ein Tippen darauf sucht sofort nach einer neuen Version und lädt sie gleich; die Versionsnummer öffnet weiterhin „Was ist neu?“.'],
   ['0.21','Update auf Knopfdruck','Sofortige Update-Suche eingebaut.'],
@@ -2406,7 +2416,7 @@ function showNews(since,head){
   setTimeout(()=>{try{const K='finanz-manager-last-version',seen=+localStorage.getItem(K)||0;localStorage.setItem(K,String(mine));if(!seen||mine<=seen)return;
     const fresh=NEWS.some(n=>verNum(n[0])>seen&&verNum(n[0])<=mine);
     const t=document.createElement('div');t.className='cu-done';t.setAttribute('role','status');
-    t.innerHTML=`<span class="cu-msg">✓ Aktualisiert auf <b>Version ${verLabel(mine)}</b></span>${fresh?'<button type="button" class="cu-news">Was ist neu?</button>':''}<button type="button" class="cu-x" aria-label="Hinweis schließen">✕</button>`;
+    t.innerHTML=`<span class="cu-msg"><span class="cu-long">✓ Aktualisiert auf <b>Version ${verLabel(mine)}</b></span><span class="cu-short">✓ Auf <b>${verLabel(mine)}</b> aktualisiert</span></span>${fresh?'<button type="button" class="cu-news">Was ist neu?</button>':''}<button type="button" class="cu-x" aria-label="Hinweis schließen">✕</button>`;
     document.body.append(t);const close=()=>{t.classList.add('cu-out');setTimeout(()=>t.remove(),250)};
     t.querySelector('.cu-x').onclick=close;if(fresh)t.querySelector('.cu-news').onclick=()=>{close();showNews(seen)};setTimeout(close,12000)}catch(e){}},1500);
   let checking=false,lastCheck=0;
