@@ -689,7 +689,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 13; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 14; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1012,7 +1012,7 @@ function addFromRow(card){
 }
 
 // ---------- IMPORT ----------
-const GEN=new Set(['GMBH','SAGT','DANKE','AG','SE','KG','CO','DE','NL','LT','GB','LU','IE','UG','EK','E','K','B','V','S','A','R','L','D','THE','UND','FIL','FILIALE','CIE','ET','SCA','SARL','EUROPE','NIEDERLASSUNG','DEUTSCHLAND','INC','LTD','BV','VISA','DEBITKARTENUMSATZ','GC','RE','RN','NR','REF','RG']);
+const GEN=new Set(['GMBH','SAGT','DANKE','AG','SE','KG','CO','DE','NL','LT','GB','LU','IE','UG','EK','E','K','B','V','S','A','R','L','D','THE','UND','FIL','FILIALE','CIE','ET','SCA','SARL','EUROPE','NIEDERLASSUNG','DEUTSCHLAND','INC','LTD','BV','VISA','DEBITKARTENUMSATZ','GC','RE','RN','NR','REF','RG','VOM']);
 const WEAKFIRST=new Set(['PAYPAL','AMAZON','SPC','TANKSTELLE','BACKEREI','BAECKEREI','RG','DE','MOL','MGP','EBAY','REWE']);
 function bnorm(s,n){s=String(s).replace(/[^A-Za-zÄÖÜäöüß&+ ]/g,' ').toUpperCase();const w=s.split(/\s+/).filter(x=>x&&!GEN.has(x)&&x.length>1);return w.slice(0,n).join(' ')||'?'}
 function bankKey(text){
@@ -1023,7 +1023,7 @@ function bankKey(text){
   const first=text.split(/\s(?:SVWZ|EREF|KREF|MREF|\d{4}-\d\d-\d\dT)|\//)[0];
   return bnorm(first,2);
 }
-function effDate(b){const m=b.text.match(/(20\d\d-\d\d-\d\d)T\d\d[:.]\d\d/);return m?m[1]:b.date}
+function effDate(b){const m=b.text.match(/(20\d\d-\d\d-\d\d)T\d\d[:.]\d\d/);if(m)return m[1];const k=b.text.match(/Debitkartenumsatz vom (\d\d)\.(\d\d)\.(20\d\d)/i);return k?`${k[3]}-${k[2]}-${k[1]}`:b.date}
 function findRule(k){
   let r=S.rules.find(x=>x.k===k); if(r) return r;
   const f=k.split(' ')[0]; if(!f||WEAKFIRST.has(f)) return null;
@@ -1132,10 +1132,11 @@ function parseCsv(text){
   if(hi<0) throw new Error('CSV-Kopfzeile nicht erkannt');
   const H=rows[hi].map(h=>h.trim().toLowerCase());
   const col=(...res)=>{for(const re of res){const i=H.findIndex(h=>re.test(h));if(i>=0)return i}return -1};
-  const cD=col(/^buchungsdatum/,/^buchungstag/,/datum/), cA=col(/betrag/), cTyp=col(/umsatztyp/,/buchungstext/), cP=col(/zahlungspflichtige/,/auftraggeber/), cE=col(/zahlungsempf/,/begünstigter|beguenstigter/), cV=col(/verwendungszweck/);
+  const cD=col(/^buchungsdatum/,/^buchungstag/,/datum/), cA=col(/betrag/), cTyp=col(/umsatztyp/,/buchungstext/), cP=col(/zahlungspflichtige/,/auftraggeber/), cE=col(/zahlungsempf/,/begünstigter|beguenstigter/), cV=col(/verwendungszweck/), cS=col(/^status$/);
   const out=[];
   for(const r of rows.slice(hi+1)){
     if(!r[cD]||!r[cA]) continue;
+    if(cS>=0&&/vorgemerkt/i.test(r[cS])) continue;
     const dm=r[cD].match(/(\d{2})\.(\d{2})\.(\d{2,4})/); if(!dm) continue;
     const y=dm[3].length===2?'20'+dm[3]:dm[3];
     const a=deAmt(r[cA].replace(/[^\d,.-]/g,'')); if(isNaN(a)) continue;
@@ -2179,6 +2180,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.14','DKB-Umsatzliste (CSV)','Der CSV-Export der DKB-Umsatzliste wird wie der Kontoauszug eingelesen: Kartenzahlungen zählen zum Kaufdatum, vorgemerkte Umsätze werden erst übernommen, wenn sie gebucht sind.'],
   ['0.13','PayPal-Daten','Den PayPal-Aktivitätsbericht (CSV) einfach im Import mit ins Feld ziehen: Die App erkennt bei PayPal-Buchungen Händler und – wo vorhanden – den Artikel und schlägt ihn als Beschreibung vor.'],
   ['0.12','Monatsabschluss, Steuerjahr und mehr','Monatsabschluss-Checkliste in der Übersicht · Erinnerung an die Sicherung · Hinweise nach dem Import (geänderte Beiträge, nicht abgebuchte Verträge, neue Abos) · Steuerjahr-Übersicht im Reiter Gehalt (Drucken und Excel) · Änderungen zur vorigen Lohnabrechnung markiert · „Sonstiges“ nachsortieren (Daten) · Zahlen in Feldern deutsch (5.289,33) · Reiter, die nicht passen, im „…“-Menü.'],
   ['0.11','Design wie im Classroom-Manager','Einheitliche Höhe für Felder und Knöpfe, aktiver Reiter halbfett, Blocksatz für längere Texte, 24 px Abstand zwischen den Karten, Datumsfelder linksbündig.'],
