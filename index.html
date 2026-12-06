@@ -295,6 +295,16 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   .cu-done button{height:32px;padding:0 10px;font-size:13px}
   .cu-done .cu-x{padding:0 8px}
 }
+/* Ausgaben-Kurzüberblick ganz oben */
+.spendtop{display:block;width:100%;text-align:left;margin:0 0 18px;padding:12px 16px;border:1px solid var(--ctl-border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);cursor:pointer;color:var(--ink);font:inherit}
+.spendtop .st-cap{display:block;font-size:12px;color:var(--ink-2);margin-bottom:6px}
+.spendtop .st-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.spendtop .st-grid>span{display:flex;flex-direction:column;min-width:0}
+.spendtop .st-grid>span+span{border-left:1px solid var(--grid);padding-left:12px}
+.spendtop small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spendtop b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.01em}
+.spendtop .st-note{display:block;font-size:12px;margin-top:4px}
+@media (max-width:420px){.spendtop{padding:10px 12px}.spendtop b{font-size:19px}.spendtop .st-grid>span+span{padding-left:8px}}
 
 </style>
 </head>
@@ -321,6 +331,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 <main>
 <!-- ÜBERSICHT -->
 <section class="view active" id="v-overview">
+  <div id="ovSpendTop"></div>
   <h1>Übersicht</h1>
   <p class="sub">Einnahmen, Ausgaben und Ersparnis – berechnet aus allen Einzelposten.</p>
   <div id="ovClose"></div>
@@ -722,7 +733,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 24; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 25; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2044,7 +2055,7 @@ function rGiro(){
   const today=isoDay(new Date());
   const keys=Object.keys(S.spend||{}).filter(k=>k<=today).sort();
   const last=keys[keys.length-1];
-  if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Zieh im Reiter „Import“ einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Feld – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
+  if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Zieh im Reiter „Import“ einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Feld – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
   const cur=last.slice(0,7), day=+last.slice(8), dIdx=day-1;
   const covered=ym=>{const k=keys.filter(x=>x.startsWith(ym));return k.length&&k[0]<=ym+'-05'&&k[k.length-1]>=ym+'-25'};
   const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(spendCurve(ym))}
@@ -2056,8 +2067,13 @@ function rGiro(){
   const now=curve[dIdx], av=avgC?avgC[dIdx]:null, diff=av!=null?r2(av-now):null;
   const mName=MNL[+cur.slice(5)-1];
   const bal=diff==null?'–':`<span class="${diff>=0?'up-good':'down-bad'}">${diff>=0?'+':'−'}${fmt0(Math.abs(diff))}</span>`;
+  const top=$('#ovSpendTop');
+  if(top) top.innerHTML=`<button type="button" class="spendtop" id="spendTop" title="Zum Verlauf">
+    <span class="st-cap">Ausgaben im ${mName} · bis zum ${day}.</span>
+    <span class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>Ø ${prev.length} Monate</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></span>
+    <span class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</span></button>`;
+  if(top) $('#spendTop').onclick=()=>$('#ovGiro').scrollIntoView({behavior:'smooth',block:'start'});
   el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Ausgaben im ${mName}</h2><p class="desc">Summe der Ausgaben vom 1. bis zum ${day}. (letzter Buchungstag im Import) im Vergleich zum Ø der letzten ${prev.length} Monate bis zum selben Tag. Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen; Erstattungen werden abgezogen.</p></div></div>
-    <div class="grid g3 mb" style="gap:12px">${kpi('Ausgegeben bis zum '+day+'.',fmt0(now),mName)+kpi('Ø bis zum '+day+'. eines Monats',av!=null?fmt0(av):'–','letzte '+prev.length+' Monate')+kpi('Bilanz',bal,diff==null?'':diff>=0?'<span class="up-good">weniger ausgegeben als üblich</span>':'<span class="down-bad">mehr ausgegeben als üblich</span>')}</div>
     <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>${mName}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich (mittlere Hälfte der Monate)</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div></div>`;
   chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
@@ -2378,6 +2394,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.25','Ausgaben auf einen Blick','Ganz oben in der Übersicht stehen jetzt in einer Zeile: ausgegeben bis heute, Ø der Vormonate bis zum selben Tag und die Bilanz. Tippen springt zum Diagramm.'],
   ['0.24','Update-Hinweis auf dem iPhone','Die Meldung „Aktualisiert auf Version …“ passt jetzt in eine Zeile.'],
   ['0.23','Fensterleiste','Die Leiste ganz oben im App-Fenster ist jetzt nicht mehr blau, sondern hat die Farbe der Kopfzeile – hell bzw. dunkel wie die App.'],
   ['0.22','App-Icon als Update-Knopf','Oben links steht jetzt dein App-Icon. Ein Tippen darauf sucht sofort nach einer neuen Version und lädt sie gleich; die Versionsnummer öffnet weiterhin „Was ist neu?“.'],
