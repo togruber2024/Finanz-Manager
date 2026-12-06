@@ -1,6 +1,6 @@
 {
   "name": "Finanz-Manager",
-  "short_name": "Finanzen",
+  "short_name": "Finanz-Manager",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
