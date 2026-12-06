@@ -176,7 +176,7 @@ dialog{position:fixed}
 .slip .note{white-space:normal;font-size:12px;margin-top:10px}
 .slip .foot{font-family:system-ui,sans-serif;font-size:10px;color:#666;margin-top:12px;border-top:1px solid #999;padding-top:6px}
 .slipedit td{padding:2px 4px}.slipedit input{width:110px;text-align:right}
-@media print{body *{visibility:hidden}#dlg,#dlg *{visibility:visible}#dlg{position:absolute;left:0;top:0;border:0;box-shadow:none}.dlgx,#dlgForm .flex{display:none}@page{size:A4 portrait}}
+@media print{html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}body>*:not(#dlg){display:none!important}#dlg{position:static!important;inset:auto;transform:none!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0;box-shadow:none}#dlg::backdrop{display:none}.dlgx,#dlgForm .flex{display:none}@page{size:A4 portrait}}
 
 .slip input[type=text]{width:96px;text-align:right;font:inherit;padding:2px 4px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#111}
 .slip textarea{font:inherit;font-size:12px}
@@ -613,7 +613,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 8; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 9; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1731,6 +1731,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.09','Druck ohne Leerseite','Beim Drucken einer Lohnabrechnung entsteht keine zweite, leere Seite mehr.'],
   ['0.08','Update-Hinweis','Neue Versionen werden oben angekündigt („Jetzt aktualisieren“ / „Später“). Nach dem Update erscheint kurz „Aktualisiert auf Version …“ mit „Was ist neu?“.'],
   ['0.07','Kennnummern in Lohnabrechnungen','Der Nachbau speichert Aktenzeichen, Personal-Nr., Steuer-ID sowie Gehalts- und VL-Konto (maskiert wie im Original).'],
   ['0.06','Lohnabrechnungen und „+ Ausgabe“','Neuer Tab „Gehalt“: Gehaltsmitteilung als PDF einlesen, Rechenprobe, Nachbau ansehen und drucken. Oben rechts erfasst „+ Ausgabe“ schnell eine Barzahlung.'],
