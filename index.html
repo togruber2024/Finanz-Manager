@@ -343,7 +343,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <h1>Kontoauszug importieren</h1>
   <p class="sub">DKB-Kontoauszug (PDF) oder CSV-Export hineinziehen – die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor. Du prüfst, korrigierst und übernimmst.</p>
   <label class="drop" id="iDrop"><input type="file" id="iFile" accept=".pdf,.csv,.CSV,application/pdf,text/csv" multiple hidden>
-    <div><b>Dateien hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">PDF-Kontoauszug oder CSV · dazu gern den PayPal-Aktivitätsbericht (CSV) · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div><div class="small muted" id="iPP" style="margin-top:4px"></div></label>
+    <div><b>Dateien hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">PDF-Kontoauszug oder CSV · dazu gern den PayPal-Aktivitätsbericht und die Amazon-Bestellliste (CSV) · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div><div class="small muted" id="iPP" style="margin-top:4px"></div></label>
   <div id="iWork" style="display:none">
     <div class="grid g4 kpis" id="iKpis"></div>
     <div class="note mb" id="iFixNote" style="display:none"></div>
@@ -363,7 +363,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
         <li><b>Gehalt</b> wird ins Gehaltsfeld des richtigen Monats eingetragen (Bezüge für den Folgemonat).</li>
         <li><b>Umbuchungen</b> (Trade Republic, eigene Konten, Bausparen) und Bargeld werden übersprungen.</li>
         <li><b>Schon erfasst</b>: Gibt es im Monat bereits einen Posten mit gleichem Betrag, wird die Buchung nicht doppelt übernommen.</li>
-        <li><b>PayPal</b>: Mit dem PayPal-Aktivitätsbericht (CSV) erkennt die App Händler und – wo PayPal ihn mitliefert – den Artikel und schlägt ihn als Beschreibung vor. Einfach zusammen mit dem Kontoauszug ins Feld ziehen.</li><li><b>Amazon</b>: Der Kontoauszug verrät nicht, was gekauft wurde – trage die Beschreibung selbst ein (Amazon-Bestellliste folgt).</li>
+        <li><b>PayPal</b>: Mit dem PayPal-Aktivitätsbericht (CSV) erkennt die App Händler und – wo PayPal ihn mitliefert – den Artikel und schlägt ihn als Beschreibung vor. Einfach zusammen mit dem Kontoauszug ins Feld ziehen.</li><li><b>Amazon</b>: Mit der Amazon-Bestellliste („Order History.csv“ aus „Deine Daten anfordern“) findet die App über die Bestellnummer im Kontoauszug den gekauften Artikel und schlägt ihn als Beschreibung vor.</li>
       </ul></div>
     <div class="card"><div class="head"><div><h2>Gelernte Zuordnungen</h2><p class="desc" id="iRulesDesc"></p></div><input type="search" id="iRuleQ" placeholder="Händler suchen …" style="width:180px"></div><div class="scroll" id="iRules"></div></div>
   </div>
@@ -689,7 +689,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 14; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 15; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1046,6 +1046,7 @@ function classifyBooking(b){
     if(r.fix){row.kind='fix';row.flags.fix=true;row.act=false;row.note='Vertrag – läuft über die Fixkosten‑Vorlage'}
     else row.kind=(r.n>=2&&(r.conf??1)>=0.7&&row.desc)?'auto':'check';
   }else{row.kind='review';row.note='Neuer Händler'}
+  const az=amzFind(b); if(az&&row.kind!=='fix'){row.amz=az;if(az.cat&&(!row.rule||/^AMAZON$/.test(row.key))){row.cat=az.cat;row.flags.online=true}if(!row.desc||/^amazon$/i.test(row.desc)){row.desc=az.desc;row.ppDesc=az.desc}row.note=(row.note?row.note+' · ':'')+'Amazon: '+az.all}
   if(row.pp){const pe=row.pp;if(!row.desc&&row.kind!=='fix'){row.desc=pe[5]||ppName(pe[4]);row.ppDesc=row.desc}row.note=(row.note?row.note+' · ':'')+'PayPal: '+ppName(pe[4])+(pe[5]?' – '+pe[5]:'')}
   if(b.amt>0&&row.kind!=='fix'){row.note=(row.note?row.note+' · ':'')+'Gutschrift/Erstattung'}
   return row;
@@ -1070,18 +1071,18 @@ function dedupeRows(rows){
 }
 async function readFiles(files){
   const all=[]; PP_USED=new Set();
-  const texts=new Map(); let ppN=null;
-  for(const f of files){if(/\.csv$/i.test(f.name)||/csv/.test(f.type)){try{const tx=await readText(f);texts.set(f,tx);if(isPayPalCsv(tx)){ppN=(ppN||0)+ppImport(tx)}}catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}}}
-  if(ppN!=null){save();toast(`PayPal-Daten übernommen: ${fnum(ppN)} neue Zahlungen`);if(!IMP)rImport()}
+  const texts=new Map(); let ppN=null, amN=null;
+  for(const f of files){if(/\.csv$/i.test(f.name)||/csv/.test(f.type)){try{const tx=await readText(f);texts.set(f,tx);if(isPayPalCsv(tx)){ppN=(ppN||0)+ppImport(tx)}else if(isAmazonCsv(tx)){amN=(amN||0)+amzImport(tx)}}catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}}}
+  if(ppN!=null||amN!=null){save();toast([ppN!=null?`PayPal: ${fnum(ppN)} neue Zahlungen`:'',amN!=null?`Amazon: ${fnum(amN)} neue Bestellungen`:''].filter(Boolean).join(' · ')+' übernommen');if(!IMP)rImport()}
   for(const f of files){
     try{
-      if(texts.has(f)){if(!isPayPalCsv(texts.get(f)))all.push(...parseCsv(texts.get(f)))}
+      if(texts.has(f)){const x=texts.get(f);if(!isPayPalCsv(x)&&!isAmazonCsv(x))all.push(...parseCsv(x))}
       else if(/\.csv$/i.test(f.name)||/csv/.test(f.type)) continue;
       else all.push(...parseStatementLines(await pdfLines(f)));
     }catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}
   }
   const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text.slice(0,50);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
-  if(!uniq.length){if(ppN==null)toast('Keine Buchungen gefunden');return}
+  if(!uniq.length){if(ppN==null&&amN==null)toast('Keine Buchungen gefunden');return}
   IMP=dedupeRows(uniq.map(classifyBooking)); IMP_F='all'; rImport();
 }
 function readText(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{let t=r.result;if(/Ã¤|Ã¶|Ã¼/.test(t)){const r2=new FileReader();r2.onload=()=>res(r2.result);r2.readAsText(f,'ISO-8859-1');}else res(t)};r.onerror=rej;r.readAsText(f,'UTF-8')})}
@@ -1152,7 +1153,7 @@ function impVisible(){
 }
 function catOptions(sel){return ALLCATS.filter(c=>c.k!=='steuer').map(c=>`<option value="${c.k}" ${c.k===sel?'selected':''}>${c.n}</option>`).join('')}
 function rImport(){
-  if($("#iPP"))$("#iPP").textContent=ppInfo();
+  if($("#iPP"))$("#iPP").textContent=[ppInfo(),amzInfo()].filter(Boolean).join(" · ");
   $('#iWork').style.display=IMP?'block':'none';
   rRules();
   if(!IMP) return;
@@ -1232,7 +1233,7 @@ function learn(r){
   rule.n=(rule.n||0)+1;
   if(rule.cat!==r.cat){rule.cat=r.cat;rule.conf=0.7}
   const generic=/^(AMAZON|PAYPAL)$/.test(r.key);
-  if(!generic&&r.desc&&!(r.ppDesc&&r.desc===r.ppDesc&&r.pp&&r.pp[5])) rule.desc=r.desc;
+  if(!generic&&r.desc&&!(r.ppDesc&&r.desc===r.ppDesc&&((r.pp&&r.pp[5])||r.amz))) rule.desc=r.desc;
   for(const f of ['online','fuel']) if(r.flags[f]) rule[f]=true; else delete rule[f];
 }
 
@@ -1282,6 +1283,48 @@ function ppFind(b){
   if(best)PP_USED.add(best[0]); return best;
 }
 function ppInfo(){const L=S.paypal?.list||[];return L.length?`PayPal-Daten: ${fnum(L.length)} Zahlungen (${ymLong(L[0][2].slice(0,7))} – ${ymLong(L[L.length-1][2].slice(0,7))})`:'Noch keine PayPal-Daten – PayPal-Aktivitätsbericht (CSV) einfach mit ins Feld ziehen.'}
+
+// ---------- Amazon-Bestellungen (Order History.csv aus „Deine Daten anfordern“) ----------
+// gespeichert schlank: S.amazon.list = [[Bestellnummer, Datum, [[Artikel, Betrag, Sendung, Abteilung], …]], …]
+function isAmazonCsv(text){const h=text.slice(0,2000);return /Order ID/.test(h)&&/Product Name/.test(h)}
+function amzShort(n){
+  n=String(n||'').replace(/\s+/g,' ').trim();
+  if(n.length>34){const cut=n.search(/\s[|–-]\s|,\s|\s\(|\s\|/);if(cut>=14)n=n.slice(0,cut)}
+  return n.length>60?n.slice(0,58).replace(/\s\S*$/,'')+' …':n;
+}
+function amzImport(text){
+  const R=csvRows(text); const H=R[0].map(h=>h.trim()); const ix=n=>H.indexOf(n);
+  const c={id:ix('Order ID'),d:ix('Order Date'),st:ix('Order Status'),n:ix('Product Name'),t:ix('Total Amount'),q:ix('Original Quantity'),car:ix('Carrier Name & Tracking Number'),sd:ix('Ship Date'),dep:ix('Department'),cur:ix('Currency')};
+  if(c.id<0||c.n<0||c.d<0) throw new Error('Amazon-Datei nicht erkannt');
+  S.amazon=S.amazon||{list:[]}; const have=new Map(S.amazon.list.map(o=>[o[0],o])); const fresh=new Map(); let neu=0;
+  for(const r of R.slice(1)){
+    if(r.length<=c.n||!r[c.id]) continue;
+    const d=(r[c.d]||'').slice(0,10); if(d<'2020-06-01'||/cancel/i.test(r[c.st]||'')||(c.cur>=0&&r[c.cur]&&r[c.cur]!=='EUR')) continue;
+    const q=+(r[c.q]||1)||1; const name=(q>1?q+'x ':'')+amzShort(r[c.n]);
+    const it=[name,r2(parseFloat(r[c.t])||0),(r[c.car]||'')+'|'+(r[c.sd]||'').slice(0,10),r[c.dep]||''];
+    let o=fresh.get(r[c.id]); if(!o){o=[r[c.id],d,[]];fresh.set(r[c.id],o)} o[2].push(it);
+  }
+  for(const [id,o] of fresh){if(!have.has(id))neu++;have.set(id,o)}
+  S.amazon.list=[...have.values()].sort((a,b)=>a[1].localeCompare(b[1])); AMZ_IDX=null;
+  return neu;
+}
+let AMZ_IDX=null;
+function amzIndex(){if(!AMZ_IDX){AMZ_IDX=new Map((S.amazon?.list||[]).map(o=>[o[0],o]))}return AMZ_IDX}
+const AMZ_KLEIDUNG=/^(Apparel|Shoes|Sports Apparel)$/;
+function amzFind(b){
+  if(!S.amazon||!S.amazon.list.length||!/amazon|amzn/i.test(b.text)) return null;
+  const ids=b.text.match(/\d{3}-\d{7}-\d{7}/g)||[]; const o=ids.map(i=>amzIndex().get(i)).find(Boolean); if(!o) return null;
+  const amt=Math.abs(b.amt); let items=o[2];
+  if(items.length>1){
+    const groups=new Map(); for(const it of items){const g=groups.get(it[2])||[];g.push(it);groups.set(it[2],g)}
+    const g=[...groups.values()].find(g=>Math.abs(sum(g.map(i=>i[1]))-amt)<0.02)||items.filter(i=>Math.abs(i[1]-amt)<0.02);
+    if(g.length) items=g;
+  }
+  const names=items.map(i=>i[0]); const desc=names.length===1?names[0]:names.slice(0,2).map(n=>n.length>28?n.slice(0,26).replace(/\s\S*$/,'')+' …':n).join(' + ')+(names.length>2?` + ${names.length-2} weitere`:'');
+  const kl=items.every(i=>AMZ_KLEIDUNG.test(i[3]));
+  return {order:o[0],desc,all:items.map(i=>i[0]).join(' · '),cat:kl?'kleidung':null};
+}
+function amzInfo(){const L=S.amazon?.list||[];return L.length?`Amazon-Bestellungen: ${fnum(L.length)} (${ymLong(L[0][1].slice(0,7))} – ${ymLong(L[L.length-1][1].slice(0,7))})`:''}
 
 // ---------- ANALYSEN ----------
 function rAnalysis(){
@@ -2180,6 +2223,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.15','Amazon-Bestellungen','Die Amazon-Bestellliste (Order History.csv) im Import mit ins Feld ziehen: Bei Amazon-Buchungen schlägt die App den gekauften Artikel als Beschreibung vor, Kleidung landet direkt in „Kleidung & Schuhe“.'],
   ['0.14','DKB-Umsatzliste (CSV)','Der CSV-Export der DKB-Umsatzliste wird wie der Kontoauszug eingelesen: Kartenzahlungen zählen zum Kaufdatum, vorgemerkte Umsätze werden erst übernommen, wenn sie gebucht sind.'],
   ['0.13','PayPal-Daten','Den PayPal-Aktivitätsbericht (CSV) einfach im Import mit ins Feld ziehen: Die App erkennt bei PayPal-Buchungen Händler und – wo vorhanden – den Artikel und schlägt ihn als Beschreibung vor.'],
   ['0.12','Monatsabschluss, Steuerjahr und mehr','Monatsabschluss-Checkliste in der Übersicht · Erinnerung an die Sicherung · Hinweise nach dem Import (geänderte Beiträge, nicht abgebuchte Verträge, neue Abos) · Steuerjahr-Übersicht im Reiter Gehalt (Drucken und Excel) · Änderungen zur vorigen Lohnabrechnung markiert · „Sonstiges“ nachsortieren (Daten) · Zahlen in Feldern deutsch (5.289,33) · Reiter, die nicht passen, im „…“-Menü.'],
