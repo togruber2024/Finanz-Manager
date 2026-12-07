@@ -1024,6 +1024,13 @@ input[readonly][name=amt],.entry input.lockamt{background:var(--surface-2)!impor
   :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{color:var(--ui-t)!important}
 }
 html.ph-home:not(.ph-all) #ovGiro:not(:has(.spendcard)){display:none!important}
+/* iPhone: alle Kachel-Reihen 2 × 2 wie in der Übersicht */
+@media (max-width:700px){
+  .grid.g4:has(>.tile),.grid.g3:has(>.tile),.grid.kpis{grid-template-columns:1fr 1fr!important;gap:10px!important}
+  .grid:is(.g4,.g3,.kpis)>.tile{padding:12px!important;min-width:0}
+  .grid:is(.g4,.g3,.kpis)>.tile .val{font-size:20px!important;overflow-wrap:anywhere}
+  .grid:is(.g4,.g3,.kpis)>.tile :is(.lbl,.delta){font-size:12px!important}
+}
 
 </style>
 </head>
@@ -1513,7 +1520,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 114; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 115; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4350,6 +4357,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.15','Kacheln 2 × 2 am iPhone','Am iPhone stehen die Kennzahl-Kacheln jetzt überall – auch bei Vermögen, Gehalt, Buchungen und Auswertungen – zu zweit nebeneinander wie in der Übersicht.'],
   ['1.14','iPhone, iPad und mehr Sicherheit','Am iPhone ist die Übersicht jetzt eine schlanke Startseite für unterwegs: große Knöpfe „Ausgabe“ und „Geld zurück“, Budgets des Monats mit Tagesmarke, Ausgaben im Vergleich und die letzten Posten – Monatsabschluss, Hinweise und Diagramme auf Wunsch. Am iPad (hochkant) bleiben Kacheln und Karten wie am Mac nebeneinander. Die Leiste unten am iPhone hat jetzt Höhe, Abstände und Symbolgröße des Classroom-Managers. Gelöschte Posten lassen sich sofort rückgängig machen, auffällige Beträge (z. B. Tippfehler wie 1.250 statt 12,50 €) fragen nach. Werte aus Kontoauszug und Gehaltsmitteilung verändert die App nie selbst.'],
   ['1.13','Volle Breite','Die App nutzt jetzt wie der Classroom-Manager die ganze Fensterbreite – mit denselben schmalen Rändern (12 Pixel). Diagramme und Kacheln werden auf großen Bildschirmen breiter.'],
   ['1.12','Kleinere Backups','Backups werden jetzt komprimiert gespeichert und sind nur noch etwa ein Viertel so groß (z. B. rund 200 KB statt 820 KB). Die Datei lässt sich weiter im Browser ansehen und wiederherstellen; ältere Backups funktionieren wie bisher. Das ✨ in der Update-Leiste ist entfallen.'],
