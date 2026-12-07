@@ -735,6 +735,10 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(a,.catmenu .cm-link,.infobtn:hover,.infobtn.on){color:#8fb3e6!important}
 .btn.primary:hover{filter:none;background:#28528a}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .btn.primary:hover{background:#4679bd}
+/* exakt wie im Classroom-Manager gemessen: Backup 14,4 px / 400, Bereiche 14,72 px – aktiv 600, sonst 400 */
+.hdr-tools .ht-text{font-size:14.4px;font-weight:400}
+@media (min-width:941px){nav.tabs button{font-weight:400}nav.tabs button.active{font-weight:600}}
+@media (min-width:701px) and (max-width:940px){nav.tabs button{font-weight:400}nav.tabs button.active{font-weight:600}}
 
 </style>
 </head>
@@ -1227,7 +1231,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 92; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 93; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3878,6 +3882,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.93','Schrift wie im Classroom-Manager','„Backup ⌄“ und die Bereiche oben haben jetzt exakt die Schriftgröße und -stärke des Classroom-Managers.'],
   ['0.92','Dunkelblau wie im Classroom-Manager','Knöpfe, Umschalter, Häkchen, Merkmale und Links sind jetzt im Dunkelblau des Classroom-Managers. Die Diagrammfarben bleiben, damit sich die Reihen gut unterscheiden.'],
   ['0.91','Bereiche wie im Classroom-Manager','Die Bereiche oben (Übersicht, Buchungen …) sitzen jetzt in einer grauen Leiste, der gewählte Bereich ist dunkelblau – wie Sitzplan/Unterricht/Noten im Classroom-Manager. „+“ hat dasselbe Dunkelblau.'],
   ['0.90','Aufgeräumt','Steuererstattungen stehen jetzt unter „Gehalt & Steuer“, Notizen unten in „Buchungen“ (beim Monat), eigene Namen für Umbuchungen bei „Import & Zuordnungen“. „Sonstiges“ nachsortieren findest du in „Daten prüfen“. Der Pfeil ⬆ in der Leiste ist weg – „Backup ⌄ → Wiederherstellen …“ öffnet jetzt jede Datei, auch Kontoauszüge und Gehaltsmitteilungen.'],
