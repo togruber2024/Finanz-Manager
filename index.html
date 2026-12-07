@@ -349,6 +349,13 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .ovpair .recentcard .recentlist{max-height:none;height:0}
 @media (max-width:1100px){.ovpair .recentcard .recentlist{height:auto;max-height:420px}}
 .recent .fl.mini{display:inline-flex;width:16px;height:16px;font-size:10px;align-items:center;justify-content:center;border-radius:4px;margin-left:4px;vertical-align:1px}
+.seg{display:inline-flex;border:1px solid var(--ctl-border);border-radius:10px;overflow:hidden}
+.seg label{display:inline-flex;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{padding:8px 14px;font-size:14px;color:var(--ink-2)}
+.seg label+label span{border-left:1px solid var(--ctl-border)}
+.seg input:checked+span{background:var(--accent);color:#fff}
+.formrow .seg{justify-self:start;width:max-content}
 
 </style>
 </head>
@@ -775,7 +782,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 38; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 39; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1874,14 +1881,15 @@ $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-slip]')
 $('#quickAdd').onclick=()=>{
   if(!S) return;
   const last=JSON.parse((()=>{try{return localStorage.getItem('finanz-manager-quick')||'{}'}catch(e){return '{}'}})());
-  openDlg(`<h2>Ausgabe erfassen</h2><p class="desc mb">z. B. eine Barzahlung – wird sofort im Monat gespeichert.</p>
+  openDlg(`<h2>Ausgabe erfassen</h2><p class="desc mb">z. B. eine Barzahlung – oder eine Gutschrift, wenn du Geld zurückbekommen hast. Wird sofort im Monat gespeichert.</p>
     <div class="formrow"><label>Datum</label><input type="date" name="d" value="${isoDay(new Date())}"></div>
+    <div class="formrow"><label>Art</label><div class="seg"><label><input type="radio" name="kind" value="out" checked><span>Ausgabe</span></label><label><input type="radio" name="kind" value="in"><span>Gutschrift / Geld zurück</span></label></div></div>
     <div class="formrow"><label>Betrag €</label><input type="number" step="0.01" name="amt" placeholder="0,00" autofocus></div>
     <div class="formrow"><label>Beschreibung</label><input type="text" name="desc" placeholder="z. B. Bäckerei, Döner, Flohmarkt"></div>
     <div class="formrow"><label>Gruppe</label><select name="cat">${CATS.map(c=>`<option value="${c.k}" ${c.k===(last.cat||'lebensmittel')?'selected':''}>${c.n}</option>`).join('')}</select></div>
     <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGS.map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}"> ${n}</label>`).join('')}</div></div>`,
     [['Speichern','primary',f=>{
-      const v=parseFloat(f.amt.value);
+      const v0=parseFloat(f.amt.value); const v=isNaN(v0)?v0:(f.kind.value==='in'?-Math.abs(v0):Math.abs(v0));
       if(isNaN(v)){toast('Bitte einen Betrag eingeben');setTimeout(()=>$('#quickAdd').click(),50);return}
       const dd=f.d.value||isoDay(new Date()); const ym=dd.slice(0,7); S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
       const t={id:newId(),ym,d:dd,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
@@ -2192,7 +2200,7 @@ function rRecent(){
   const when=t=>t.at?new Date(t.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
   const out=sum(L.filter(t=>t.cat!=='verkauf').map(t=>t.amt));
   el.innerHTML=`<div class="card mb recentcard"><div class="head"><div><h2>Alle Posten im ${MNL[+ym.slice(5)-1]}</h2><p class="desc">${L.length} Posten · ${fmt(out)} · neueste zuerst. Antippen öffnet den Posten im Monat.</p></div></div>
-    <div class="recentlist">${L.length?`<table class="recent">${L.map(t=>`<tr data-rid="${t.id}" ${t.at?`title="erfasst ${when(t)}"`:''}><td class="rm">${t.d?dmy(t.d):'–'}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}${t.fix?' <span class="fl on mini">F</span>':''}</td><td class="num ${t.amt<0||t.cat==='verkauf'?'up-good':''}">${t.cat==='verkauf'?'+'+fmt(t.amt):fmt(t.amt)}</td></tr>`).join('')}</table>`:'<p class="muted small">Noch keine Posten in diesem Monat.</p>'}</div></div>`;
+    <div class="recentlist">${L.length?`<table class="recent">${L.map(t=>`<tr data-rid="${t.id}" ${t.at?`title="erfasst ${when(t)}"`:''}><td class="rm">${t.d?dmy(t.d):'–'}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}${t.fix?' <span class="fl on mini">F</span>':''}</td><td class="num ${t.amt<0||t.cat==='verkauf'?'up-good':''}">${t.cat==='verkauf'?'+'+fmt(t.amt):t.amt<0?'+'+fmt(-t.amt):fmt(t.amt)}</td></tr>`).join('')}</table>`:'<p class="muted small">Noch keine Posten in diesem Monat.</p>'}</div></div>`;
   el.querySelectorAll('tr[data-rid]').forEach(r=>r.onclick=()=>openTx(+r.dataset.rid));
 }
 function openTx(id){
@@ -2573,6 +2581,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.39','Gutschriften','Bei „+ Ausgabe“ gibt es jetzt die Wahl „Ausgabe“ oder „Gutschrift / Geld zurück“. Gutschriften stehen in der Monatsliste grün mit „+“ und mindern die Ausgaben. In „Monat erfassen“ trägst du eine Gutschrift mit Minus ein (z. B. −160).'],
   ['0.38','Alle Posten des Monats','Rechts neben „Ausgaben im Monat“ stehen jetzt alle Posten des laufenden Monats als scrollbare Liste – nach Datum, neueste zuerst.'],
   ['0.37','Verträge aus dem Kontoauszug','Fixkosten werden nicht mehr vorab aus dem Vormonat übernommen: Ab Dezember 2026 kommen Verträge mit dem tatsächlich abgebuchten Betrag und Datum aus dem Import. Noch nicht abgebuchte Vorlage-Posten im Dezember wurden entfernt. Frühere Monate bleiben unverändert.'],
   ['0.36','Datum auch für Verträge','Beim Import bekommen jetzt auch Verträge aus der Fixkosten-Vorlage das Abbuchungsdatum – auch wenn du dort einen anderen Betrag führst (z. B. o2 29,99 statt 29,51).'],
