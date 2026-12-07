@@ -824,8 +824,6 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   <button type="button" id="setHelp" class="mob-only">Hilfe</button>
   <button type="button" id="setPv" class="mob-only">Datenschutz-Modus</button>
   <button type="button" id="themeBtn">Hell / Dunkel</button>
-  <button type="button" id="setNews">Was ist neu?</button>
-  <button type="button" id="setUpd">Nach Updates suchen</button>
 </div>
 <div class="tabmenu bkmenu" id="bkMenu" role="menu" hidden>
   <button type="button" id="bkNowM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Jetzt sichern</button>
@@ -1282,7 +1280,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 94; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 95; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1459,8 +1457,8 @@ function fitTabs(){}
 function closeTabMenu(){$('#setMenu').hidden=true;const k=document.getElementById('bkMenu');if(k)k.hidden=true}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=g==='book'?'month':LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
-$('#setBtn').onclick=e=>{e.stopPropagation();$('#setNews').textContent='Was ist neu? · Version '+($('#appVer').textContent||'');const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
-$('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);else if(b.id==='setNews')$('#appVer').click();else if(b.id==='setUpd')$('#appIcon').click()});
+$('#setBtn').onclick=e=>{e.stopPropagation();const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
+$('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);});
 document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))closeTabMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
 addEventListener('resize',closeTabMenu);
@@ -3963,6 +3961,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.95','⚙︎-Menü kürzer','„Was ist neu?“ steht jetzt in der Hilfe (erstes Kapitel „Neu“), nach Updates sucht ein Klick auf das App-Symbol oben links. Beide Einträge sind deshalb aus dem ⚙︎-Menü entfernt.'],
   ['0.94','Hilfe wie im Classroom-Manager','Die Hilfe ist jetzt aufgebaut wie im Classroom-Manager: oben die Suche, links die Kapitel, rechts der Inhalt. Erstes Kapitel ist „Neu“ mit den letzten zehn Neuerungen als Karten – orange markiert, solange du sie noch nicht angesehen hast. Die Suche findet auch Neuerungen.'],
   ['0.93','Schrift wie im Classroom-Manager','„Backup ⌄“ und die Bereiche oben haben jetzt exakt die Schriftgröße und -stärke des Classroom-Managers.'],
   ['0.92','Dunkelblau wie im Classroom-Manager','Knöpfe, Umschalter, Häkchen, Merkmale und Links sind jetzt im Dunkelblau des Classroom-Managers. Die Diagrammfarben bleiben, damit sich die Reihen gut unterscheiden.'],
