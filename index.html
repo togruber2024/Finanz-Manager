@@ -325,6 +325,12 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 @media (max-width:600px){.recent .rw,.recent .rc{display:none}}
 .entry.flash{animation:flash 2.2s ease}
 @keyframes flash{0%,40%{background:#fff1b8;box-shadow:0 0 0 2px #e0a400}100%{background:transparent;box-shadow:none}}
+@media (max-width:700px){
+  #ovKpis{grid-template-columns:1fr 1fr!important;gap:10px}
+  #ovKpis .tile{padding:12px}
+  #ovKpis .val{font-size:20px}
+  #ovKpis .lbl,#ovKpis .delta{font-size:12px}
+}
 
 </style>
 </head>
@@ -352,11 +358,11 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 <!-- ÜBERSICHT -->
 <section class="view active" id="v-overview">
   <div class="filters ovtop"><div class="chips" id="ovRange"></div><span class="muted small" id="ovNote"></span></div>
+  <div class="grid g4 kpis mb" id="ovKpis"></div>
   <div id="ovSpendTop"></div>
   <div id="ovGiro"></div>
   <div id="ovClose"></div>
   <div id="ovRecent"></div>
-  <div class="grid g4 kpis" id="ovKpis"></div>
   <div class="grid g2 mb">
     <div class="card"><div class="head"><div><h2>Ausgaben & Einnahmen</h2><p class="desc">Gestapelte Monatsausgaben, Linie = Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe)</p></div></div>
       <div class="legend" id="lgSer"></div><div class="chart tall"><canvas id="cOvStack"></canvas></div></div>
@@ -752,7 +758,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 29; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 30; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2451,6 +2457,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.30','Kennzahlen oben','Einnahmen, Ausgaben, Ersparnis und Nettovermögen stehen jetzt direkt unter der Zeitraum-Leiste ganz oben; auf dem iPhone kompakt zu zweit nebeneinander.'],
   ['0.29','Vorgemerkte Umsätze','Vorgemerkte Abbuchungen aus der DKB-CSV zählen jetzt schon in „Ausgaben im Monat“ mit (übernommen als Posten werden sie weiterhin erst, wenn sie gebucht sind). Vorher fehlten sie im Verlauf, z. B. die Debeka.'],
   ['0.28','Zuletzt erfasst','Neu in der Übersicht: die zuletzt erfassten Posten mit Zeitpunkt, Monat, Gruppe und Betrag – antippen öffnet den Monat und hebt den Posten hervor.'],
   ['0.27','Aktueller Monat','Die Zeitraum-Leiste steht jetzt ganz oben in der Übersicht und beginnt mit „Aktueller Monat“: Ausgaben bis heute im Vergleich zum Ø der Vormonate (Werte und Verlauf), dazu Einnahmen, Ausgaben und Gruppen des laufenden Monats. „Letzte 12 Monate“ und die Jahre funktionieren wie bisher.'],
