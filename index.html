@@ -943,6 +943,20 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
 }
 /* Datenschutz-Modus: auch Bezeichnungen der Posten unkenntlich */
 html.privacy-on :is(.pvd,.entry input[data-f=desc],#iTbl input[data-a=desc],#iTbl td.desc,#dlg input[name=desc],#sTbl td:nth-child(2),#iRules td:first-child,#iRules input,#dEvents td:nth-child(2),[data-dmer]>td:first-child,.rv-e){filter:blur(6px);transition:filter .15s}
+/* Symbole in Glocke und Hinweisen */
+.ic-chip{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;flex:none}
+.ic-chip svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic-ui{color:var(--ui);background:var(--ui-pale)}
+.ic-good{color:#1f7a45;background:#e6f4ec}
+.ic-bad{color:#c0392b;background:#fbe9e7}
+.ic-warn{color:#a56522;background:#fdf0de}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ic-ui{color:var(--ui-t);background:color-mix(in srgb,var(--ui) 25%,transparent)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ic-good{color:#6fd39a;background:#173326}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ic-bad{color:#f08a80;background:#3a1d1a}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ic-warn{color:#f0b56a;background:#3a2a12}
+.bn-ic{font-size:17px;line-height:1;display:inline-flex}
+.ins-ic{width:auto!important;font-size:24px}
+.bn-ic .ic-chip{width:30px;height:30px}.bn-ic .ic-chip svg{width:17px;height:17px}
 
 </style>
 </head>
@@ -1432,7 +1446,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 107; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 109; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2275,12 +2289,27 @@ function editTx(id){
 
 // ---------- FIXKOSTEN ----------
 // Gleicher Beitrag, nur anderer Zahlungsrhythmus (z. B. Rundfunkbeitrag 3 × 18,36 € = 55,08 € vierteljährlich) ist keine Preisänderung
-function intervalStep(a,b){if(!a||!b)return false;const hi=Math.max(Math.abs(a),Math.abs(b)),lo=Math.min(Math.abs(a),Math.abs(b)),k=Math.round(hi/lo);return [2,3,4,6,12].includes(k)&&Math.abs(hi-k*lo)<=0.02*k}
+function intervalStep(a,b){if(!a||!b)return false;const hi=Math.max(Math.abs(a),Math.abs(b)),lo=Math.min(Math.abs(a),Math.abs(b)),k=Math.round(hi/lo);return [2,3,4,6,12].includes(k)&&Math.abs(hi-k*lo)<0.005}
 function fixChanges(fx){
   const hist={};fx.forEach(t=>{const k=normKey(t.desc);hist[k]=hist[k]||{};const h=hist[k][t.ym]=hist[k][t.ym]||{amt:0,desc:t.desc};h.amt=r2(h.amt+t.amt)});
   const ch=[];for(const byM of Object.values(hist)){const ms=Object.keys(byM).sort();for(let i=1;i<ms.length;i++){const a=byM[ms[i-1]],b=byM[ms[i]];if(nextYm(ms[i-1])!==ms[i]||Math.abs(a.amt-b.amt)<0.01)continue;if(intervalStep(a.amt,b.amt))continue;const n=byM[ms[i+1]];if(n&&Math.abs(n.amt-b.amt)>0.009)continue;ch.push({ym:ms[i],desc:b.desc,from:a.amt,to:b.amt})}}
   ch.sort((a,b)=>b.ym.localeCompare(a.ym));
   return ch;
+}
+// Fixkosten auf Monate verteilt: vierteljährliche, halbjährliche und jährliche Abbuchungen zählen anteilig in jedem Monat
+const RHY={2:'alle 2 Monate',3:'vierteljährlich',4:'alle 4 Monate',6:'halbjährlich',12:'jährlich'};
+function fixMonthly(fx){
+  const byK={};fx.forEach(t=>{(byK[normKey(t.desc)]=byK[normKey(t.desc)]||[]).push(t)});
+  const out=[];
+  for(const L of Object.values(byK)){
+    const m={};L.forEach(t=>{(m[t.ym]=m[t.ym]||[]).push(t)});const ms=Object.keys(m).sort();
+    ms.forEach((ym,i)=>{const amt=r2(sum(m[ym].map(t=>t.amt)));let k=1;
+      const prev=i>0?r2(sum(m[ms[i-1]].map(t=>t.amt))):0;
+      if(prev&&amt>prev&&intervalStep(prev,amt))k=Math.round(amt/prev);
+      else if(i>0){const gap=ymDiff(ym,ms[i-1]);const next=ms[i+1]?ymDiff(ms[i+1],ym):gap;const g=j=>j>0&&ms[j]?ymDiff(ms[j],ms[j-1]):0;const near=[g(i-1),g(i+1),ms[i+1]?g(i+2):g(i-2)];if([2,3,4,6,12].includes(gap)&&near.filter(x=>x===gap).length>=2)k=gap}
+      const t0=m[ym][0];let y=ym;for(let j=0;j<k;j++){out.push({ym:y,cat:t0.cat,desc:t0.desc,amt:r2(amt/k),orig:amt,k});y=nextYm(y)}});
+  }
+  return out;
 }
 function rFixed(){
   const L=agg().list.filter(o=>o.inc||o.exp);
@@ -2288,15 +2317,15 @@ function rFixed(){
   const lastYm=[...new Set(fx.map(t=>t.ym))].sort().pop();
   if(!lastYm){$('#fKpis').innerHTML=kpi('Fixkosten','–','noch keine Posten mit Merkmal „F“');$('#fCur').innerHTML='';$('#fChanges').innerHTML='';$('#fCurDesc').textContent='';return}
   const groups=Object.keys(FIXCOL).filter(k=>fx.some(t=>t.cat===k)); const other=fx.some(t=>!FIXCOL[t.cat]);
-  const by={};fx.forEach(t=>{const g=FIXCOL[t.cat]?t.cat:'other';by[t.ym]=by[t.ym]||{};by[t.ym][g]=(by[t.ym][g]||0)+t.amt});
+  const fxm=fixMonthly(fx);const by={};fxm.forEach(t=>{const g=FIXCOL[t.cat]?t.cat:'other';by[t.ym]=by[t.ym]||{};by[t.ym][g]=(by[t.ym][g]||0)+t.amt});
   const ds=[...groups.map(g=>({k:g,n:CATN[g],c:css(FIXCOL[g])})),...(other?[{k:'other',n:'Weitere',c:css('--ink-3')}]:[])];
   $('#lgFix').innerHTML=legendHtml(ds.map(d=>[d.n,d.c]));
   chart('cFix',{type:'bar',data:{labels:L.map(o=>ymLabel(o.ym)),datasets:ds.map(d=>({label:d.n,data:L.map(o=>(by[o.ym]||{})[d.k]||0),backgroundColor:d.c,...stackStyle,stack:'f'}))},
     options:stackedOpts(it=>['Gesamt: '+fmt(sum(it.map(i=>i.parsed.y)))])});
-  const cur=fx.filter(t=>t.ym===lastYm).sort((a,b)=>b.amt-a.amt);
+  const cur=fxm.filter(t=>t.ym===lastYm).sort((a,b)=>b.amt-a.amt);
   const tot=sum(cur.map(t=>t.amt));
   $('#fCurDesc').textContent='Stand '+ymLong(lastYm);
-  $('#fCur').innerHTML='<table class="md-click"><tr><th>Posten</th><th>Gruppe</th><th class="num">Monat</th><th class="num">Jahr</th></tr>'+cur.map(t=>`<tr data-dmer="${esc(t.desc)}"><td><span class="pvd">${esc(t.desc)}</span></td><td class="muted small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td><td class="num muted">${fmt0(t.amt*12)}</td></tr>`).join('')+`<tr class="total"><td>Summe</td><td></td><td class="num">${fmt(tot)}</td><td class="num">${fmt0(tot*12)}</td></tr></table>`;
+  $('#fCur').innerHTML='<table class="md-click"><tr><th>Posten</th><th>Gruppe</th><th class="num">Monat</th><th class="num">Jahr</th></tr>'+cur.map(t=>`<tr data-dmer="${esc(t.desc)}"><td><span class="pvd">${esc(t.desc)}</span>${t.k>1?`<small class="muted rhy"> · ${RHY[t.k]} <span class="pvd">${fmt(t.orig)}</span></small>`:''}</td><td class="muted small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td><td class="num muted">${fmt0(t.amt*12)}</td></tr>`).join('')+`<tr class="total"><td>Summe</td><td></td><td class="num">${fmt(tot)}</td><td class="num">${fmt0(tot*12)}</td></tr></table>`;
   const ly=lastYm.slice(0,4); const prevYear=String(+ly-1);
   const avgY=y=>avg(L.filter(o=>o.ym.startsWith(y)&&o.fix).map(o=>o.fix));
   const incL=avg(agg().list.filter(o=>o.complete).slice(-12).map(o=>o.inc));
@@ -3239,7 +3268,32 @@ function insightData(){
    if(a&&b) T.push({ic:'🧺',h:`Lebensmittel & Drogerie: ${fmt0(a)} pro Monat`,t:`Ein Jahr vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['search','lebensmittel']});}
   return {T,R,last};
 }
-const insCard=x=>`<div class="card ins"><div class="ins-ic">${x.ic}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>${x.golabel||'Ansehen ›'}</button>`:''}</div></div>`;
+
+// Einheitliche Symbole statt Emojis (Glocke, Hinweise): Linien-Symbol in einem getönten Kästchen
+const ICP={
+ up:['<path d="M7 17 17 7"/><path d="M8.5 7H17v8.5"/>','bad'],down:['<path d="M7 7l10 10"/><path d="M17 8.5V17H8.5"/>','good'],
+ save:['<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>','ui'],check:['<path d="m5 12.5 4.5 4.5L19 7"/>','good'],
+ star:['<path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>','warn'],
+ cal:['<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/>','ui'],
+ clock:['<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>','warn'],
+ bulb:['<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.8.7-1.3 1.6-1.4 2.5h-4.2c-.1-.9-.6-1.8-1.4-2.5z"/>','warn'],
+ alert:['<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3h.01"/>','bad'],alertw:['<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3h.01"/>','warn'],
+ warn:['<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/>','warn'],
+ fuel:['<path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20M4 20h11M5 10h9"/><path d="M14 9h2.5a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 0 3 0V8l-3-3"/>','ui'],
+ cut:['<circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="M8.6 8.4 19 17M8.6 15.6 19 7"/>','ui'],
+ target:['<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>','ui'],
+ bank:['<path d="M3.5 9.5 12 4.5l8.5 5M5 9.5h14M6.5 9.5v8M10 9.5v8M14 9.5v8M17.5 9.5v8M4 20h16"/>','ui'],
+ euro:['<path d="M17 6.5a6.5 6.5 0 1 0 0 11"/><path d="M4.5 10.5h8M4.5 13.5h8"/>','good'],
+ coins:['<ellipse cx="12" cy="7" rx="6.5" ry="2.8"/><path d="M5.5 7v5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V7M5.5 12v5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8v-5"/>','ui'],
+ chart:['<path d="M5 20V11M12 20V5M19 20v-7"/>','ui'],
+ repeat:['<path d="M17 3.5 20 6.5l-3 3"/><path d="M4 11.5V10a3.5 3.5 0 0 1 3.5-3.5H20M7 20.5 4 17.5l3-3"/><path d="M20 12.5V14a3.5 3.5 0 0 1-3.5 3.5H4"/>','ui'],
+ car:['<path d="M4.5 16.5V12l2-5h11l2 5v4.5"/><path d="M3.5 12h17v4.5h-17z"/><circle cx="8" cy="16.5" r="1.6"/><circle cx="16" cy="16.5" r="1.6"/>','ui'],
+ cart:['<path d="M3.5 4.5h2.5l2.2 10.5h10l2-7.5H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>','ui'],
+ tool:['<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2z"/>','ui'],
+ basket:['<path d="M4 10h16l-1.8 9H5.8z"/><path d="M8.5 10 11 4.5M15.5 10 13 4.5M9.5 14v2.5M14.5 14v2.5"/>','ui']};
+const ICMAP={'🔺':'up','📈':'up','🔻':'down','💾':'save','✅':'check','🎆':'star','📅':'cal','🗓️':'cal','⏳':'clock','💡':'bulb','🔴':'alert','🟠':'alertw','⚠️':'warn','⛽':'fuel','✂️':'cut','🎯':'target','🏦':'bank','💶':'euro','💸':'coins','📊':'chart','🔁':'repeat','🚗':'car','🛒':'cart','🛠️':'tool','🧺':'basket'};
+function icHtml(ic){const k=ICMAP[ic]||(ICP[ic]?ic:null);if(!k)return `<span class="ic-emoji">${ic}</span>`;const [p,tone]=ICP[k];return `<span class="ic-chip ic-${tone}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></span>`}
+const insCard=x=>`<div class="card ins"><div class="ins-ic">${icHtml(x.ic)}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>${x.golabel||'Ansehen ›'}</button>`:''}</div></div>`;
 function rInsights(){
   const el=$('#insList'); const D=insightData();
   if(!D){el.innerHTML='<p class="muted">Für Einblicke braucht die App mindestens 6 abgeschlossene Monate.</p>';return}
@@ -3625,8 +3679,8 @@ function notifs(){
   for(const t of S.tx.filter(t=>t.ausl&&!t.link&&t.amt>0)){const age=(Date.now()-new Date(t.d||t.ym+'-28'))/864e5;if(age<21)continue;const id='ausl-'+t.id;
     out.push({id,ic:'⏳',h:`Erstattung offen: ${esc(t.desc||'–')}`,t:`${fmt(t.amt)} ausgelegt im ${ymLong(t.ym)} – noch keine Gutschrift verknüpft`,old:nRead(id),act:()=>{CUR_M=t.ym;show('month')}})}
   // Verträge, die teurer geworden sind (letzte 2 Monate)
-  {const lim=prevYm(prevYm(NOW_YM));for(const c of fixChanges(S.tx.filter(t=>t.fix)).filter(c=>c.ym>=lim&&c.to>c.from)){const id='fixup-'+normKey(c.desc)+'-'+c.ym;
-    out.push({id,ic:'📈',h:`Vertrag teurer: ${esc(c.desc)}`,t:`ab ${ymLong(c.ym)} ${fmt(c.to)} statt ${fmt(c.from)} (+${fmt(c.to-c.from)} pro Monat, ${fmt0((c.to-c.from)*12)} im Jahr)`,old:nRead(id),act:()=>showMerchant(c.desc)})}}
+  {const lim=prevYm(prevYm(NOW_YM));for(const c of fixChanges(S.tx.filter(t=>t.fix)).filter(c=>c.ym>=lim&&c.to>0&&c.from>0)){const up=c.to>c.from,id=(up?'fixup-':'fixdn-')+normKey(c.desc)+'-'+c.ym,d=Math.abs(c.to-c.from);
+    out.push({id,ic:up?'up':'down',h:`Vertrag ${up?'teurer':'günstiger'}: <span class="pvd">${esc(c.desc)}</span>`,t:`ab ${ymLong(c.ym)} ${fmt(c.to)} statt ${fmt(c.from)} (${up?'+':'−'}${fmt(d)} pro Monat, ${fmt0(d*12)} im Jahr)`,old:nRead(id),act:()=>showMerchant(c.desc)})}}
   // Hinweise aus Einblicke (einmal pro Monat neu)
   {const D=insightData(); if(D&&D.R.length){const id='ins-'+NOW_YM; out.push({id,ic:'💡',h:`${D.R.length} ${D.R.length===1?'Hinweis':'Hinweise'} aus deinen Zahlen`,t:D.R.map(r=>r.h).join(' · '),old:nRead(id),act:()=>show('insights')})}}
   return out.map(n=>({...n,unread:n.sticky||!n.old}));
@@ -3641,7 +3695,7 @@ function rBell(){
 }
 function fillBell(){
   const N=notifs(), m=$('#bellMenu'), nu=N.filter(n=>n.unread), ol=N.filter(n=>!n.unread);
-  const it=n=>`<button type="button" class="bn ${n.unread?'unread':''}" data-nid="${n.id}"><span class="bn-ic">${n.ic}</span><span class="bn-b"><b>${n.h}</b><small>${n.t}</small></span>${n.unread?'<i class="bn-dot"></i>':''}</button>`;
+  const it=n=>`<button type="button" class="bn ${n.unread?'unread':''}" data-nid="${n.id}"><span class="bn-ic">${icHtml(n.ic)}</span><span class="bn-b"><b>${n.h}</b><small>${n.t}</small></span>${n.unread?'<i class="bn-dot"></i>':''}</button>`;
   m.innerHTML=`<div class="bn-head"><b>Mitteilungen</b>${nu.some(n=>!n.sticky)?'<button type="button" class="btn sm" data-nall>Alle gelesen</button>':''}</div>`+
     (nu.length?nu.map(it).join(''):'<div class="bn-empty">Keine neuen Mitteilungen</div>')+(ol.length?`<div class="bn-sec">Frühere</div>${ol.map(it).join('')}`:'');
 }
@@ -4178,6 +4232,8 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.09','Fixkosten auf Monate verteilt','Verträge, die vierteljährlich, halbjährlich oder jährlich abgebucht werden (z. B. Rundfunkbeitrag 55,08 € alle 3 Monate), zählen in der Fixkosten-Ansicht jetzt anteilig in jedem Monat (18,36 €) – mit dem Hinweis „vierteljährlich 55,08 €“. Bei den Ausgaben bleibt die echte Abbuchung im Abbuchungsmonat.'],
+  ['1.08','Symbole statt Emojis','Glocke und Hinweise zeigen jetzt einheitliche Linien-Symbole in getönten Kästchen statt bunter Emojis: teurer ↗ rot, günstiger ↘ grün, Backup, Kalender, Uhr, Glühbirne usw. Neu: Die Glocke meldet auch, wenn ein Vertrag günstiger geworden ist.'],
   ['1.07','Kein falscher „Vertrag teurer“','Wird ein Vertrag nur anders abgebucht – z. B. der Rundfunkbeitrag vierteljährlich 55,08 € statt monatlich 18,36 € –, meldet die Glocke keine Preiserhöhung mehr. Gilt für das 2-, 3-, 4-, 6- und 12-Fache des bisherigen Betrags.'],
   ['1.06','Datenschutz-Modus auch für Posten','Im Datenschutz-Modus werden jetzt auch die Bezeichnungen der Posten unkenntlich – in der Übersicht, im Monat, in der Suche, in Auswertungen, Rückblicken, Mitteilungen und beim Import.'],
   ['1.05','Rückblicke drucken wie am Bildschirm','Monats- und Jahresrückblick sowie das Steuerjahr werden jetzt mit Kästen, farbigen Punkten und Hervorhebungen gedruckt – auch wenn im Druckfenster „Hintergrundgrafiken“ aus ist. Das ✕ und der Fensterschatten fallen im Druck weg. Kleine Beträge, die auf 0 gerundet werden, erscheinen nicht mehr als „-0 €“.'],
