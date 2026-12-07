@@ -637,6 +637,11 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .md-click tr{cursor:pointer}.md-click tr:hover td{background:var(--surface-2)}
 .md-go{color:var(--ink-3);margin-left:6px}
 .md-t .fl.mini{display:inline-flex;width:16px;height:16px;font-size:10px;align-items:center;justify-content:center;border-radius:4px;vertical-align:1px}
+.tile.tap{cursor:pointer}.tile.tap:hover{border-color:var(--ctl-border,var(--border))}
+#aHeat td[data-dc],#aHeat td[data-dm]{cursor:pointer}
+.md-click tr[data-dcp],.md-click tr[data-dmer],.md-click tr[data-dc]{cursor:pointer}
+.catmenu .cm-link{color:var(--accent)!important}
+@media print{.md-click tr{cursor:default}}
 
 </style>
 </head>
@@ -1113,7 +1118,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 81; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 82; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1378,7 +1383,8 @@ function rOverview(){
     options:{...baseOpts({plugins:tipFooter(items=>{const o=msC[items[0].dataIndex];return ['Sparquote: '+pct(o.inc?o.save/o.inc:0),...eventsFor(o.ym).map(e=>'• '+e.text),'› Hier tippen für Details']})}),onClick:(e,els,c)=>monthChartClick(e,c,i=>msC[i].ym),onHover:(e,els)=>{e.native&&(e.native.target.style.cursor=els.length?'pointer':'')}}});
   const rows=CATS.map(c=>[c,sum(ms.map(o=>o.cats[c.k]))]).sort((a,b)=>b[1]-a[1]);
   const tot=sum(rows.map(r=>r[1])); const mx=Math.max(1,...rows.map(r=>r[1]));
-  $('#ovShare').innerHTML='<table>'+rows.map(([c,v])=>`<tr><td style="width:190px">${c.n}</td><td><div class="bar"><div style="width:${Math.max(0,v/mx*100)}%;background:var(--accent)"></div></div></td><td class="num" style="width:56px">${pct(tot?v/tot:0,0)}</td><td class="num" style="width:100px">${fmt0(v)}</td><td class="num muted" style="width:100px">Ø ${fmt0(CUR?avg(last12.map(o=>o.cats[c.k]||0)):(ms.length?v/ms.length:0))}</td></tr>`).join('')+
+  {const tiles=$$('#ovKpis .tile');const yms=ms.map(o=>o.ym).join(',');[0,1,2].forEach(i=>{if(tiles[i]){tiles[i].dataset.dp=yms;tiles[i].classList.add('tap')}})}
+  $('#ovShare').innerHTML='<table class="md-click">'+rows.map(([c,v])=>`<tr data-dcp="${c.k}|${ms.map(o=>o.ym).join(',')}"><td style="width:190px">${c.n}</td><td><div class="bar"><div style="width:${Math.max(0,v/mx*100)}%;background:var(--accent)"></div></div></td><td class="num" style="width:56px">${pct(tot?v/tot:0,0)}</td><td class="num" style="width:100px">${fmt0(v)}</td><td class="num muted" style="width:100px">Ø ${fmt0(CUR?avg(last12.map(o=>o.cats[c.k]||0)):(ms.length?v/ms.length:0))}</td></tr>`).join('')+
     `<tr class="total"><td>Gesamt</td><td></td><td></td><td class="num">${fmt0(tot)}</td><td class="num muted">Ø ${fmt0(CUR?aExp:(ms.length?tot/ms.length:0))}</td></tr></table>`;
   const ins=[];
   if(ms.length){
@@ -1884,7 +1890,7 @@ function rAnalysis(){
     if(hv==='save'){const t=Math.min(1,Math.abs(v)/mx);const base=v>=0?'37,125,224':'236,70,71';return `<td class="cell" title="${fmt(v)}" style="background:rgba(${base},${.12+t*.78});color:${t>.55?'#fff':'var(--ink)'}">${fnum(v)}</td>`}
     const i=Math.max(0,Math.min(7,Math.round(Math.max(0,v)/mx*7)));const dk=css('color-scheme')==='dark'||document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);const fg=dk?(i>=5?'#0b0b0b':'var(--ink)'):(i>=4?'#fff':'var(--ink)');return `<td class="cell" title="${fmt(v)}" style="background:${seq[i]};color:${fg}">${fnum(v)}</td>`};
   const {months}=agg();
-  $('#aHeat').innerHTML=`<tr><th></th>${MN.map(m=>`<th class="muted">${m}</th>`).join('')}<th class="muted">Ø</th></tr>`+years.map(y=>`<tr><th class="muted" style="padding-right:6px">${y}</th>${MN.map((_,i)=>{const o=months[y+'-'+String(i+1).padStart(2,'0')];return cell(o&&o.complete?hf(o):null)}).join('')}<td class="num small" style="padding-left:8px">${fnum(avg(yd[y].map(hf)))}</td></tr>`).join('');
+  $('#aHeat').innerHTML=`<tr><th></th>${MN.map(m=>`<th class="muted">${m}</th>`).join('')}<th class="muted">Ø</th></tr>`+years.map(y=>`<tr><th class="muted" style="padding-right:6px">${y}</th>${MN.map((_,i)=>{const ym=y+'-'+String(i+1).padStart(2,'0'),o=months[ym];return cell(o&&o.complete?hf(o):null).replace('<td ',CATN[hv]?`<td data-dc="${ym}|${hv}" `:`<td data-dm="${ym}" `)}).join('')}<td class="num small" style="padding-left:8px">${fnum(avg(yd[y].map(hf)))}</td></tr>`).join('');
   chart('cSalary',{type:'line',data:{labels:L.map(o=>ymLabel(o.ym)),datasets:[
     {label:'Gehalt',data:L.map(o=>o.salary),borderColor:css('--s1'),backgroundColor:css('--s1'),borderWidth:2,pointRadius:2,tension:0},
     {label:'Gehalt + Sonstiges',data:L.map(o=>o.salary+o.extra),borderColor:css('--s2'),borderWidth:2,borderDash:[4,3],pointRadius:0,hidden:!L.some(o=>o.extra)}]},
@@ -1903,10 +1909,10 @@ function rAnalysis(){
   const tx=S.tx.filter(t=>t.cat===tc.value&&(ty.value==='all'||t.ym.startsWith(ty.value))&&t.amt>0);
   const g={};for(const t of tx){const k=normKey(t.desc);(g[k]=g[k]||{n:t.desc||k,s:0,c:0}).s+=t.amt;g[k].c++}
   const top=Object.values(g).sort((a,b)=>b.s-a.s).slice(0,12); const mx2=top[0]?.s||1;
-  $('#aTop').innerHTML='<table>'+top.map(o=>`<tr><td style="width:38%">${esc(o.n)}</td><td><div class="bar"><div style="width:${o.s/mx2*100}%;background:var(--accent)"></div></div></td><td class="num" style="width:90px">${fmt0(o.s)}</td><td class="num muted small" style="width:110px">${o.c}× · Ø ${fmt(o.s/o.c)}</td></tr>`).join('')+'</table>';
+  $('#aTop').innerHTML='<table class="md-click">'+top.map(o=>`<tr data-dmer="${esc(o.n)}"><td style="width:38%">${esc(o.n)}</td><td><div class="bar"><div style="width:${o.s/mx2*100}%;background:var(--accent)"></div></div></td><td class="num" style="width:90px">${fmt0(o.s)}</td><td class="num muted small" style="width:110px">${o.c}× · Ø ${fmt(o.s/o.c)}</td></tr>`).join('')+'</table>';
   const by=$('#aBigYear').value;
   const big=S.tx.filter(t=>!t.fix&&CATS.some(c=>c.k===t.cat)&&(by==='all'||t.ym.startsWith(by))).sort((a,b)=>b.amt-a.amt).slice(0,25);
-  $('#aBig').innerHTML='<table><tr><th>Monat</th><th>Posten</th><th>Gruppe</th><th class="num">Betrag</th></tr>'+big.map(t=>`<tr><td class="muted small">${ymLabel(t.ym)}</td><td>${esc(t.desc)}</td><td class="small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')+'</table>';
+  $('#aBig').innerHTML='<table class="md-click"><tr><th>Monat</th><th>Posten</th><th>Gruppe</th><th class="num">Betrag</th></tr>'+big.map(t=>`<tr data-dmer="${esc(t.desc)}"><td class="muted small">${ymLabel(t.ym)}</td><td>${esc(t.desc)}</td><td class="small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')+'</table>';
 }
 
 // ---------- SUCHE ----------
@@ -1960,6 +1966,12 @@ function editTx(id){
 }
 
 // ---------- FIXKOSTEN ----------
+function fixChanges(fx){
+  const hist={};fx.forEach(t=>{const k=normKey(t.desc);hist[k]=hist[k]||{};const h=hist[k][t.ym]=hist[k][t.ym]||{amt:0,desc:t.desc};h.amt=r2(h.amt+t.amt)});
+  const ch=[];for(const byM of Object.values(hist)){const ms=Object.keys(byM).sort();for(let i=1;i<ms.length;i++){const a=byM[ms[i-1]],b=byM[ms[i]];if(nextYm(ms[i-1])!==ms[i]||Math.abs(a.amt-b.amt)<0.01)continue;const n=byM[ms[i+1]];if(n&&Math.abs(n.amt-b.amt)>0.009)continue;ch.push({ym:ms[i],desc:b.desc,from:a.amt,to:b.amt})}}
+  ch.sort((a,b)=>b.ym.localeCompare(a.ym));
+  return ch;
+}
 function rFixed(){
   const L=agg().list.filter(o=>o.inc||o.exp);
   const fx=S.tx.filter(t=>t.fix);
@@ -1974,15 +1986,13 @@ function rFixed(){
   const cur=fx.filter(t=>t.ym===lastYm).sort((a,b)=>b.amt-a.amt);
   const tot=sum(cur.map(t=>t.amt));
   $('#fCurDesc').textContent='Stand '+ymLong(lastYm);
-  $('#fCur').innerHTML='<table><tr><th>Posten</th><th>Gruppe</th><th class="num">Monat</th><th class="num">Jahr</th></tr>'+cur.map(t=>`<tr><td>${esc(t.desc)}</td><td class="muted small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td><td class="num muted">${fmt0(t.amt*12)}</td></tr>`).join('')+`<tr class="total"><td>Summe</td><td></td><td class="num">${fmt(tot)}</td><td class="num">${fmt0(tot*12)}</td></tr></table>`;
+  $('#fCur').innerHTML='<table class="md-click"><tr><th>Posten</th><th>Gruppe</th><th class="num">Monat</th><th class="num">Jahr</th></tr>'+cur.map(t=>`<tr data-dmer="${esc(t.desc)}"><td>${esc(t.desc)}</td><td class="muted small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td><td class="num muted">${fmt0(t.amt*12)}</td></tr>`).join('')+`<tr class="total"><td>Summe</td><td></td><td class="num">${fmt(tot)}</td><td class="num">${fmt0(tot*12)}</td></tr></table>`;
   const ly=lastYm.slice(0,4); const prevYear=String(+ly-1);
   const avgY=y=>avg(L.filter(o=>o.ym.startsWith(y)&&o.fix).map(o=>o.fix));
   const incL=avg(agg().list.filter(o=>o.complete).slice(-12).map(o=>o.inc));
   $('#fKpis').innerHTML=kpi('Fixkosten aktuell',fmt(tot),`${cur.length} Posten · ${fmt0(tot*12)} im Jahr`)+kpi('Ø '+ly+' pro Monat',fmt(avgY(ly)),deltaTxt(avgY(ly),avgY(prevYear),false,'ggü. '+prevYear))+kpi('Fixkostenquote',pct(incL?tot/incL:0),'Anteil am Ø‑Einkommen der letzten 12 Monate');
-  const hist={};fx.forEach(t=>{const k=normKey(t.desc);hist[k]=hist[k]||{};const h=hist[k][t.ym]=hist[k][t.ym]||{amt:0,desc:t.desc};h.amt=r2(h.amt+t.amt)});
-  const ch=[];for(const byM of Object.values(hist)){const ms=Object.keys(byM).sort();for(let i=1;i<ms.length;i++){const a=byM[ms[i-1]],b=byM[ms[i]];if(nextYm(ms[i-1])!==ms[i]||Math.abs(a.amt-b.amt)<0.01)continue;const n=byM[ms[i+1]];if(n&&Math.abs(n.amt-b.amt)>0.009)continue;ch.push({ym:ms[i],desc:b.desc,from:a.amt,to:b.amt})}}
-  ch.sort((a,b)=>b.ym.localeCompare(a.ym));
-  $('#fChanges').innerHTML='<table><tr><th>Ab</th><th>Posten</th><th class="num">vorher</th><th class="num">nachher</th><th class="num">Δ</th></tr>'+ch.map(c=>{const d=c.to-c.from;return `<tr><td class="muted small">${ymLabel(c.ym)}</td><td>${esc(c.desc)}</td><td class="num">${fmt(c.from)}</td><td class="num">${fmt(c.to)}</td><td class="num ${d>0?'down-bad':'up-good'}">${d>0?'+':''}${fmt(d)}</td></tr>`}).join('')+'</table>';
+  const ch=fixChanges(fx);
+  $('#fChanges').innerHTML='<table class="md-click"><tr><th>Ab</th><th>Posten</th><th class="num">vorher</th><th class="num">nachher</th><th class="num">Δ</th></tr>'+ch.map(c=>{const d=c.to-c.from;return `<tr data-dmer="${esc(c.desc)}"><td class="muted small">${ymLabel(c.ym)}</td><td>${esc(c.desc)}</td><td class="num">${fmt(c.from)}</td><td class="num">${fmt(c.to)}</td><td class="num ${d>0?'down-bad':'up-good'}">${d>0?'+':''}${fmt(d)}</td></tr>`}).join('')+'</table>';
 }
 
 // ---------- VERMÖGEN ----------
@@ -2795,7 +2805,7 @@ function fixMigrate(){
 document.body.insertAdjacentHTML('beforeend','<div class="tabmenu catmenu" id="catMenu" role="menu" hidden></div>');
 function closeCatMenu(){$('#catMenu').hidden=true}
 function fillCatMenu(t){$('#catMenu').innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „${esc(t.desc)}“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('')
-  +`<div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')}
+  +`<button type="button" data-cmmer="1" class="cm-link">Alle Posten von „${esc(t.desc||'')}“ ›</button><div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')}
 $('#mCats').addEventListener('click',e=>{
   const b=e.target.closest('[data-catmenu]'); if(!b) return;
   e.stopPropagation(); const t=S.tx.find(x=>x.id==b.dataset.catmenu); if(!t) return;
@@ -2806,6 +2816,7 @@ $('#mCats').addEventListener('click',e=>{
   m.style.top=Math.max(8,top)+'px'; m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
 },true);
 $('#catMenu').addEventListener('click',e=>{
+  if(e.target.closest('[data-cmmer]')){const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);closeCatMenu();if(t)showMerchant(t.desc);return}
   const fb=e.target.closest('[data-setflag]'); if(fb){e.stopPropagation();const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);if(!t)return;const f=fb.dataset.setflag;if(t[f])delete t[f];else t[f]=true;save();fillCatMenu(t);rMonth();return}
   const b=e.target.closest('[data-setcat]'); if(!b) return;
   const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id); closeCatMenu(); if(!t||t.cat===b.dataset.setcat) return;
@@ -3204,6 +3215,9 @@ function notifs(){
   // Budgets im laufenden Monat
   {const B=S.budgets||{},o=A.months[NOW_YM];if(o)for(const c of CATS){const b=+B[c.k];if(!b)continue;const v=o.cats[c.k]||0;if(v<=b*0.9)continue;const over=v>b,id='bud-'+NOW_YM+'-'+c.k+(over?'-x':'-w');
     out.push({id,ic:over?'🔴':'🟠',h:over?`Budget überschritten: ${c.n}`:`Budget fast erreicht: ${c.n}`,t:`${fmt0(v)} von ${fmt0(b)} im ${MNL[+NOW_YM.slice(5)-1]}`,old:nRead(id),act:()=>show('budget')})}}
+  // Verträge, die teurer geworden sind (letzte 2 Monate)
+  {const lim=prevYm(prevYm(NOW_YM));for(const c of fixChanges(S.tx.filter(t=>t.fix)).filter(c=>c.ym>=lim&&c.to>c.from)){const id='fixup-'+normKey(c.desc)+'-'+c.ym;
+    out.push({id,ic:'📈',h:`Vertrag teurer: ${esc(c.desc)}`,t:`ab ${ymLong(c.ym)} ${fmt(c.to)} statt ${fmt(c.from)} (+${fmt(c.to-c.from)} pro Monat, ${fmt0((c.to-c.from)*12)} im Jahr)`,old:nRead(id),act:()=>showMerchant(c.desc)})}}
   // Hinweise aus Einblicke (einmal pro Monat neu)
   {const D=insightData(); if(D&&D.R.length){const id='ins-'+NOW_YM; out.push({id,ic:'💡',h:`${D.R.length} ${D.R.length===1?'Hinweis':'Hinweise'} aus deinen Zahlen`,t:D.R.map(r=>r.h).join(' · '),old:nRead(id),act:()=>show('insights')})}}
   return out.map(n=>({...n,unread:n.sticky||!n.old}));
@@ -3245,34 +3259,70 @@ function monthChartClick(e,c,ymOf){
 // Kleines Fenster (Tooltip) aller Diagramme schließen, solange ein großes Fenster offen ist
 function suppressTips(){for(const c of Object.values(CH)){try{if(!c||!c.options)continue;const tp=c.options.plugins&&c.options.plugins.tooltip;if(!tp)continue;if(!c.$tipOff){c.$tipOff=true;c.$tipWas=tp.enabled}tp.enabled=false;c.tooltip&&c.tooltip.setActiveElements([],{x:0,y:0});c.setActiveElements([]);c.update('none')}catch(e){}}}
 $('#dlg').addEventListener('close',()=>{for(const c of Object.values(CH)){try{if(c&&c.$tipOff){c.options.plugins.tooltip.enabled=c.$tipWas!==false;c.$tipOff=false}}catch(e){}}});
-function showMonthDetail(ym){
-  const o=agg().months[ym]; if(!o) return; const m=S.months[ym]||{};
-  const sales=S.tx.filter(t=>t.ym===ym&&t.cat==='verkauf'), slip=(S.payslips||{})[ym];
+function periodLabel(yms){return yms.length===1?ymLong(yms[0]):yms.length===12&&yms[0].endsWith('-01')&&yms.every(y=>y.startsWith(yms[0].slice(0,4)))?'Jahr '+yms[0].slice(0,4):ymLabel(yms[0])+' – '+ymLabel(yms[yms.length-1])}
+function showMonthDetail(ym){showPeriodDetail([ym])}
+function showPeriodDetail(yms){
+  yms=yms.filter(Boolean); if(!yms.length) return; const A=agg(), M=yms.map(y=>A.months[y]).filter(Boolean); if(!M.length) return;
+  const one=yms.length===1, ym=yms[0], m=one?(S.months[ym]||{}):{}, set=new Set(yms);
+  const s=f=>sum(M.map(f)), inc=s(o=>o.inc), exp=s(o=>o.exp), sav=s(o=>o.save), sal=s(o=>o.salary||0), ext=s(o=>o.extra||0), intr=s(o=>o.interest||0);
+  const sales=S.tx.filter(t=>set.has(t.ym)&&t.cat==='verkauf'), slip=one&&(S.payslips||{})[ym];
   const row=(l,v,sub='')=>`<tr><td>${l}${sub?`<div class="small muted">${sub}</div>`:''}</td><td class="num">${fmt(v)}</td></tr>`;
-  const inc=[row('Gehalt (netto)',o.salary||0,slip?'Gehaltsmitteilung vorhanden':''),o.extra?row('Sonstige Einnahmen',o.extra):'',o.interest?row('Zinsen',o.interest):'',
-    ...sales.map(t=>row('Verkauf: '+esc(t.desc||'–'),t.amt,t.d?dmy(t.d):''))].join('');
-  const cats=CATS.map(c=>[c,o.cats[c.k]||0]).filter(x=>Math.abs(x[1])>=0.5).sort((a,b)=>b[1]-a[1]);
-  const big=S.tx.filter(t=>t.ym===ym&&CATS.some(c=>c.k===t.cat)).sort((a,b)=>b.amt-a.amt).slice(0,5);
-  const ev=eventsFor(ym);
-  openDlg(`<h2>${ymLong(ym)}</h2>
-    <div class="md-k"><span><small>Einnahmen</small><b>${fmt0(o.inc)}</b></span><span><small>Ausgaben</small><b>${fmt0(o.exp)}</b></span><span><small>Ersparnis</small><b class="${o.save>=0?'up-good':'down-bad'}">${fmt0(o.save)}</b></span></div>
-    <h3 class="md-h">Einnahmen</h3><table class="md-t">${inc}<tr class="tot"><td>Summe</td><td class="num">${fmt(o.inc)}</td></tr></table>
+  const incRows=[row('Gehalt (netto)',sal,slip?'Gehaltsmitteilung vorhanden':''),ext?row('Sonstige Einnahmen',ext):'',intr?row('Zinsen',intr):'',
+    ...(sales.length>8?[row(`Verkäufe (${sales.length})`,sum(sales.map(t=>t.amt)))]:sales.map(t=>row('Verkauf: '+esc(t.desc||'–'),t.amt,t.d?dmy(t.d):'')))].join('');
+  const cats=CATS.map(c=>[c,s(o=>o.cats[c.k]||0)]).filter(x=>Math.abs(x[1])>=0.5).sort((a,b)=>b[1]-a[1]);
+  const big=S.tx.filter(t=>set.has(t.ym)&&CATS.some(c=>c.k===t.cat)).sort((a,b)=>b.amt-a.amt).slice(0,one?5:8);
+  const ev=one?eventsFor(ym):[];
+  openDlg(`<h2>${periodLabel(yms)}</h2>
+    <div class="md-k"><span><small>Einnahmen</small><b>${fmt0(inc)}</b></span><span><small>Ausgaben</small><b>${fmt0(exp)}</b></span><span><small>Ersparnis</small><b class="${sav>=0?'up-good':'down-bad'}">${fmt0(sav)}</b></span></div>
+    ${one?'':`<p class="small muted" style="margin:0">${M.length} Monate · Ø Ausgaben ${fmt0(exp/M.length)} pro Monat</p>`}
+    <h3 class="md-h">Einnahmen</h3><table class="md-t">${incRows}<tr class="tot"><td>Summe</td><td class="num">${fmt(inc)}</td></tr></table>
     ${m.note?`<p class="small muted" style="margin:6px 0 0">Notiz: ${esc(m.note)}</p>`:''}${ev.length?`<p class="small muted" style="margin:6px 0 0">${ev.map(e=>'• '+esc(e.text)+(e.amt!=null?' ('+fmt(e.amt)+')':'')).join('<br>')}</p>`:''}
-    <h3 class="md-h">Ausgaben nach Gruppe <span class="small muted" style="font-weight:400">– antippen für die einzelnen Posten</span></h3><table class="md-t md-click">${cats.map(([c,v])=>`<tr data-mdcat="${c.k}"><td><i class="sw" style="background:${catColor(c.k)}"></i> ${c.n}</td><td class="num">${fmt(v)} <span class="md-go">›</span></td></tr>`).join('')}</table>
-    <h3 class="md-h">Größte Posten</h3><table class="md-t">${big.map(t=>`<tr><td>${esc(t.desc||'–')} <span class="small muted">${CATN[t.cat]}</span></td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>`,
-    [...(slip?[['Gehaltsmitteilung','',()=>{show('pay');setTimeout(()=>showSlip(ym),150)}]]:[]),['Ganzen Monat ansehen','primary',()=>{CUR_M=ym;show('month')}]]);
+    <h3 class="md-h">Ausgaben nach Gruppe <span class="small muted" style="font-weight:400">– antippen für die einzelnen Posten</span></h3><table class="md-t md-click">${cats.map(([c,v])=>`<tr data-dcp="${c.k}|${yms.join(',')}"><td><i class="sw" style="background:${catColor(c.k)}"></i> ${c.n}</td><td class="num">${fmt(v)} <span class="md-go">›</span></td></tr>`).join('')}</table>
+    <h3 class="md-h">Größte Posten</h3><table class="md-t md-click">${big.map(t=>`<tr data-dmer="${esc(t.desc||'')}"><td>${esc(t.desc||'–')} <span class="small muted">${CATN[t.cat]}${one?'':' · '+ymLabel(t.ym)}</span></td><td class="num">${fmt(t.amt)} <span class="md-go">›</span></td></tr>`).join('')}</table>`,
+    one?[...(slip?[['Gehaltsmitteilung','',()=>{show('pay');setTimeout(()=>showSlip(ym),150)}]]:[]),['Ganzen Monat ansehen','primary',()=>{CUR_M=ym;show('month')}]]:[]);
   $('#dlg').style.maxWidth='620px'; suppressTips(); setTimeout(suppressTips,60); setTimeout(suppressTips,400);
-  $('#dlgForm').querySelectorAll('[data-mdcat]').forEach(r=>r.onclick=()=>showCatDetail(ym,r.dataset.mdcat));
 }
-function showCatDetail(ym,k){
-  const L=S.tx.filter(t=>t.ym===ym&&t.cat===k).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.amt-a.amt), tot=sum(L.map(t=>t.amt));
-  const A=agg(), base=A.list.filter(o=>o.complete&&o.ym<ym).slice(-12), av=base.length?avg(base.map(o=>o.cats[k]||0)):null;
-  openDlg(`<h2><i class="sw" style="background:${catColor(k)};width:12px;height:12px;border-radius:4px;display:inline-block"></i> ${CATN[k]} · ${ymLong(ym)}</h2>
-    <p class="desc" style="text-align:left">${L.length} Posten · <b>${fmt(tot)}</b>${av!=null?` · Ø der 12 Monate davor ${fmt(av)}`:''}</p>
-    <table class="md-t">${L.map(t=>`<tr><td class="small muted" style="white-space:nowrap;width:52px">${t.d?dmy(t.d):'–'}</td><td>${esc(t.desc||'–')}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>` <span class="fl on mini" title="${n}">${l}</span>`).join('')}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>`,
-    [['‹ '+ymLong(ym),'',()=>showMonthDetail(ym)],['Im Monat bearbeiten','primary',()=>{CUR_M=ym;MFILT=k;show('month')}]]);
-  $('#dlg').style.maxWidth='620px';
+function showCatDetail(ym,k){showCatPeriod(k,[ym])}
+function showCatPeriod(k,yms){
+  const set=new Set(yms), one=yms.length===1;
+  const L=S.tx.filter(t=>set.has(t.ym)&&t.cat===k).sort((a,b)=>(b.ym.localeCompare(a.ym))||(b.d||'').localeCompare(a.d||'')||b.amt-a.amt), tot=sum(L.map(t=>t.amt));
+  const A=agg(), base=A.list.filter(o=>o.complete&&o.ym<yms[0]).slice(-12), av=base.length?avg(base.map(o=>o.cats[k]||0)):null;
+  const shown=L.slice(0,200);
+  openDlg(`<h2><i class="sw" style="background:${catColor(k)};width:12px;height:12px;border-radius:4px;display:inline-block"></i> ${CATN[k]} · ${periodLabel(yms)}</h2>
+    <p class="desc" style="text-align:left">${L.length} Posten · <b>${fmt(tot)}</b>${one?(av!=null?` · Ø der 12 Monate davor ${fmt(av)}`:''):` · Ø ${fmt(tot/yms.length)} pro Monat`}</p>
+    <table class="md-t md-click">${shown.map(t=>`<tr data-dmer="${esc(t.desc||'')}"><td class="small muted" style="white-space:nowrap;width:${one?52:84}px">${t.d?dmy(t.d)+(one?'':t.ym.slice(2,4)):ymLabel(t.ym)}</td><td>${esc(t.desc||'–')}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>` <span class="fl on mini" title="${n}">${l}</span>`).join('')}${t.link?' <span class="fl on mini lk" title="mit Erstattung verknüpft">↔</span>':''}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>${L.length>200?'<p class="small muted">… nur die neuesten 200</p>':''}`,
+    one?[['‹ '+ymLong(yms[0]),'',()=>showMonthDetail(yms[0])],['Im Monat bearbeiten','primary',()=>{CUR_M=yms[0];MFILT=k;show('month')}]]:[['In der Suche öffnen','primary',()=>{show('search');$('#sQ').value='';$('#sFlag').value='';$('#sCat').value=k;rSearch()}]]);
+  $('#dlg').style.maxWidth='640px'; suppressTips();
 }
+// Händler- bzw. Vertragsprofil
+function showMerchant(desc){
+  const key=normKey(desc||''); if(!key) return;
+  const L=S.tx.filter(t=>normKey(t.desc||'')===key).sort((a,b)=>(b.ym.localeCompare(a.ym))||(b.d||'').localeCompare(a.d||''));
+  if(!L.length){toast('Keine Posten gefunden');return}
+  const tot=sum(L.map(t=>t.amt)), name=L[0].desc, isFix=L.some(t=>t.fix);
+  const years=[...new Set(L.map(t=>t.ym.slice(0,4)))].sort().reverse();
+  const yRows=years.map(y=>{const l=L.filter(t=>t.ym.startsWith(y));return `<tr><td>${y}</td><td class="num">${l.length}×</td><td class="num">${fmt(sum(l.map(t=>t.amt)))}</td></tr>`}).join('');
+  let extra='';
+  if(isFix){const F=L.filter(t=>t.fix).slice().reverse(), hist=[];for(const t of F){const last=hist[hist.length-1];if(!last||Math.abs(last.amt-t.amt)>0.009)hist.push({ym:t.ym,amt:t.amt})}
+    const days=F.filter(t=>t.d).map(t=>+t.d.slice(8)), day=days.length?Object.entries(days.reduce((m,d)=>(m[d]=(m[d]||0)+1,m),{})).sort((a,b)=>b[1]-a[1])[0][0]:null;
+    let f12=NOW_YM;for(let i=0;i<12;i++)f12=prevYm(f12);const l12=sum(L.filter(t=>t.fix&&t.ym>f12&&t.ym<=NOW_YM).map(t=>t.amt));
+    extra=`<h3 class="md-h">Vertrag</h3><div class="md-k"><span><small>letzte 12 Monate</small><b>${fmt0(l12)}</b></span><span><small>aktuell</small><b>${fmt(hist[hist.length-1].amt)}</b></span><span><small>Abbuchung meist</small><b>${day?'am '+day+'.':'–'}</b></span></div>
+      <table class="md-t">${hist.slice().reverse().map((h,i,a)=>{const p=a[i+1];return `<tr><td>ab ${ymLong(h.ym)}</td><td class="num">${fmt(h.amt)}${p?` <span class="small ${h.amt>p.amt?'down-bad':'up-good'}">${h.amt>p.amt?'+':'−'}${fmt(Math.abs(h.amt-p.amt))}</span>`:''}</td></tr>`}).join('')}</table>`}
+  const cats=[...new Set(L.map(t=>CATN[t.cat]||t.cat))].join(', ');
+  openDlg(`<h2>${esc(name)}</h2><p class="desc" style="text-align:left">${L.length} Posten seit ${ymLong(L[L.length-1].ym)} · zusammen <b>${fmt(tot)}</b> · Ø ${fmt(tot/L.length)} pro Posten · ${cats}</p>
+    ${extra}<h3 class="md-h">Pro Jahr</h3><table class="md-t">${yRows}</table>
+    <div class="chart" style="height:160px;margin-top:12px"><canvas id="cMer"></canvas></div>
+    <h3 class="md-h">Posten</h3><table class="md-t md-click">${L.slice(0,60).map(t=>`<tr data-dc="${t.ym}|${t.cat}"><td class="small muted" style="width:84px;white-space:nowrap">${t.d?dmy(t.d)+t.ym.slice(2,4):ymLabel(t.ym)}</td><td>${esc(t.desc||'–')}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>`,
+    [['In der Suche öffnen','primary',()=>{show('search');$('#sCat').value='';$('#sFlag').value='';$('#sQ').value=name;rSearch()}]]);
+  $('#dlg').style.maxWidth='640px'; suppressTips();
+  const yms=[];let y=NOW_YM;for(let i=0;i<24;i++){yms.unshift(y);y=prevYm(y)}
+  setTimeout(()=>chart('cMer',{type:'bar',data:{labels:yms.map(ymLabel),datasets:[{label:name,data:yms.map(m=>r2(sum(L.filter(t=>t.ym===m).map(t=>t.amt)))),backgroundColor:css('--accent'),...barStyle}]},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:false}}})}),30);
+}
+// Klick-Ziele überall: data-dm (Monat), data-dp (Zeitraum), data-dc (Monat|Gruppe), data-dcp (Gruppe|Monate), data-dmer (Händler/Vertrag)
+document.addEventListener('click',e=>{const el=e.target.closest('[data-dm],[data-dp],[data-dc],[data-dcp],[data-dmer]');if(!el||e.target.closest('input,select,button:not([data-dm]):not([data-dp])'))return;
+  if(el.dataset.dm)showMonthDetail(el.dataset.dm);else if(el.dataset.dp)showPeriodDetail(el.dataset.dp.split(','));
+  else if(el.dataset.dc){const [ym,k]=el.dataset.dc.split('|');showCatDetail(ym,k)}else if(el.dataset.dcp){const [k,y]=el.dataset.dcp.split('|');showCatPeriod(k,y.split(','))}
+  else if(el.dataset.dmer!=null)showMerchant(el.dataset.dmer)});
 
 // ---------- Erklärtexte hinter ⓘ ----------
 (()=>{
@@ -3459,7 +3509,7 @@ function taxHtml(D){
     ${row('Netto-Gehalt eingegangen',fmt(D.netto),D.nMonths+' Monate erfasst')}</table>
     ${D.last&&D.last.ym<D.y+'-12'?`<p class="small muted">Vorläufig: Die letzte gespeicherte Gehaltsmitteilung ist von ${ymLong(D.last.ym)}. Maßgeblich ist die Lohnsteuerbescheinigung.</p>`:''}
     <h3>2 · Werbungskosten <span class="muted small">(Posten mit Merkmal „W“)</span></h3>
-    ${D.wk.length?`<table><tr><th>Monat</th><th>Beschreibung</th><th class="num">Betrag</th></tr>${D.wk.map(t=>`<tr><td>${ymLong(t.ym)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Summe</td><td class="num">${fmt(D.wkSum)}</td></tr></table>`:'<p class="small muted">Keine Posten mit „W“ markiert.</p>'}
+    ${D.wk.length?`<table class="md-click"><tr><th>Monat</th><th>Beschreibung</th><th class="num">Betrag</th></tr>${D.wk.map(t=>`<tr data-dc="${t.ym}|${t.cat}"><td>${ymLong(t.ym)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Summe</td><td class="num">${fmt(D.wkSum)}</td></tr></table>`:'<p class="small muted">Keine Posten mit „W“ markiert.</p>'}
     <h3>3 · Versicherungen & Vorsorge <span class="muted small">(zur Orientierung für die Sonderausgaben)</span></h3>
     ${D.vers.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.vers.map(o=>`<tr><td>${esc(o.desc)}</td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.versSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
     <h3>4 · Gesundheit & Pflege <span class="muted small">(zur Orientierung für außergewöhnliche Belastungen)</span></h3>
