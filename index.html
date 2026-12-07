@@ -331,6 +331,15 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   #ovKpis .val{font-size:20px}
   #ovKpis .lbl,#ovKpis .delta{font-size:12px}
 }
+/* Ausgaben im Monat + Zuletzt erfasst nebeneinander (breite Bildschirme) */
+.ovpair{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;margin-bottom:24px;align-items:stretch}
+.ovpair>div>.card{height:100%;margin:0;box-sizing:border-box}
+.ovpair>div:empty,.ovpair>div[style*="none"]{display:none}
+.ovpair:has(>#ovRecent[style*="none"]){grid-template-columns:1fr}
+.ovpair .recent .rc .cn{display:none}
+.ovpair .recent .rc{width:14px;padding-right:0}
+.ovpair .recent td{padding-top:7px;padding-bottom:7px}
+@media (max-width:1100px){.ovpair{grid-template-columns:1fr}.ovpair .recent .rc .cn{display:inline}.ovpair .recent .rc{width:auto}}
 
 </style>
 </head>
@@ -360,9 +369,8 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <div class="filters ovtop"><div class="chips" id="ovRange"></div><span class="muted small" id="ovNote"></span></div>
   <div class="grid g4 kpis mb" id="ovKpis"></div>
   <div id="ovSpendTop"></div>
-  <div id="ovGiro"></div>
+  <div class="ovpair"><div id="ovGiro"></div><div id="ovRecent"></div></div>
   <div id="ovClose"></div>
-  <div id="ovRecent"></div>
   <div class="grid g2 mb">
     <div class="card"><div class="head"><div><h2>Ausgaben & Einnahmen</h2><p class="desc">Gestapelte Monatsausgaben, Linie = Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe)</p></div></div>
       <div class="legend" id="lgSer"></div><div class="chart tall"><canvas id="cOvStack"></canvas></div></div>
@@ -758,7 +766,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 32; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 33; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2155,9 +2163,10 @@ function rRecent(){
   const el=$('#ovRecent'); if(!el||!S) return;
   const L=S.tx.slice().sort((a,b)=>b.id-a.id).slice(0,RECENT_N);
   if(!L.length){el.innerHTML='';return}
+  const anyAt=L.some(t=>t.at);
   const when=t=>t.at?new Date(t.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
-  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Zuletzt erfasst</h2><p class="desc">Die neuesten Posten – egal ob von Hand, per „+ Ausgabe“ oder aus dem Import. Antippen öffnet den Monat.</p></div></div>
-    <div class="scroll"><table class="recent">${L.map(t=>`<tr data-rid="${t.id}"><td class="small muted rw">${when(t)}</td><td class="rm">${ymLabel(t.ym)}</td><td class="rc"><span class="dot" style="background:${catColor(t.cat)}"></span>${esc(CATN[t.cat]||t.cat)}</td><td class="rd">${esc(t.desc)}</td><td class="num ${t.amt<0?'up-good':''}">${fmt(t.amt)}</td></tr>`).join('')}</table></div>
+  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Zuletzt erfasst</h2><p class="desc">Die neuesten Posten – von Hand, per „+ Ausgabe“ oder aus dem Import. Antippen öffnet den Monat.</p></div></div>
+    <div class="scroll"><table class="recent">${L.map(t=>`<tr data-rid="${t.id}">${anyAt?`<td class="small muted rw">${when(t)}</td>`:''}<td class="rm">${ymLabel(t.ym)}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}</td><td class="num ${t.amt<0?'up-good':''}">${fmt(t.amt)}</td></tr>`).join('')}</table></div>
     <div class="flex" style="margin-top:8px">${RECENT_N<40?'<button type="button" class="btn sm" id="recMore">Mehr anzeigen</button>':''}${RECENT_N>8?'<button type="button" class="btn sm" id="recLess">Weniger</button>':''}</div></div>`;
   if($('#recMore'))$('#recMore').onclick=()=>{RECENT_N=RECENT_N<20?20:40;rRecent()};
   if($('#recLess'))$('#recLess').onclick=()=>{RECENT_N=8;rRecent()};
@@ -2479,6 +2488,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.33','Nebeneinander','Auf dem Mac stehen „Ausgaben im Monat“ und „Zuletzt erfasst“ jetzt nebeneinander.'],
   ['0.32','Zuletzt erfasst','Die Liste „Zuletzt erfasst“ erscheint nur noch bei „Aktueller Monat“.'],
   ['0.31','Ausgaben-Verlauf zuverlässiger','Importierte Kontoauszüge und CSV-Dateien ergänzen sich jetzt im Ausgaben-Verlauf, statt sich gegenseitig zu überschreiben: Fehlt in einer neuen CSV eine Buchung (z. B. die Debeka), bleibt sie aus dem früheren Import erhalten. Kartenzahlungen zählen am Kauftag statt am (späteren) Buchungstag.'],
   ['0.30','Kennzahlen oben','Einnahmen, Ausgaben, Ersparnis und Nettovermögen stehen jetzt direkt unter der Zeitraum-Leiste ganz oben; auf dem iPhone kompakt zu zweit nebeneinander.'],
