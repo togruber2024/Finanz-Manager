@@ -1084,7 +1084,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 69; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 70; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2769,7 +2769,7 @@ function insightData(){
     const up=ch.filter(x=>x.d>15&&x.r>0.15).sort((a,b)=>b.d-a.d).slice(0,3), dn=ch.filter(x=>x.d<-15&&x.r<-0.15).sort((a,b)=>a.d-b.d).slice(0,3);
     if(up.length)T.push({ic:'🔺',h:'Gestiegen (letzte 6 Monate)',t:up.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>'),go:['search',up[0].c.k]});
     if(dn.length)T.push({ic:'🔻',h:'Gesunken (letzte 6 Monate)',t:dn.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>')});
-    for(const x of up.filter(x=>x.r>0.4&&x.d>40).slice(0,2)) R.push({ic:'🎯',h:`${x.c.n} im Blick behalten`,t:`Liegt seit einem halben Jahr ${pct(x.r,0)} über dem Vorjahr. Ein Monatsbudget von etwa ${fmt0(Math.ceil(x.b/10)*10)} würde dich warnen, wenn es wieder mehr wird.`,go:['budget']});
+    for(const x of up.filter(x=>x.r>0.4&&x.d>40&&!(S.budgets||{})[x.c.k]).slice(0,2)){const bv=Math.ceil(x.b/10)*10;R.push({ic:'🎯',h:`${x.c.n} im Blick behalten`,t:`Liegt seit einem halben Jahr ${pct(x.r,0)} über dem Vorjahr. Mit einem Monatsbudget von ${fmt0(bv)} meldet dir die Glocke, sobald ${x.c.n} im laufenden Monat darüber liegt.`,go:['setbudget',x.c.k,bv],golabel:`Budget ${fmt0(bv)} festlegen`})}
   }}
   // 5 Abos & Verträge
   {const recent=S.tx.filter(t=>t.fix&&l3.some(o=>o.ym===t.ym)); const byK=new Map();
@@ -2798,7 +2798,7 @@ function insightData(){
    if(a&&b) T.push({ic:'🧺',h:`Lebensmittel & Drogerie: ${fmt0(a)} pro Monat`,t:`Ein Jahr vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['search','lebensmittel']});}
   return {T,R,last};
 }
-const insCard=x=>`<div class="card ins"><div class="ins-ic">${x.ic}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>Ansehen ›</button>`:''}</div></div>`;
+const insCard=x=>`<div class="card ins"><div class="ins-ic">${x.ic}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>${x.golabel||'Ansehen ›'}</button>`:''}</div></div>`;
 function rInsights(){
   const el=$('#insList'); const D=insightData();
   if(!D){el.innerHTML='<p class="muted">Für Einblicke braucht die App mindestens 6 abgeschlossene Monate.</p>';return}
@@ -2809,6 +2809,7 @@ function rInsights(){
 }
 function insGo(el){el.querySelectorAll('[data-insgo]').forEach(b=>b.onclick=()=>{const [v,a]=JSON.parse(b.dataset.insgo);
     if(v==='search'){show('search');$('#sQ').value='';$('#sFlag').value='';$('#sCat').value=a||'';rSearch()}
+    else if(v==='setbudget'){const [,k,bv]=JSON.parse(b.dataset.insgo);S.budgets=S.budgets||{};S.budgets[k]=bv;save();toast(`Budget ${CATN[k]}: ${fmt0(bv)} pro Monat – ↶ macht es rückgängig`);render()}
     else if(v==='searchflag'){show('search');$('#sQ').value='';$('#sCat').value='';$('#sFlag').value=a;rSearch()}
     else show(v)});
 }
@@ -3114,6 +3115,9 @@ function notifs(){
   // Monatsrückblicke der letzten 6 abgeschlossenen Monate
   for(const o of A.list.filter(o=>o.complete).slice(-6).reverse()){const R=reviewMonth(o.ym); if(!R) continue; const id='rv-'+o.ym, d=R.o.exp-R.exp;
     out.push({id,ic:'📅',h:`Rückblick ${ymLong(o.ym)}`,t:`Ausgaben ${fmt0(R.o.exp)} · ${Math.abs(d)<1?'wie üblich':(d<0?fmt0(-d)+' weniger':fmt0(d)+' mehr')+' als im Ø'}`,old:o.ym!==pm||nRead(id),act:()=>showReviewMonth(o.ym)})}
+  // Budgets im laufenden Monat
+  {const B=S.budgets||{},o=A.months[NOW_YM];if(o)for(const c of CATS){const b=+B[c.k];if(!b)continue;const v=o.cats[c.k]||0;if(v<=b*0.9)continue;const over=v>b,id='bud-'+NOW_YM+'-'+c.k+(over?'-x':'-w');
+    out.push({id,ic:over?'🔴':'🟠',h:over?`Budget überschritten: ${c.n}`:`Budget fast erreicht: ${c.n}`,t:`${fmt0(v)} von ${fmt0(b)} im ${MNL[+NOW_YM.slice(5)-1]}`,old:nRead(id),act:()=>show('budget')})}}
   // Hinweise aus Einblicke (einmal pro Monat neu)
   {const D=insightData(); if(D&&D.R.length){const id='ins-'+NOW_YM; out.push({id,ic:'💡',h:`${D.R.length} ${D.R.length===1?'Hinweis':'Hinweise'} aus deinen Zahlen`,t:D.R.map(r=>r.h).join(' · '),old:nRead(id),act:()=>show('insights')})}}
   return out.map(n=>({...n,unread:n.sticky||!n.old}));
@@ -3465,6 +3469,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.70','Budgets mit Sinn','Hinweise wie „Mobilität im Blick behalten“ haben jetzt einen Knopf „Budget … festlegen“ – ein Tipp genügt. Liegt eine Gruppe im laufenden Monat über 90 % oder über ihrem Budget, meldet sich die Glocke.'],
   ['0.69','Tabellen','Das × zum Löschen in den gelernten Zuordnungen wird nicht mehr abgeschnitten; Tabellenköpfe verdecken beim Scrollen die Zeilen darunter sauber.'],
   ['0.68','Ruhigeres Menü','Das ⚙︎-Menü kommt ohne Symbole aus; ↶ Rückgängig sitzt rechts neben der Glocke.'],
   ['0.67','Mehr Platz','Die großen Ablageflächen bei Import und Gehalt sind weg – Dateien öffnest du mit ⬆ oder ziehst sie ins Fenster. Erklärungen und gelernte Zuordnungen stehen gebündelt unter ⚙︎ → „Import & Zuordnungen“.'],
