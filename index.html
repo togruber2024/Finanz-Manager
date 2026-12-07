@@ -933,6 +933,14 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
 #appIcon{overflow:visible}
 @media (prefers-reduced-motion:reduce){#appIcon img.icon-hop{animation:none}}
 @media print{html:not(.dlg-open) .chart canvas{max-width:100%!important}}
+/* Druck von Fenstern (Rückblicke, Steuerjahr): Farben, Kästen und Punkte mitdrucken, ohne ✕ und Schatten */
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  html.dlg-open,html.dlg-open body{background:#fff!important}
+  html.dlg-open #dlg{box-shadow:none!important;border:0!important;border-radius:0!important;background:#fff!important;filter:none!important}
+  html.dlg-open #dlg .dlgx,html.dlg-open #dlg .dlg-actions{display:none!important}
+  html.dlg-open #dlg::backdrop{background:#fff!important}
+}
 
 </style>
 </head>
@@ -1422,7 +1430,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 104; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 105; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1452,7 +1460,7 @@ let S; // state
 const $ = s=>document.querySelector(s);
 const $$ = s=>[...document.querySelectorAll(s)];
 const css = v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmt = (v,d=2)=> (v==null||isNaN(v))?'–':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})+' €';
+const fmt = (v,d=2)=> (v==null||isNaN(v))?'–':((Math.round(v*10**d)/10**d)||0).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})+' €';
 const fmt0 = v=>fmt(v,0);
 const fnum = (v,d=0)=> (v==null||isNaN(v))?'–':v.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct = (v,d=1)=> (v==null||!isFinite(v))?'–':(v*100).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})+' %';
@@ -4166,6 +4174,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.05','Rückblicke drucken wie am Bildschirm','Monats- und Jahresrückblick sowie das Steuerjahr werden jetzt mit Kästen, farbigen Punkten und Hervorhebungen gedruckt – auch wenn im Druckfenster „Hintergrundgrafiken“ aus ist. Das ✕ und der Fensterschatten fallen im Druck weg. Kleine Beträge, die auf 0 gerundet werden, erscheinen nicht mehr als „-0 €“.'],
   ['1.04','Diagramme im Druck in voller Breite','Im Druck nutzen die Diagramme jetzt die ganze Breite (vorher blieb rechts ein weißer Streifen).'],
   ['1.03','Diagramme im Druck','Beim Drucken fehlten die Diagramme (die Kurve war leer), weil sie gerade erst ins Bild „animiert“ wurden. Jetzt werden sie für den Druck sofort fertig gezeichnet.'],
   ['1.02','Hüpfer','Doppelklick aufs App-Symbol lässt es kurz hüpfen – wie im Classroom-Manager, nur etwas weicher. Ein einfacher Klick öffnet weiter die Farbgestaltung.'],
