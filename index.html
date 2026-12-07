@@ -460,6 +460,7 @@ details.more[open]>summary{margin-bottom:16px}
 .top-inner #setBtn .hi{stroke-width:1.7;color:var(--ink-2)}
 .top-inner #setBtn:hover .hi,.top-inner #setBtn[aria-expanded=true] .hi{color:var(--ink)}
 @media (max-width:700px){.top-inner #importBtn,.top-inner #quickAdd{width:36px;padding:0}.top-inner #quickAdd .hi{width:20px;height:20px}}
+.st-recon{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 </style>
 </head>
@@ -913,7 +914,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 52; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 53; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2334,6 +2335,33 @@ function spendCurve(ym,upto){
   }
   return out;
 }
+// Abgleich: Kontobuchungen des Monats ↔ erfasste Posten (nach Betrag)
+function spendRecon(ym,upto){
+  const bank=[];
+  for(const d of Object.keys(S.spendD||{}).filter(d=>d.startsWith(ym)&&d<=upto).sort()){const D=S.spendD[d];
+    for(const k in D){if(k.endsWith('x'))continue;for(let i=0;i<D[k];i++)bank.push({d,amt:r2(-(+k))})}}
+  for(const d of Object.keys(S.spendPend||{}).filter(d=>d.startsWith(ym)&&d<=upto))for(const a of S.spendPend[d]){
+    let dd=d,booked=false;for(let i=0;i<6&&!booked;i++,dd=nextDay(dd)){const x=S.spendD[dd];if(x&&x[a.toFixed(2)])booked=true}
+    if(!booked)bank.push({d,amt:r2(-a),pend:true})}
+  const tx=S.tx.filter(t=>t.ym===ym&&CATS.some(c=>c.k===t.cat));
+  const pool=new Map();for(const t of tx){const k=t.amt.toFixed(2);(pool.get(k)||pool.set(k,[]).get(k)).push(t)}
+  const bOnly=[];for(const b of bank){const l=pool.get(b.amt.toFixed(2));if(l&&l.length)l.shift();else bOnly.push(b)}
+  const tOnly=[...pool.values()].flat();
+  return {txSum:r2(sum(tx.map(t=>t.amt))),bOnly,tOnly};
+}
+function showRecon(ym,upto){
+  const R=spendRecon(ym,upto);
+  const li=(arr,f)=>arr.length?`<table>${arr.map(f).join('')}</table>`:'<p class="muted small">nichts</p>';
+  openDlg(`<h2>Konto ↔ erfasste Posten · ${ymLong(ym)}</h2>
+    <p class="desc mb">Die Karte „Ausgaben im Monat“ zählt, was laut Kontoauszug bis zum ${dmy(upto)} abgegangen ist. Die Kachel „Ausgaben“ oben zählt die Posten, die im Monat erfasst sind. Abgeglichen wird nach Betrag.</p>
+    <h3 style="margin:12px 0 6px">Auf dem Konto, aber kein Posten <span class="muted small">${fmt(sum(R.bOnly.map(b=>b.amt)))}</span></h3>
+    <p class="small muted" style="margin:0 0 6px">z. B. Bargeld-Abhebungen (werden beim Import übersprungen), vorgemerkte Buchungen oder ein Import, der noch nicht übernommen wurde</p>
+    <div style="max-height:30vh;overflow:auto">${li(R.bOnly,b=>`<tr><td>${dmy(b.d)}</td><td class="num">${fmt(b.amt)}</td><td class="small muted">${b.pend?'vorgemerkt':b.amt<0?'Gutschrift':''}</td></tr>`)}</div>
+    <h3 style="margin:14px 0 6px">Posten, aber nicht (bis ${dmy(upto)}) auf dem Konto <span class="muted small">${fmt(sum(R.tOnly.map(t=>t.amt)))}</span></h3>
+    <p class="small muted" style="margin:0 0 6px">z. B. bar bezahlt, von einem anderen Konto, von Hand mit anderem Betrag erfasst oder nach dem letzten importierten Tag gebucht</p>
+    <div style="max-height:30vh;overflow:auto">${li(R.tOnly,t=>`<tr><td>${t.d?dmy(t.d):'–'}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`)}</div>`,[['Schließen','primary']]);
+  $('#dlg').style.maxWidth='640px';
+}
 function quantile(a,q){const s=a.slice().sort((x,y)=>x-y);if(!s.length)return null;const p=(s.length-1)*q,i=Math.floor(p);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(p-i)}
 function rGiro(){
   const el=$('#ovGiro'); if(!el) return;
@@ -2357,9 +2385,11 @@ function rGiro(){
     <div class="st-cap">Ausgaben im ${mName} · bis zum ${day}.</div>
     <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>Ø ${prev.length} Monate</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
     <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>
+    ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(now-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
     <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:var(--accent)"></i>${mName}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div>
     <p class="small muted" style="margin:8px 0 0">Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen; Erstattungen werden abgezogen. Stand: letzter Buchungstag im Import (${day}.${last.slice(5,7)}.). Üblicher Bereich = mittlere Hälfte der Vormonate.</p></div>`;
+  {const b=$('#stRecon');if(b)b.onclick=()=>showRecon(cur,last)}
   chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
     {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
@@ -2878,6 +2908,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.53','Konto ↔ Posten abgleichen','Die Karte „Ausgaben im Monat“ zählt, was laut Kontoauszug abgegangen ist, die Kachel „Ausgaben“ die erfassten Posten. Weichen beide ab, zeigt die Karte den Unterschied, und „Was fehlt?“ listet die Buchungen ohne Posten (z. B. Bargeld, Vorgemerktes) und die Posten ohne Buchung.'],
   ['0.52','Kopfleiste','Import, Ausgabe und Einstellungen sind jetzt gleich hoch und haben einheitliche Symbole.'],
   ['0.51','Einfacheres Layout','Fünf Bereiche statt vieler Reiter: Übersicht, Buchungen (Monat & Suche), Auswertungen (Einblicke, Analysen, Budget, Fixkosten, Auto & Strom), Gehalt & Steuer, Vermögen. Import über den Knopf „⤓ Import“ oben oder Datei einfach ins Fenster ziehen. Daten, Hell/Dunkel und Updates im ⚙︎-Menü. „Monat“ zeigt alle Posten als eine Liste mit Farbbalken zum Filtern. Erklärtexte stecken hinter ⓘ, selten gebrauchte Diagramme sind zugeklappt. Auf dem iPhone gibt es unten eine Leiste.'],
   ['0.50','Urlaub netto','Die Erstattung „von Sandra“ vom Juli 2026 zählt jetzt zu „Urlaub & Reisen“ statt zu „Sonstiges“.'],
