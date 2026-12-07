@@ -616,6 +616,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .bell-n[hidden]{display:none!important}
 .seg.seg-sm span{padding:5px 12px;font-size:13px}
 .card .head .seg{flex-shrink:0}
+.legend.below{margin:10px 0 0}
 
 </style>
 </head>
@@ -1090,7 +1091,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 73; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 74; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1291,7 +1292,9 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
   const pick=[...D.R,...D.T].slice(0,2);
   el.innerHTML=`<div class="ovins-h"><h2>Hinweise</h2><button type="button" class="btn sm" data-insall>Alle Einblicke ›</button></div><div class="grid g2 mb">${pick.map(insCard).join('')}</div>`;
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
-function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
+// Legenden grundsätzlich unter das Diagramm
+function legendsBelow(){$$('.legend').forEach(l=>{const n=l.nextElementSibling;if(n&&n.classList.contains('chart')){n.after(l);l.classList.add('below')}})}
+function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -3487,6 +3490,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.74','Legenden unten','Die Legenden stehen jetzt überall unter den Diagrammen.'],
   ['0.73','Vermögen als Säulen','„Vermögen nach Konto“ lässt sich zwischen Fläche und gestapelten Säulen umschalten; die Wahl merkt sich die App.'],
   ['0.72','Glocke','Die Zahl an der Glocke sitzt jetzt wie im Classroom-Manager als kleine Pille über dem Symbol.'],
   ['0.71','Hinweise mit Augenmaß','Budget-Vorschläge gibt es nur noch für Gruppen, die man selbst steuern kann – nicht für Miete, Versicherungen, Unterhalt, Auto/Sprit oder Gesundheit. Neu in Einblicke: Beim Auto zeigt die App, ob die Kosten gestiegen sind, weil du mehr gefahren bist oder weil der Sprit pro 100 km teurer wurde.'],
