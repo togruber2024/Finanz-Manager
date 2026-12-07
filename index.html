@@ -739,6 +739,57 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .hdr-tools .ht-text{font-size:14.4px;font-weight:400}
 @media (min-width:941px){nav.tabs button{font-weight:400}nav.tabs button.active{font-weight:600}}
 @media (min-width:701px) and (max-width:940px){nav.tabs button{font-weight:400}nav.tabs button.active{font-weight:600}}
+/* Hilfe – Aufbau und Werte aus dem Classroom-Manager */
+#dlg.help-dlg{width:min(860px,calc(100vw - 24px));max-width:none!important;height:min(640px,calc(100dvh - 32px));padding:0;overflow:hidden;color:#243247;border:1px solid #dce3ef}
+#dlg.help-dlg[open]{display:flex;flex-direction:column}
+#dlg.help-dlg #dlgForm{display:flex;flex-direction:column;flex:1;min-height:0;margin:0}
+#dlg.help-dlg .dlgx{top:17px;right:20px}
+.help-head{display:flex;align-items:center;gap:12px;padding:16px 70px 16px 20px;border-bottom:1px solid #dce3ef}
+.help-head h2{margin:0;font-size:1.25rem;flex:none;display:flex;align-items:baseline}
+.help-head .help-version{font-size:.75rem;font-weight:500;color:#8a97aa;margin-left:10px}
+.help-search{flex:1;min-width:0;height:36px;box-sizing:border-box;padding:0 12px;border:1px solid #dce3ef;border-radius:9px;font:inherit;font-size:.95rem;color:#243247;background:#fff}
+.help-body{display:flex;flex:1;min-height:0}
+.help-nav{flex:none;width:210px;padding:12px;border-right:1px solid #dce3ef;background:#f8fafd;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.help-nav button{text-align:left;padding:9px 12px;border:1px solid transparent;border-radius:9px;background:none;color:#3c4b61;font:inherit;font-size:.92rem;cursor:pointer}
+.help-nav button:hover{background:#eef2f8}
+.help-nav button[aria-current=true]{background:#fff;color:#2f5f9b;font-weight:650;box-shadow:0 1px 3px #25334914}
+.help-nav button.help-nav-new{color:#7a5216;background:#fff3e2;border-color:#efcf9c;font-weight:700}
+.help-nav button.help-nav-new[aria-current=true]{background:#f9dfb5;border-color:#e4b46a}
+.help-content{flex:1;overflow:auto;padding:18px 26px 26px;outline:none}
+.help-content h3{margin:0 0 12px;font-size:1.1rem}
+.help-content section{padding:10px 0;border-bottom:1px solid #eef2f7}
+.help-content section:last-of-type{border-bottom:0}
+.help-content h4{margin:0 0 4px;font-size:.95rem}
+.help-content p{margin:0;color:#4a5b73;font-size:.92rem;line-height:1.55;text-align:left;hyphens:auto;-webkit-hyphens:auto}
+.help-content mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
+.help-chapter-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#8a97aa;margin-bottom:2px}
+.help-empty{color:#66758a}
+.help-cards-sub{margin:-4px 0 14px!important;color:#66758a!important;font-size:.9rem!important}
+.help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.help-card{border:1px solid #dce3ef;border-radius:12px;padding:12px 14px;background:#fbfcfe}
+.help-card h4{margin:0 0 4px}
+.help-card p{margin:0;font-size:.9rem;line-height:1.45}
+.help-new{font-size:.7rem;font-weight:700;color:#7a5216;background:#fff3e2;border:1px solid #efcf9c;border-radius:6px;padding:0 6px;vertical-align:2px}
+@media (max-width:700px){
+  .help-body{flex-direction:column}
+  .help-nav{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #dce3ef;padding:8px}
+  .help-nav button{white-space:nowrap}
+  .help-head{flex-wrap:wrap;padding-right:60px}
+  .help-search{order:3;flex-basis:100%}
+  .help-head .help-version{display:none}
+  .help-content{padding:14px 16px 20px}
+}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(#dlg.help-dlg){color:var(--ink);border-color:var(--ctl-border)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(.help-head,.help-nav,.help-content section,.help-card,.help-search){border-color:var(--ctl-border)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav{background:#141414}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav button{color:var(--ink-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav button:hover{background:var(--surface-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav button[aria-current=true]{background:var(--surface-2);color:#8fb3e6}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(.help-card,.help-search){background:var(--surface-2);color:var(--ink)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-content p{color:var(--ink-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(.help-new,.help-nav button.help-nav-new){background:#3a2a12;color:#f3c27f;border-color:#6b4a1d}
+.help-content p,.help-card p{text-align:left!important}
+.help-content mark{color:#243247!important}
 
 </style>
 </head>
@@ -1231,7 +1282,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 93; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 94; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3283,9 +3334,9 @@ function showDataCheck(){
 // ---------- Hilfe mit Suche ----------
 const HELP=[
  ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV ins Fenster ziehen oder unter Import mit „Dateien öffnen …“ öffnen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
- ['Dateien öffnen','Datei ins Fenster ziehen, „Dateien öffnen …“ unter Import oder „Backup ⌄ → Wiederherstellen …“ – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört. Lange drücken lädt das neueste Backup aus dem Backup-Ordner.','import upload öffnen pdf csv'],
- ['Backup (⬇)','⬇ speichert sofort ein Backup als HTML-Datei (⌘S / Strg+S). Gedrückt halten oder Rechtsklick öffnet das Backup-Fenster: Passwort, Wiederherstellen, Rückgängig und automatische Sicherung in einen Ordner. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
- ['Mac, iPad und iPhone abgleichen','Auf einem Gerät ⬇ sichern, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit „Backup ⌄ → Wiederherstellen …“ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
+ ['Dateien öffnen','Datei ins Fenster ziehen, „Dateien öffnen …“ unter Import oder „Backup ⌄ → Wiederherstellen …“ – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört.','import upload öffnen pdf csv'],
+ ['Backup','„Backup ⌄“ oben rechts: „Jetzt sichern“ (⌘S / Strg+S) speichert alles als HTML-Datei mit Datum und Uhrzeit im Namen, danach steht kurz grün „Gesichert ✓“ im Knopf. „Wiederherstellen …“ öffnet ein Backup (oder jede andere Datei). „Alle Backup-Optionen …“: Speicherort (Downloads, Jedes Mal fragen, Fester Ordner), Passwort, automatisch sichern und Rückgängig. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
+ ['Mac, iPad und iPhone abgleichen','Auf einem Gerät „Backup ⌄ → Jetzt sichern“, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit „Backup ⌄ → Wiederherstellen …“ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
  ['PayPal und Amazon','PayPal: Aktivitätsbericht als CSV herunterladen. Amazon: „Deine Daten anfordern“ → Order History.csv. Beide zusammen mit dem Kontoauszug öffnen – die App ergänzt Händler und Artikel.','paypal amazon artikel bestellung'],
  ['Ausgabe von Hand erfassen','„+ Ausgabe“ oben rechts – z. B. Barzahlungen. „Gutschrift / Geld zurück“ für Geld, das du zurückbekommst (z. B. bar von den Eltern); es wird auch in „Ausgaben im Monat“ abgezogen.','bar gutschrift manuell erfassen'],
  ['Gruppe eines Postens ändern','In „Buchungen → Monat“ auf den Farbpunkt vor dem Posten tippen. Die App merkt sich die Zuordnung für künftige Importe.','kategorie gruppe ändern farbpunkt'],
@@ -3295,21 +3346,51 @@ const HELP=[
  ['Gehalt und Steuer','Gehaltsmitteilungen (gescannte PDF) öffnen – die App liest und prüft die Werte. „Steuerjahr“ fasst Arbeitslohn, Lohnsteuer, Werbungskosten, Versicherungen und Gesundheit für die Steuererklärung zusammen.','gehalt lohn steuer steuerjahr werbungskosten'],
  ['Vermögen','Girokonto kommt automatisch aus dem Kontoauszug, Trade Republic trägst du zum Monatsende ein. Der Jahresrückblick zeigt die Entwicklung des ETF-Depots.','vermögen depot etf trade republic'],
  ['Rückgängig (↶)','Der Pfeil ↶ oben (⌘Z / Strg+Z) macht die letzten Änderungen rückgängig – z. B. einen gelöschten Posten oder einen übernommenen Import. Vor dem Wiederherstellen eines Backups merkt sich die App außerdem den alten Stand.','rückgängig undo löschen'],
- ['Daten prüfen','⚙︎ → „Daten prüfen“ findet mögliche Doppelbuchungen, ungewöhnlich hohe Beträge, Posten ohne Datum und Monate ohne Gehalt.','prüfen doppelt fehler ausreißer'],
- ['Datenschutz-Modus','⚙︎ → „Datenschutz-Modus“ macht alle Beträge unkenntlich, z. B. wenn jemand daneben sitzt. Das orange Auge oben beendet ihn.','datenschutz verbergen privat'],
+ ['Daten prüfen','⚙︎ → „Daten, Import & Export“ → „Daten prüfen“ findet mögliche Doppelbuchungen, ungewöhnlich hohe Beträge, Posten ohne Datum und Monate ohne Gehalt. Dort kannst du auch „Sonstiges“ nachsortieren.','prüfen doppelt fehler ausreißer'],
+ ['Datenschutz-Modus','Das Auge oben rechts (am Handy ⚙︎ → „Datenschutz-Modus“) macht alle Beträge unkenntlich, z. B. wenn jemand daneben sitzt. Ist er an, ist das Auge orange hinterlegt – noch einmal antippen beendet ihn.','datenschutz verbergen privat'],
  ['Drucken','⌘P / Strg+P öffnet das Druckmenü: aktuelle Seite, Monatsrückblick, Jahresrückblick oder Steuerjahr – immer im Hochformat.','drucken pdf ausdruck'],
  ['Tastenkürzel','⌘S sichern · ⌘P drucken · ⌘Z rückgängig · ← → blättern in „Monat“ die Monate · Esc schließt Fenster.','tastatur kürzel shortcut'],
  ['App einrichten','⚙︎ → „App einrichten“ blendet Bereiche aus, die du nicht brauchst (z. B. Auto & Strom, Budget).','einrichten ausblenden bereiche'],
  ['Updates','Ein Klick auf das App-Symbol oben links sucht nach einer neuen Version. Die Versionsnummer daneben zeigt, was neu ist.','update version neu'],
- ['Daten in Safari','Safari kann Daten löschen, wenn die App 7 Tage nicht geöffnet wird. Lege sie auf den Home-Bildschirm bzw. ins Dock und sichere regelmäßig mit ⬇.','safari daten verloren homebildschirm dock']];
-function showHelp(q){
-  openDlg(`<h2>Hilfe</h2><input type="search" id="helpQ" class="help-q" placeholder="Suchen – z. B. PayPal, Backup, Steuer …" value="${esc(q||'')}"><div id="helpList" class="helplist"></div>
-    <div class="flex" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn sm" id="helpNews">Was ist neu?</button><button type="button" class="btn sm" id="helpSetup">App einrichten</button><button type="button" class="btn sm" id="helpCheck">Daten prüfen</button></div>`,[]);
-  $('#dlg').style.maxWidth='680px';
-  const fill=()=>{const w=$('#helpQ').value.toLowerCase().trim().split(/\s+/).filter(Boolean);const L=HELP.filter(h=>w.every(x=>(h[0]+' '+h[1]+' '+h[2]).toLowerCase().includes(x)));
-    $('#helpList').innerHTML=L.length?L.map(h=>`<details ${w.length?'open':''}><summary>${h[0]}</summary><p>${h[1]}</p></details>`).join(''):'<p class="muted">Nichts gefunden.</p>'};
-  $('#helpQ').oninput=fill;fill();setTimeout(()=>$('#helpQ').focus(),50);
-  $('#helpNews').onclick=()=>{$('#dlg').close();showNews()};$('#helpSetup').onclick=()=>{$('#dlg').close();setupDialog()};$('#helpCheck').onclick=()=>{$('#dlg').close();showDataCheck()};
+ ['Daten in Safari','Safari kann Daten löschen, wenn die App 7 Tage nicht geöffnet wird. Lege sie auf den Home-Bildschirm bzw. ins Dock und sichere regelmäßig mit „Backup ⌄ → Jetzt sichern“.','safari daten verloren homebildschirm dock']];
+// Hilfe im Aufbau des Classroom-Managers: Kopf mit Suche, links Kapitel, rechts Inhalt; „Neu“ als erstes Kapitel
+const HELP_CH=[
+ ['start','Erste Schritte',['Erste Schritte','Dateien öffnen','Ausgabe von Hand erfassen','Updates']],
+ ['book','Buchungen',['Gruppe eines Postens ändern','Merkmale F, O, W, T','PayPal und Amazon','Rückgängig (↶)']],
+ ['ana','Auswertungen & Glocke',['Monatsabschluss','Rückblicke und Glocke','Drucken']],
+ ['pay','Gehalt & Steuer',['Gehalt und Steuer']],
+ ['wealth','Vermögen',['Vermögen']],
+ ['backup','Backup & Datenschutz',['Backup','Mac, iPad und iPhone abgleichen','Daten in Safari','Datenschutz-Modus','Daten prüfen']],
+ ['tips','Tipps',['Tastenkürzel']],
+ ['setup','App einrichten',['App einrichten']]];
+const NEWS_SEEN_KEY='finanz-manager-news-seen';
+function newsUnseen(){let s=0;try{s=+localStorage.getItem(NEWS_SEEN_KEY)||0}catch(e){}return NEWS.length&&verNum(NEWS[0][0])>s}
+function showHelp(q,chapter){
+  const ver=$('#appVer').textContent||'';
+  openDlg(`<div class="help-head"><h2>Hilfe<small class="help-version">Version ${esc(ver)}</small></h2><input type="search" class="help-search" id="helpQ" placeholder="Suchen …" aria-label="Hilfe durchsuchen" autocomplete="off" value="${esc(q||'')}"></div><div class="help-body"><nav class="help-nav" aria-label="Kapitel"></nav><div class="help-content" tabindex="-1"></div></div>`,[]);
+  const D=$('#dlg');D.classList.add('help-dlg');D.style.maxWidth='';D.addEventListener('close',()=>D.classList.remove('help-dlg'),{once:true});
+  const nav=D.querySelector('.help-nav'),content=D.querySelector('.help-content'),search=$('#helpQ');
+  const H=Object.fromEntries(HELP.map(h=>[h[0],h]));
+  const CH=[['neu','Neu'],...HELP_CH.map(c=>[c[0],c[1]])];
+  let active=chapter||(newsUnseen()?'neu':({overview:'start',month:'book',search:'book',import:'start',pay:'pay',wealth:'wealth',data:'backup'}[VIEW]||(['insights','projects','analysis','budget','fixed','carpower'].includes(VIEW)?'ana':'start')));
+  const renderNav=()=>{const qq=search.value.trim();nav.innerHTML=CH.map(([id,n])=>`<button type="button" data-hc="${id}"${id==='neu'&&newsUnseen()?' class="help-nav-new"':''} aria-current="${id===active&&!qq}">${esc(n)}</button>`).join('')};
+  const renderChapter=id=>{active=id;
+    if(id==='neu'){content.innerHTML=`<h3>Neu</h3><p class="help-cards-sub">Die letzten zehn Neuerungen – die neueste steht oben.</p><div class="help-cards">${NEWS.slice(0,10).map(n=>`<div class="help-card"><h4><span class="help-new" title="Version ${n[0]}">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></div>`).join('')}</div>${NEWS.length>10?'<p style="margin-top:14px"><button type="button" class="btn sm" id="helpAllNews">Alle Versionen …</button></p>':''}`;
+      try{localStorage.setItem(NEWS_SEEN_KEY,String(verNum(NEWS[0][0])))}catch(e){}
+      const an=$('#helpAllNews');if(an)an.onclick=()=>{content.innerHTML=`<h3>Alle Versionen</h3>`+NEWS.map(n=>`<section><h4><span class="help-new">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></section>`).join('');content.scrollTop=0}}
+    else{const c=HELP_CH.find(x=>x[0]===id);content.innerHTML=`<h3>${esc(c[1])}</h3>`+c[2].map(k=>H[k]).filter(Boolean).map(h=>`<section><h4>${esc(h[0])}</h4><p>${esc(h[1])}</p></section>`).join('')+
+      (id==='setup'?'<p style="margin-top:12px"><button type="button" class="btn primary sm" data-hgo="setup">App einrichten …</button></p>':id==='backup'?'<p style="margin-top:12px" class="flex"><button type="button" class="btn sm" data-hgo="bk">Alle Backup-Optionen …</button><button type="button" class="btn sm" data-hgo="chk">Daten prüfen …</button></p>':'')}
+    content.scrollTop=0;renderNav()};
+  const doSearch=()=>{const w=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);if(!w.length){renderChapter(active);return}
+    const mark=s=>{let x=esc(s);w.forEach(v=>{x=x.replace(new RegExp('('+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return x};
+    const hits=[];HELP_CH.forEach(c=>c[2].forEach(k=>{const h=H[k];if(h&&w.every(x=>(h[0]+' '+h[1]+' '+h[2]).toLowerCase().includes(x)))hits.push([c[1],h])}));
+    NEWS.forEach(n=>{if(w.every(x=>(n[1]+' '+n[2]).toLowerCase().includes(x)))hits.push(['Neu · v'+n[0],[n[1],n[2]]])});
+    content.innerHTML=`<h3>Suche: „${esc(search.value.trim())}“</h3>`+(hits.length?hits.slice(0,40).map(([c,h])=>`<section><div class="help-chapter-tag">${esc(c)}</div><h4>${mark(h[0])}</h4><p>${mark(h[1])}</p></section>`).join(''):'<p class="help-empty">Nichts gefunden. Versuche ein anderes Wort.</p>');renderNav()};
+  nav.onclick=e=>{const b=e.target.closest('[data-hc]');if(!b)return;search.value='';renderChapter(b.dataset.hc)};
+  content.onclick=e=>{const b=e.target.closest('[data-hgo]');if(!b)return;D.close();({setup:setupDialog,bk:openBackup,chk:showDataCheck})[b.dataset.hgo]()};
+  search.oninput=doSearch;
+  if(q)doSearch();else renderChapter(active);
+  if(matchMedia('(hover:hover)').matches)setTimeout(()=>search.focus(),50);
 }
 
 // ---------- Druckmenü ----------
@@ -3882,6 +3963,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.94','Hilfe wie im Classroom-Manager','Die Hilfe ist jetzt aufgebaut wie im Classroom-Manager: oben die Suche, links die Kapitel, rechts der Inhalt. Erstes Kapitel ist „Neu“ mit den letzten zehn Neuerungen als Karten – orange markiert, solange du sie noch nicht angesehen hast. Die Suche findet auch Neuerungen.'],
   ['0.93','Schrift wie im Classroom-Manager','„Backup ⌄“ und die Bereiche oben haben jetzt exakt die Schriftgröße und -stärke des Classroom-Managers.'],
   ['0.92','Dunkelblau wie im Classroom-Manager','Knöpfe, Umschalter, Häkchen, Merkmale und Links sind jetzt im Dunkelblau des Classroom-Managers. Die Diagrammfarben bleiben, damit sich die Reihen gut unterscheiden.'],
   ['0.91','Bereiche wie im Classroom-Manager','Die Bereiche oben (Übersicht, Buchungen …) sitzen jetzt in einer grauen Leiste, der gewählte Bereich ist dunkelblau – wie Sitzplan/Unterricht/Noten im Classroom-Manager. „+“ hat dasselbe Dunkelblau.'],
@@ -3978,10 +4060,7 @@ const NEWS = [
 ];
 const verNum=t=>{const m=/(\d+)\.(\d{2})/.exec(String(t||''));return m?Number(m[1])*100+Number(m[2]):0};
 const verLabel=n=>(n/100).toFixed(2);
-function showNews(since,head){
-  const items=NEWS.filter(n=>!since||verNum(n[0])>since);
-  openDlg(`<h2>Was ist neu?</h2>${head?`<p class="note" style="margin:10px 0 0">${esc(head)}</p>`:''}<div style="margin-top:10px">${items.map(n=>`<div style="padding:8px 0;border-bottom:1px solid var(--grid)"><span class="badge">Version ${n[0]}</span> <b>${esc(n[1])}</b><div class="small muted" style="margin-top:3px">${esc(n[2])}</div></div>`).join('')}</div>`,[]);
-}
+function showNews(){showHelp('','neu')}
 (()=>{
   if(location.protocol==='file:'||!('fetch' in window)) return;
   const mine=VERSION_FALLBACK;
@@ -3991,7 +4070,7 @@ function showNews(since,head){
     const t=document.createElement('div');t.className='cu-done';t.setAttribute('role','status');
     t.innerHTML=`<span class="cu-msg"><span class="cu-long">✓ Aktualisiert auf <b>Version ${verLabel(mine)}</b></span><span class="cu-short">✓ Auf <b>${verLabel(mine)}</b> aktualisiert</span></span>${fresh?'<button type="button" class="cu-news">Was ist neu?</button>':''}<button type="button" class="cu-x" aria-label="Hinweis schließen">✕</button>`;
     document.body.append(t);const close=()=>{t.classList.add('cu-out');setTimeout(()=>t.remove(),250)};
-    t.querySelector('.cu-x').onclick=close;if(fresh)t.querySelector('.cu-news').onclick=()=>{close();showNews(seen)};setTimeout(close,12000)}catch(e){}},1500);
+    t.querySelector('.cu-x').onclick=close;if(fresh)t.querySelector('.cu-news').onclick=()=>{close();showNews()};setTimeout(close,12000)}catch(e){}},1500);
   let checking=false,lastCheck=0;
   async function remoteVersion(){const r=await fetch('sw.js?update-check='+Date.now(),{cache:'no-store'});if(!r.ok)return 0;const m=/VERSION\s*=\s*(\d+)/.exec(await r.text());return m?Number(m[1]):0}
   const later=n=>{try{return sessionStorage.getItem('finanz-manager-update-later')===String(n)}catch(e){return false}};
