@@ -867,6 +867,47 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bk-reset{color:#eb6263}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bk-reset:hover{background:#3a1c1c}
 @media (max-width:540px){.bk-grid{grid-template-columns:1fr}.bk-info{flex-direction:column;align-items:flex-start}}
+/* ===== Druck der aktuellen Seite ===== */
+#printHead{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm 11mm}
+  html:not(.dlg-open) body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:0!important}
+  html:not(.dlg-open) nav.tabs,html:not(.dlg-open) .theme-menu,html:not(.dlg-open) .bkmenu,html:not(.dlg-open) #bellMenu{display:none!important}
+  html:not(.dlg-open) #printHead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 0 10px;margin:0 0 14px;border-bottom:2px solid var(--ui)}
+  #printHead .ph-l{display:flex;align-items:center;gap:12px}
+  #printHead img{width:34px;height:34px;border-radius:8px}
+  #printHead b{display:block;font-size:19px;color:#1d2533}
+  #printHead span{display:block;font-size:11.5px;color:#66758a;margin-top:2px}
+  #printHead .ph-r{text-align:right;font-size:11px;color:#66758a;line-height:1.4}
+  html:not(.dlg-open) main{zoom:.78;padding:0!important;max-width:none!important}
+  /* Raster wie am Desktop, auch wenn das Blatt schmal ist */
+  html:not(.dlg-open) .g4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  html:not(.dlg-open) .g3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  html:not(.dlg-open) .g2,html:not(.dlg-open) .payrow{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html:not(.dlg-open) .ovpair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important}
+  html:not(.dlg-open) .closelist{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  html:not(.dlg-open) .grid{gap:12px!important}
+  /* Bedienelemente weg */
+  html:not(.dlg-open) :is(.chips,.btn,.iconbtn,.iconbtn-sm,.seg,.sheetx,.addrow,.mfind,#mFind,input[type=search],.cu-actions,.tipb,.coach,.legend-toggle,select,.flagchips button){display:none!important}
+  html:not(.dlg-open) .filters.ovtop{margin:0!important;min-height:0}
+  html:not(.dlg-open) .filters.ovtop #ovNote{display:none}
+  html:not(.dlg-open) .card{border:1px solid #d9dee6!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  html:not(.dlg-open) .chart{break-inside:avoid}
+  html:not(.dlg-open) h1{font-size:22px}
+  html:not(.dlg-open) .view .head{break-after:avoid}
+  html:not(.dlg-open) .recentlist,html:not(.dlg-open) .scroll{max-height:none!important;overflow:visible!important}
+}
+/* Zahnrad entfallen: Hilfe und Datenschutz bleiben auch schmal in der Leiste */
+@media (max-width:940px){.hdr-tools #helpBtn,.hdr-tools #pvBtn,.hdr-tools .ht-sep:first-of-type{display:inline-flex!important}.hdr-tools .ht-sep:first-of-type{display:block!important}}
+@media (max-width:420px){.hdr-tools .ht{min-width:28px;padding:0 3px}.hdr-tools .ht-sep{margin:0 2px}.hdr-tools .ht-text{padding:0 3px 0 5px}}
+@media print{
+  html:not(.dlg-open) #printHead~main .view>h1:first-of-type,html:not(.dlg-open) #printHead~main .view>.flex:first-child h1{display:none}
+  html:not(.dlg-open) .payrow{grid-template-columns:1fr!important}
+  html:not(.dlg-open) .infobtn{display:none!important}
+  html:not(.dlg-open) :is(#dTaxY,#dTaxA,#dTaxAdd,#mFind,.mfind){display:none!important}
+}
+@media print{html:not(.dlg-open) .msearch{display:none!important}}
+@media (min-width:701px) and (max-width:900px){nav.tabs button{padding:0 6px!important;font-size:12px!important}.hdr-tools .ht{min-width:28px;padding:0 4px}.hdr-tools .ht-sep{margin:0 2px}.top-inner{gap:6px!important}}
 
 </style>
 </head>
@@ -889,10 +930,11 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
     <span class="ht-sep"></span>
     <button type="button" class="ht" id="pvBtn" title="Datenschutz-Modus: Beträge unkenntlich machen" aria-label="Datenschutz-Modus"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="ht" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button type="button" class="ht" id="printBtn" title="Drucken (⌘P)" aria-label="Drucken"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10V21H7z"/><path d="M17 12h.01"/></svg></button>
     <span class="ht-sep"></span>
     <button type="button" class="ht-text" id="backupBtn" aria-haspopup="menu" title="Backup"><span class="lbl">Backup</span><svg class="hi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
-  <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
   <button type="button" data-v="data">Backup, Import & Export …</button>
@@ -1355,7 +1397,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 98; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 99; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1532,7 +1574,7 @@ function fitTabs(){}
 function closeTabMenu(){$('#setMenu').hidden=true;const k=document.getElementById('bkMenu');if(k)k.hidden=true}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=g==='book'?'month':LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
-$('#setBtn').onclick=e=>{e.stopPropagation();const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
+$('#setBtn')&&($('#setBtn').onclick=e=>{e.stopPropagation();const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'});
 $('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v==='data')openBackup();else if(b.dataset.v)show(b.dataset.v);});
 document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))closeTabMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
@@ -3294,7 +3336,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bkMenu').hidden=
 $('#bkNowM').onclick=()=>{$('#bkMenu').hidden=true;quickBackup()};
 $('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;quickRestore()};
 $('#bkAllM').onclick=()=>{$('#bkMenu').hidden=true;openBackup()};
-$('#helpBtn').onclick=()=>showHelp();
+$('#helpBtn').onclick=()=>showHelp();$('#printBtn').onclick=()=>printMenu();
 $('#pvBtn').onclick=()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')};
 $('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
 $('#dhBk').onclick=()=>openBackup();$('#dhImp').onclick=()=>show('import');$('#dhChk').onclick=()=>showDataCheck();$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setPrint').onclick=()=>printMenu();
@@ -3425,8 +3467,8 @@ const HELP=[
  ['Vermögen','Girokonto kommt automatisch aus dem Kontoauszug, Trade Republic trägst du zum Monatsende ein. Der Jahresrückblick zeigt die Entwicklung des ETF-Depots.','vermögen depot etf trade republic'],
  ['Rückgängig (↶)','Der Pfeil ↶ oben (⌘Z / Strg+Z) macht die letzten Änderungen rückgängig – z. B. einen gelöschten Posten oder einen übernommenen Import. Vor dem Wiederherstellen eines Backups merkt sich die App außerdem den alten Stand.','rückgängig undo löschen'],
  ['Daten prüfen','„Backup ⌄ → Alle Backup-Optionen …“ → „Daten prüfen …“ findet mögliche Doppelbuchungen, ungewöhnlich hohe Beträge, Posten ohne Datum und Monate ohne Gehalt. Dort kannst du auch „Sonstiges“ nachsortieren.','prüfen doppelt fehler ausreißer'],
- ['Datenschutz-Modus','Das Auge oben rechts (am Handy ⚙︎ → „Datenschutz-Modus“) macht alle Beträge unkenntlich, z. B. wenn jemand daneben sitzt. Ist er an, ist das Auge orange hinterlegt – noch einmal antippen beendet ihn.','datenschutz verbergen privat'],
- ['Drucken','⌘P / Strg+P öffnet das Druckmenü: aktuelle Seite, Monatsrückblick, Jahresrückblick oder Steuerjahr – immer im Hochformat.','drucken pdf ausdruck'],
+ ['Datenschutz-Modus','Das Auge oben rechts macht alle Beträge unkenntlich, z. B. wenn jemand daneben sitzt. Ist er an, ist das Auge orange hinterlegt – noch einmal antippen beendet ihn.','datenschutz verbergen privat'],
+ ['Drucken','Das Druckersymbol oben (⌘P / Strg+P) öffnet das Druckmenü: aktuelle Seite, Monatsrückblick, Jahresrückblick oder Steuerjahr – immer im Hochformat.','drucken pdf ausdruck'],
  ['Tastenkürzel','⌘S sichern · ⌘P drucken · ⌘Z rückgängig · ← → blättern in „Monat“ die Monate · Esc schließt Fenster.','tastatur kürzel shortcut'],
  ['Bereiche ein- und ausblenden','Blendet Bereiche aus, die du nicht brauchst (z. B. Auto & Strom, Budget).','einrichten ausblenden bereiche'],
  ['Farbgestaltung','Tipp aufs App-Symbol oben links (oder hier unter „App einrichten“): Erscheinungsbild Hell, Automatisch (wie die Systemeinstellung) oder Dunkel und neun Farben wie im Classroom-Manager – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Die Farben der Diagramme bleiben gleich, damit sich die Reihen gut unterscheiden.','farbe farben dunkel hell automatisch dark mode design theme'],
@@ -4064,7 +4106,27 @@ applyPalette(curPalette());
     menu.querySelector('.tm-upd').onclick=()=>{close();window.finanzUpdateNow?.()};
     const r=btn.getBoundingClientRect();menu.hidden=false;menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=(r.bottom+8)+'px';addEventListener('pointerdown',off,true);addEventListener('keydown',escKey,true)};}
 
+
+// ---------- Druck der aktuellen Seite: eigener Kopf, Desktop-Raster, Diagramme neu vermessen ----------
+{let prevTheme=null,printing=false;
+  const viewTitle=()=>{const v=document.querySelector('section.view.active, section.view:not([hidden]):not(.sheet)');const h1=document.querySelector(`#v-${VIEW} h1`),h=h1&&{textContent:[...h1.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('')};const tab=document.querySelector('nav.tabs button.active span');return (h&&h.textContent.trim())||(tab&&tab.textContent.trim())||'Finanz-Manager'};
+  const period=()=>{const on=document.querySelector(`#v-${VIEW} .chips .chip.on`);const note=VIEW==='overview'?($('#ovNote')?.textContent||''):'';return [on&&on.textContent.trim(),note].filter(Boolean).join(' · ')};
+  const before=()=>{if(printing||document.documentElement.classList.contains('dlg-open'))return;printing=true;
+    const d=document.documentElement;prevTheme=d.dataset.theme??null;const dark=d.dataset.theme==='dark'||(!d.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+    if(dark){d.dataset.theme='light';d.classList.add('print-light');try{render()}catch(e){}}
+    let h=$('#printHead');if(!h){h=document.createElement('div');h.id='printHead';$('main').before(h)}
+    const ic=$('#appIcon img')?.getAttribute('src')||'';
+    h.innerHTML=`<div class="ph-l">${ic?`<img src="${ic}" alt="">`:''}<div><b>${esc(viewTitle())}</b><span>${esc(period())}</span></div></div><div class="ph-r">Finanz-Manager<br>${new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}</div>`;
+    $$('details.more').forEach(d=>{d.dataset.pw2=d.open?'1':'';d.open=true});try{render()}catch(e){}
+    Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}})};
+  const after=()=>{if(!printing)return;printing=false;const d=document.documentElement;
+    if(d.classList.contains('print-light')){d.classList.remove('print-light');if(prevTheme==null)delete d.dataset.theme;else d.dataset.theme=prevTheme;try{render()}catch(e){}}
+    $$('details.more').forEach(d=>{if(d.dataset.pw2!=null&&!d.classList.contains('flat'))d.open=d.dataset.pw2==='1';delete d.dataset.pw2});$('#printHead')?.remove();setTimeout(()=>Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}}),50)};
+  addEventListener('beforeprint',before);addEventListener('afterprint',after);
+  matchMedia('print').addEventListener?.('change',e=>{e.matches?before():after()});}
+
 const NEWS = [
+  ['0.99','Besseres Drucklayout, Drucker statt Zahnrad','„Drucken → Diese Seite“ sieht jetzt aus wie am Bildschirm: Kopf mit App-Symbol, Seitentitel, Zeitraum und Datum, die Kacheln nebeneinander, Diagramme in voller Breite (auch die eingeklappten), ohne Knöpfe, Zeitraum-Leiste und Eingabefelder. Im Dunkelmodus wird hell gedruckt. Das Druckersymbol sitzt jetzt in der Werkzeugleiste oben (⌘P), das Zahnrad ist entfallen – Backup, Import & Export erreichst du über „Backup ⌄ → Alle Backup-Optionen …“. Hilfe und Datenschutz-Modus stehen jetzt auch am Handy direkt in der Leiste.'],
   ['0.98','Alles rund um Daten in einem Fenster','„Backup ⌄ → Alle Backup-Optionen …“ (oder ⚙︎ → „Backup, Import & Export …“) enthält jetzt alles: Backup mit Passwort, Speicherort und automatischer Sicherung, dazu Import & Zuordnungen, Daten prüfen, Excel- und CSV-Export, die Übersicht über deine Daten und „Alle Daten löschen“. Die eigene Ansicht „Daten, Import & Export“ ist entfallen.'],
   ['0.97','Farbgestaltung wie im Classroom-Manager','Ein Tipp aufs App-Symbol oben links öffnet die Farbgestaltung: Erscheinungsbild Hell · Automatisch · Dunkel (neu: „Automatisch“ folgt der Systemeinstellung) und neun Farben – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Dasselbe steht in der Hilfe unter „App einrichten“, dort auch „Bereiche ein- und ausblenden“. Im ⚙︎-Menü sind „App einrichten“ und „Hell / Dunkel“ deshalb entfallen. „Nach Updates suchen“ steht jetzt unten in der Farbgestaltung.'],
   ['0.96','Update-Leiste wie im Classroom-Manager','Der Hinweis „Neue Version verfügbar“ ist jetzt eine Karte unter der Kopfzeile – Text links, „Jetzt aktualisieren“ (dunkelblau) und „Später“ rechts, mit denselben Maßen und Farben wie im Classroom-Manager. Auch die grüne Meldung „Aktualisiert auf Version …“ ist angeglichen.'],
