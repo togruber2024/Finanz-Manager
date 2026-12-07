@@ -14,7 +14,7 @@
 :root{
   color-scheme: light;
   --page:#f6f6f4; --surface:#ffffff; --surface-2:#f1f1ef; --ink:#191919; --ink-2:#666666; --ink-3:#8a8a8a;
-  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --accent:#257de0; --accent-ink:#ffffff;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --accent:#2f5f9b; --accent-ink:#ffffff;
   --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
   --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --good-ink:#006c10; --bad-ink:#c22f30;
   --pos:#257de0; --neg:#ec4647; --mid:#efefef;
@@ -25,7 +25,7 @@
   :root:where(:not([data-theme="light"])){
     color-scheme: dark;
     --page:#0b0b0b; --surface:#191919; --surface-2:#232323; --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
-    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:#338ced;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:#3c6fb3;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
     --good-ink:#53c556; --bad-ink:#eb6263; --pos:#338ced; --neg:#eb6263; --mid:#383838;
     --seq0:#1d2430; --seq1:#0e3d7e; --seq2:#0f4a96; --seq3:#1757ac; --seq4:#1b64be; --seq5:#257de0; --seq6:#519ced; --seq7:#9dc8f7;
@@ -34,7 +34,7 @@
 :root[data-theme="dark"]{
     color-scheme: dark;
     --page:#0b0b0b; --surface:#191919; --surface-2:#232323; --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
-    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:#338ced;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:#3c6fb3;
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
     --good-ink:#53c556; --bad-ink:#eb6263; --pos:#338ced; --neg:#eb6263; --mid:#383838;
     --seq0:#1d2430; --seq1:#0e3d7e; --seq2:#0f4a96; --seq3:#1757ac; --seq4:#1b64be; --seq5:#257de0; --seq6:#519ced; --seq7:#9dc8f7;
@@ -400,7 +400,7 @@ nav.tabs{overflow:visible}
 section.sheet{position:relative}
 .sheetx{position:absolute;top:0;right:0;width:36px;height:36px;border-radius:50%;border:1px solid var(--ctl-border,var(--border));background:var(--surface);color:var(--ink-2);font-size:16px;cursor:pointer}
 .sheetx:hover{color:var(--ink)}
-.dropall{position:fixed;inset:0;z-index:200;background:rgba(37,125,224,.12);border:3px dashed var(--accent);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.dropall{position:fixed;inset:0;z-index:200;background:rgba(47,95,155,.10);border:3px dashed var(--accent);display:flex;align-items:center;justify-content:center;pointer-events:none}
 .dropall[hidden]{display:none}
 .dropall div{background:var(--surface);padding:16px 24px;border-radius:12px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.15)}
 .hideinfo{display:none}.hideinfo.show{display:block}
@@ -731,6 +731,10 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 /* Schrift wie im Classroom-Manager */
 .hdr-tools .ht-text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;font-weight:500;letter-spacing:normal}
 @media (min-width:941px){nav.tabs button{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14.72px}}
+/* Dunkelmodus: Textfarbe in Blau heller für Kontrast */
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(a,.catmenu .cm-link,.infobtn:hover,.infobtn.on){color:#8fb3e6!important}
+.btn.primary:hover{filter:none;background:#28528a}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .btn.primary:hover{background:#4679bd}
 
 </style>
 </head>
@@ -1223,7 +1227,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 91; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 92; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1488,7 +1492,7 @@ function rOverview(){
   const rows=CATS.map(c=>[c,sum(ms.map(o=>o.cats[c.k]))]).sort((a,b)=>b[1]-a[1]);
   const tot=sum(rows.map(r=>r[1])); const mx=Math.max(1,...rows.map(r=>r[1]));
   {const tiles=$$('#ovKpis .tile');const yms=ms.map(o=>o.ym).join(',');[0,1,2].forEach(i=>{if(tiles[i]){tiles[i].dataset.dp=yms;tiles[i].classList.add('tap')}})}
-  $('#ovShare').innerHTML='<table class="md-click">'+rows.map(([c,v])=>`<tr data-dcp="${c.k}|${ms.map(o=>o.ym).join(',')}"><td style="width:190px">${c.n}</td><td><div class="bar"><div style="width:${Math.max(0,v/mx*100)}%;background:var(--accent)"></div></div></td><td class="num" style="width:56px">${pct(tot?v/tot:0,0)}</td><td class="num" style="width:100px">${fmt0(v)}</td><td class="num muted" style="width:100px">Ø ${fmt0(CUR?avg(last12.map(o=>o.cats[c.k]||0)):(ms.length?v/ms.length:0))}</td></tr>`).join('')+
+  $('#ovShare').innerHTML='<table class="md-click">'+rows.map(([c,v])=>`<tr data-dcp="${c.k}|${ms.map(o=>o.ym).join(',')}"><td style="width:190px">${c.n}</td><td><div class="bar"><div style="width:${Math.max(0,v/mx*100)}%;background:var(--s1)"></div></div></td><td class="num" style="width:56px">${pct(tot?v/tot:0,0)}</td><td class="num" style="width:100px">${fmt0(v)}</td><td class="num muted" style="width:100px">Ø ${fmt0(CUR?avg(last12.map(o=>o.cats[c.k]||0)):(ms.length?v/ms.length:0))}</td></tr>`).join('')+
     `<tr class="total"><td>Gesamt</td><td></td><td></td><td class="num">${fmt0(tot)}</td><td class="num muted">Ø ${fmt0(CUR?aExp:(ms.length?tot/ms.length:0))}</td></tr></table>`;
   const ins=[];
   if(ms.length){
@@ -1545,7 +1549,7 @@ function rMonth(){rMisc();
     kpi('Werbungskosten',fmt(o.wk),'Merkmal „W“');
   const cmpC=CATS.filter(c=>o.cats[c.k]||avg(prev12.map(x=>x.cats[c.k]))>1);
   chart('cMonthCmp',{type:'bar',data:{labels:cmpC.map(c=>c.n),datasets:[
-    {label:'Dieser Monat',data:cmpC.map(c=>o.cats[c.k]),backgroundColor:css('--accent'),...barStyle,borderSkipped:false},
+    {label:'Dieser Monat',data:cmpC.map(c=>o.cats[c.k]),backgroundColor:css('--s1'),...barStyle,borderSkipped:false},
     {label:'Ø 12 Monate',data:cmpC.map(c=>avg(prev12.map(x=>x.cats[c.k]))),backgroundColor:css('--axis'),...barStyle,borderSkipped:false}]},
     options:baseOpts({indexAxis:'y',scales:{x:{...baseOpts().scales.y,grid:{color:css('--grid')}},y:{...baseOpts().scales.x,ticks:{color:css('--ink-2'),font:{size:11},autoSkip:false}}},
       plugins:{...baseOpts().plugins,tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.parsed.x)}`}}}})});
@@ -1985,7 +1989,7 @@ function rAnalysis(){
   const sc=$('#aSeasonCat'); if(!sc.options.length){sc.innerHTML=catSel;sc.onchange=rAnalysis}
   const sv=sc.value; const f=o=>sv==='exp'?o.exp:o.cats[sv];
   const byM=MN.map((_,i)=>L.filter(o=>+o.ym.slice(5)===i+1).map(f));
-  chart('cSeason',{type:'bar',data:{labels:MN,datasets:[{label:'Ø',data:byM.map(avg),backgroundColor:css('--accent'),...barStyle}]},
+  chart('cSeason',{type:'bar',data:{labels:MN,datasets:[{label:'Ø',data:byM.map(avg),backgroundColor:css('--s1'),...barStyle}]},
     options:baseOpts({plugins:{...baseOpts().plugins,tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>` Ø ${fmt(c.parsed.y)} (aus ${byM[c.dataIndex].length} Jahren)`}}}})});
   const hc=$('#aHeatCat'); if(!hc.options.length){hc.innerHTML=`<option value="exp">Ausgaben gesamt</option><option value="save">Ersparnis</option>`+CATS.map(c=>`<option value="${c.k}">${c.n}</option>`).join('');hc.onchange=rAnalysis}
   const hv=hc.value; const hf=o=>hv==='exp'?o.exp:hv==='save'?o.save:o.cats[hv];
@@ -2014,7 +2018,7 @@ function rAnalysis(){
   const tx=S.tx.filter(t=>t.cat===tc.value&&(ty.value==='all'||t.ym.startsWith(ty.value))&&t.amt>0);
   const g={};for(const t of tx){const k=normKey(t.desc);(g[k]=g[k]||{n:t.desc||k,s:0,c:0}).s+=t.amt;g[k].c++}
   const top=Object.values(g).sort((a,b)=>b.s-a.s).slice(0,12); const mx2=top[0]?.s||1;
-  $('#aTop').innerHTML='<table class="md-click">'+top.map(o=>`<tr data-dmer="${esc(o.n)}"><td style="width:38%">${esc(o.n)}</td><td><div class="bar"><div style="width:${o.s/mx2*100}%;background:var(--accent)"></div></div></td><td class="num" style="width:90px">${fmt0(o.s)}</td><td class="num muted small" style="width:110px">${o.c}× · Ø ${fmt(o.s/o.c)}</td></tr>`).join('')+'</table>';
+  $('#aTop').innerHTML='<table class="md-click">'+top.map(o=>`<tr data-dmer="${esc(o.n)}"><td style="width:38%">${esc(o.n)}</td><td><div class="bar"><div style="width:${o.s/mx2*100}%;background:var(--s1)"></div></div></td><td class="num" style="width:90px">${fmt0(o.s)}</td><td class="num muted small" style="width:110px">${o.c}× · Ø ${fmt(o.s/o.c)}</td></tr>`).join('')+'</table>';
   const by=$('#aBigYear').value;
   const big=S.tx.filter(t=>!t.fix&&CATS.some(c=>c.k===t.cat)&&(by==='all'||t.ym.startsWith(by))).sort((a,b)=>b.amt-a.amt).slice(0,25);
   $('#aBig').innerHTML='<table class="md-click"><tr><th>Monat</th><th>Posten</th><th>Gruppe</th><th class="num">Betrag</th></tr>'+big.map(t=>`<tr data-dmer="${esc(t.desc)}"><td class="muted small">${ymLabel(t.ym)}</td><td>${esc(t.desc)}</td><td class="small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')+'</table>';
@@ -2823,9 +2827,9 @@ function rGiro(){
     {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
     {label:'Ø '+prev.length+' Monate',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
-    {label:mName,data:curve,borderColor:css('--accent'),borderWidth:2.5,pointRadius:0,stepped:true,order:0,
+    {label:mName,data:curve,borderColor:css('--s1'),borderWidth:2.5,pointRadius:0,stepped:true,order:0,
       // Farbe je Abschnitt: grün unter dem Ø, rot darüber, blau fast genau darauf (±2 %)
-      segment:avgC?{borderColor:c=>{const i=c.p1DataIndex,v=curve[i],a=avgC[i];if(v==null||a==null)return css('--accent');const tol=Math.max(15,Math.abs(a)*0.02);return v<a-tol?css('--good-ink'):v>a+tol?css('--bad-ink'):css('--accent')}}:undefined}]},
+      segment:avgC?{borderColor:c=>{const i=c.p1DataIndex,v=curve[i],a=avgC[i];if(v==null||a==null)return css('--s1');const tol=Math.max(15,Math.abs(a)*0.02);return v<a-tol?css('--good-ink'):v>a+tol?css('--bad-ink'):css('--s1')}}:undefined}]},
     options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>'bis zum '+it[0].label+'.',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
 }
 
@@ -3541,7 +3545,7 @@ function showMerchant(desc){
     [['In der Suche öffnen','primary',()=>{show('search');$('#sCat').value='';$('#sFlag').value='';$('#sQ').value=name;rSearch()}]]);
   $('#dlg').style.maxWidth='640px'; suppressTips();
   const yms=[];let y=NOW_YM;for(let i=0;i<24;i++){yms.unshift(y);y=prevYm(y)}
-  setTimeout(()=>chart('cMer',{type:'bar',data:{labels:yms.map(ymLabel),datasets:[{label:name,data:yms.map(m=>r2(sum(L.filter(t=>t.ym===m).map(t=>t.amt)))),backgroundColor:css('--accent'),...barStyle}]},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:false}}})}),30);
+  setTimeout(()=>chart('cMer',{type:'bar',data:{labels:yms.map(ymLabel),datasets:[{label:name,data:yms.map(m=>r2(sum(L.filter(t=>t.ym===m).map(t=>t.amt)))),backgroundColor:css('--s1'),...barStyle}]},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:false}}})}),30);
 }
 // Klick-Ziele überall: data-dm (Monat), data-dp (Zeitraum), data-dc (Monat|Gruppe), data-dcp (Gruppe|Monate), data-dmer (Händler/Vertrag)
 document.addEventListener('click',e=>{const el=e.target.closest('[data-dm],[data-dp],[data-dc],[data-dcp],[data-dmer]');if(!el||e.target.closest('input,select,button:not([data-dm]):not([data-dp])'))return;
@@ -3874,6 +3878,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.92','Dunkelblau wie im Classroom-Manager','Knöpfe, Umschalter, Häkchen, Merkmale und Links sind jetzt im Dunkelblau des Classroom-Managers. Die Diagrammfarben bleiben, damit sich die Reihen gut unterscheiden.'],
   ['0.91','Bereiche wie im Classroom-Manager','Die Bereiche oben (Übersicht, Buchungen …) sitzen jetzt in einer grauen Leiste, der gewählte Bereich ist dunkelblau – wie Sitzplan/Unterricht/Noten im Classroom-Manager. „+“ hat dasselbe Dunkelblau.'],
   ['0.90','Aufgeräumt','Steuererstattungen stehen jetzt unter „Gehalt & Steuer“, Notizen unten in „Buchungen“ (beim Monat), eigene Namen für Umbuchungen bei „Import & Zuordnungen“. „Sonstiges“ nachsortieren findest du in „Daten prüfen“. Der Pfeil ⬆ in der Leiste ist weg – „Backup ⌄ → Wiederherstellen …“ öffnet jetzt jede Datei, auch Kontoauszüge und Gehaltsmitteilungen.'],
   ['0.89','Werkzeugleiste wie im Classroom-Manager','Symbole ohne eigenen Rahmen in einer weißen Leiste, „Backup ⌄“ als schlichter Textknopf, Backup-Menü mit denselben Abständen, Farben und Symbolen wie im Classroom-Manager. Rückgängig ist orange, der Zähler der Glocke sitzt über dem Symbol.'],
