@@ -1104,7 +1104,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 77; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 78; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1417,7 +1417,11 @@ function rMonth(){
   const idx=yms.indexOf(CUR_M); const prev12=agg().list.slice(Math.max(0,idx-12),idx).filter(x=>x.complete);
   const aExp=avg(prev12.map(x=>x.exp));
   $('#mKpis').innerHTML=kpi('Einnahmen',fmt(o.inc),`Gehalt ${fmt(o.salary)}${o.extra?' · Sonstiges '+fmt(o.extra):''}${o.sales?' · Verkäufe '+fmt(o.sales):''} · Zinsen ${fmt(o.interest)}`)+
-    kpi('Ausgaben',fmt(o.exp),prev12.length?deltaTxt(o.exp,aExp,false,'ggü. Ø 12 Monate'):'')+
+    kpi('Ausgaben',fmt(o.exp),(()=>{if(!prev12.length)return '';if(CUR_M!==NOW_YM||o.complete)return deltaTxt(o.exp,aExp,false,'ggü. Ø 12 Monate');
+      // laufender Monat: mit dem Durchschnitt bis zum selben Tag vergleichen, nicht mit ganzen Monaten
+      const day=new Date().getDate(), A=spendAvgTo(CUR_M,day);
+      if(A!=null)return deltaTxt(o.exp,A,false,`ggü. Ø bis zum ${day}. (${fmt0(A)})`);
+      const n=new Date(+CUR_M.slice(0,4),+CUR_M.slice(5),0).getDate(), pr=aExp*day/n;return deltaTxt(o.exp,pr,false,`ggü. Ø anteilig bis zum ${day}. (${fmt0(pr)})`)})())+
     kpi('Ersparnis',fmt(o.save),'Sparquote '+pct(o.inc?o.save/o.inc:0)+(o.complete?'':' · Monat noch offen'))+
     kpi('Werbungskosten',fmt(o.wk),'Merkmal „W“');
   const cmpC=CATS.filter(c=>o.cats[c.k]||avg(prev12.map(x=>x.cats[c.k]))>1);
@@ -2636,6 +2640,11 @@ function showRecon(ym,upto){
     <div style="max-height:30vh;overflow:auto">${li(R.tOnly,t=>`<tr><td>${t.d?dmy(t.d):'–'}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`)}</div>`,[['Schließen','primary']]);
   $('#dlg').style.maxWidth='640px';
 }
+// Ø der Vormonate (Kontoauszug-Tagessummen) bis zu einem Tag – wie in der Karte „Ausgaben im Monat“
+function spendAvgTo(ym,day){const keys=Object.keys(S.spend||{});if(!keys.length)return null;
+  const covered=m=>{const k=keys.filter(x=>x.startsWith(m)).sort();return k.length&&k[0]<=m+'-05'&&k[k.length-1]>=m+'-25'};
+  const v=[];let m=ym;for(let i=0;i<12;i++){m=prevYm(m);if(covered(m)){const c=spendCurve(m);v.push(c[Math.min(day,31)-1])}}
+  return v.length>=3?avg(v):null}
 function quantile(a,q){const s=a.slice().sort((x,y)=>x-y);if(!s.length)return null;const p=(s.length-1)*q,i=Math.floor(p);return s[i]+(s[Math.min(i+1,s.length-1)]-s[i])*(p-i)}
 function rGiro(){
   const el=$('#ovGiro'); if(!el) return;
@@ -3537,6 +3546,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.78','Fairer Vergleich im laufenden Monat','„Ausgaben“ im laufenden Monat vergleicht jetzt mit dem Durchschnitt bis zum selben Tag der Vormonate (z. B. bis zum 7.), nicht mehr mit ganzen Monaten.'],
   ['0.77','Suche im Monat','Die Leiste „Monat | Suche“ ist weg. Gesucht wird direkt im Monat über das Suchfeld oben rechts (Enter); in der Suche führt „‹ Monat“ zurück.'],
   ['0.76','Ruhigere Monatsliste','Die grauen Kästchen F/O/W/T sind weg – ein Posten zeigt nur noch die Merkmale, die er hat. Geändert werden sie zusammen mit der Gruppe: Farbpunkt antippen, unten im Menü Fixkosten/Vertrag, online gekauft, Werbungskosten oder Tanken an- und abhaken.'],
   ['0.75','Gehalt als Kreisdiagramm','„Brutto, Lohnsteuer, Netto“ lässt sich auf ein Kreisdiagramm umschalten: Wohin das Brutto eines Jahres geht – Netto, Lohnsteuer, Kirchensteuer & Soli, sonstige Abzüge. Die Jahre darüber wechseln per Tipp.'],
