@@ -464,6 +464,7 @@ details.more[open]>summary{margin-bottom:16px}
 html.dlg-open,html:has(dialog[open]){overflow:hidden}
 html.dlg-open body{overflow:hidden;overscroll-behavior:none}
 dialog{overscroll-behavior:contain}
+details.more.flat>summary{display:none}
 
 </style>
 </head>
@@ -917,7 +918,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 55; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 56; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1107,7 +1108,7 @@ function show(v){
 }
 const syncHdr=()=>document.documentElement.style.setProperty('--hdr-h',$('header.top').offsetHeight+'px');addEventListener('resize',syncHdr);setTimeout(syncHdr,0);
 function closeSheet(){show(PREV_VIEW||'overview')}
-function rOvIns(){const el=$('#ovIns');if(!el)return;const D=insightData();if(!D){el.innerHTML='';return}
+function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.innerHTML='';return}const D=insightData();if(!D){el.innerHTML='';return}
   const pick=[...D.R,...D.T].slice(0,2);
   el.innerHTML=`<div class="ovins-h"><h2>Hinweise</h2><button type="button" class="btn sm" data-insall>Alle Einblicke ›</button></div><div class="grid g2 mb">${pick.map(insCard).join('')}</div>`;
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
@@ -1136,7 +1137,7 @@ function deltaTxt(cur,prev,goodUp=true,suffix='ggü. Vorjahreszeitraum'){
   return `<span class="${good?'up-good':'down-bad'}">${d>=0?'▲':'▼'} ${pct(Math.abs(d))}</span> ${suffix}`;
 }
 function rOverview(){
-  rangeChips($('#ovRange'),OV_RANGE,k=>{OV_RANGE=k;rOverview()});
+  rangeChips($('#ovRange'),OV_RANGE,k=>{OV_RANGE=k;render()});
   const CUR=OV_RANGE==='cur';
   const ms=monthsIn(OV_RANGE);
   const inc0=agg().list.filter(o=>!o.complete&&(o.inc||o.exp)).map(o=>ymLong(o.ym));
@@ -1144,6 +1145,8 @@ function rOverview(){
   $('#ovGiro').style.display=CUR?'':'none';
   $('#ovRecent').style.display=CUR?'':'none';
   $('.ovpair').style.display=CUR?'':'none';
+  {const m=$('#ovMore');if(!CUR){if(!m.classList.contains('flat'))m.dataset.was=m.open?'1':'';m.classList.add('flat');m.open=true}else if(m.classList.contains('flat')){m.classList.remove('flat');m.open=m.dataset.was==='1'}}
+  $('#ovClose').style.display=CUR?'':'none';
   const last12=agg().list.filter(o=>o.complete).slice(-12);
   const inc=sum(ms.map(o=>o.inc)), exp=sum(ms.map(o=>o.exp)), sv=inc-exp;
   const {months}=agg();
@@ -2916,6 +2919,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.56','Übersicht für vergangene Zeiträume','Bei „Letzte 12 Monate“, einem Jahr oder „Alles“ stehen die Diagramme jetzt direkt unter den vier Kacheln – ohne Hinweise und Monatsabschluss.'],
   ['0.55','Fenster ruhiger','Ist ein Fenster offen, scrollt der Hintergrund nicht mehr mit. Reine Info-Fenster haben nur noch das ✕ statt „Schließen“. Die Gutschrift für deine Eltern wird jetzt auch in „Ausgaben im Monat“ abgezogen.'],
   ['0.54','Gutschriften im Monatsverlauf','Von Hand erfasste Gutschriften (z. B. „+160 € bar von den Eltern zurück“) werden jetzt auch in der Karte „Ausgaben im Monat“ abgezogen – an ihrem Datum. Ein Einkauf für jemand anderen ist damit dort ebenfalls ±0.'],
   ['0.53','Konto ↔ Posten abgleichen','Die Karte „Ausgaben im Monat“ zählt, was laut Kontoauszug abgegangen ist, die Kachel „Ausgaben“ die erfassten Posten. Weichen beide ab, zeigt die Karte den Unterschied, und „Was fehlt?“ listet die Buchungen ohne Posten (z. B. Bargeld, Vorgemerktes) und die Posten ohne Buchung.'],
