@@ -778,7 +778,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <div><b>Gehaltsmitteilung hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">Gescannte PDF mit Texterkennung · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div></label>
   <div class="grid g4 kpis" id="pKpis"></div>
   <div class="grid g2 mb payrow">
-    <div class="card"><div class="head"><div><h2>Brutto, Lohnsteuer, Netto</h2><p class="desc">laufender Monat laut Abrechnung (ohne Nachzahlungen)</p></div></div><div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Gesamtbrutto</span><span><i class="sw" style="background:var(--s3)"></i>Netto</span><span><i class="sw" style="background:var(--s8)"></i>Lohnsteuer</span></div><div class="chart"><canvas id="cPay"></canvas></div></div>
+    <div class="card"><div class="head"><div><h2>Brutto, Lohnsteuer, Netto</h2><p class="desc" id="pChartDesc">laufender Monat laut Abrechnung (ohne Nachzahlungen)</p></div><div class="seg seg-sm" id="pMode"><label><input type="radio" name="pMode" value="bar"><span>Säulen</span></label><label><input type="radio" name="pMode" value="pie"><span>Kreis</span></label></div></div><div class="chips" id="pYears" hidden style="margin:4px 0 8px"></div><div class="legend" id="lgPay"></div><div class="chart"><canvas id="cPay"></canvas></div></div>
     <div class="card"><div class="head"><div><h2>Abrechnungen</h2><p class="desc">✓ = Überweisungsbetrag stimmt mit dem Gehalt im Monat überein</p></div></div><div class="scroll" id="pList"></div></div>
   </div>
   <div class="card mb"><div class="head"><div><h2>Steuerjahr</h2><p class="desc">Zusammenstellung für die Steuererklärung: Arbeitslohn und Lohnsteuer, Werbungskosten, Versicherungen, Gesundheit, Steuerbescheid</p></div><div class="flex"><select id="pTaxY"></select><button class="btn" id="pTaxShow">Ansehen & drucken</button><button class="btn" id="pTaxXlsx">Excel</button></div></div><div id="pTaxPrev"></div></div>
@@ -1091,7 +1091,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 74; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 75; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2028,6 +2028,8 @@ function wealthDialog(date){
       save();render();toast('Gespeichert')}]]);
 }
 $('#wNew').onclick=()=>wealthDialog();
+$('#pMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-pmode',e.target.value)}catch(x){}rPay()});
+$('#pYears').addEventListener('click',e=>{const b=e.target.closest('[data-py]');if(b){PAY_Y=b.dataset.py;rPay()}});
 $('#wMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-wmode',e.target.value)}catch(x){}rWealth()});
 $('#wTbl').addEventListener('click',e=>{const b=e.target.closest('[data-wedit]');if(b)wealthDialog(b.dataset.wedit)});
 
@@ -2250,6 +2252,16 @@ function showSlip(ym){
     [['Löschen','danger',()=>{delete S.payslips[ym];save();rPay();toast('Gelöscht')}],['Bearbeiten','',()=>reviewSlip(JSON.parse(JSON.stringify(s)))],['Drucken','primary',()=>{showSlip(ym);setTimeout(()=>window.print(),300)}]]);
   $('#dlg').style.maxWidth='900px';
 }
+let PAY_Y=null;
+// Jahr aus den Abrechnungen: jeder Monat übernimmt die zuletzt gültige Abrechnung (sie kommt nur bei Änderungen)
+function payYear(y,P){
+  const last=y<String(new Date().getFullYear())?12:new Date().getMonth()+1; let n=0,brutto=0,net=0,lst=0,kst=0;
+  for(let m=1;m<=last;m++){const ym=y+'-'+String(m).padStart(2,'0');const s=P.filter(x=>x.ym<=ym).pop();if(!s)continue;
+    const rows=s.rows||[], g=slipVal(s,/Gesamtbrutto/)||0, nt=slipVal(s,/Nettobez/)||0;if(!g)continue;n++;brutto+=g;net+=nt;
+    lst+=-rows.filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0);
+    kst+=-rows.filter(r=>/Kirchen|Solid|^Soli/i.test(r.label)).reduce((a,r)=>a+(r.monat||0),0)}
+  return {n,brutto,net,lst,kst,oth:Math.max(0,brutto-net-lst-kst)};
+}
 function rPay(){
   const P=Object.values(S.payslips||{}).sort((a,b)=>a.ym.localeCompare(b.ym));
   const last=P[P.length-1];
@@ -2261,10 +2273,26 @@ function rPay(){
     kpi('Netto zuletzt',last?fmt(slipVal(last,/Nettobez/)):'–',last?'Gesamtbrutto '+fmt(slipVal(last,/Gesamtbrutto/)):'')+
     kpi('Steuerpfl. Brutto '+y,bruttoY!=null?fmt0(bruttoY):'–','laut letzter Abrechnung (Jahressumme)')+
     kpi('Lohnsteuer '+y,lstY!=null?fmt0(lstY):'–',bruttoY&&lstY?'Anteil '+pct(lstY/bruttoY):'');
+  let PM='bar';try{PM=localStorage.getItem('finanz-manager-pmode')||'bar'}catch(e){} $$('#pMode input').forEach(r=>r.checked=r.value===PM);
+  $('#pYears').hidden=PM!=='pie';
+  if(PM==='pie'&&P.length){
+    const ys=[...new Set(P.map(s=>s.ym.slice(0,4)))]; const nowY=String(new Date().getFullYear()); if(!ys.includes(nowY)&&P.some(s=>s.ym<nowY))ys.push(nowY); ys.sort();
+    if(!PAY_Y||!ys.includes(PAY_Y))PAY_Y=ys[ys.length-1];
+    $('#pYears').innerHTML=ys.map(y=>`<button type="button" class="chip ${y===PAY_Y?'on':''}" data-py="${y}">${y}</button>`).join('');
+    const Y=payYear(PAY_Y,P); const cols=[css('--s3'),css('--s8'),css('--s5')||'#f0a03a',css('--s2')];
+    const parts=[['Netto',Y.net],['Lohnsteuer',Y.lst],['Kirchensteuer & Soli',Y.kst],['Sonstige Abzüge',Y.oth]].map((p,i)=>[...p,cols[i]]).filter(p=>p[1]>0.5);
+    $('#pChartDesc').textContent=`Gesamtbrutto ${fmt0(Y.brutto)} in ${Y.n} Monat${Y.n===1?'':'en'} ${PAY_Y}${PAY_Y===String(new Date().getFullYear())?' (bisher)':''} – laufende Bezüge laut den Abrechnungen, ohne Nachzahlungen`;
+    $('#lgPay').innerHTML=parts.map(p=>`<span><i class="sw" style="background:${p[2]}"></i>${p[0]} <b>${fmt0(p[1])}</b> <span class="muted">${pct(p[1]/Y.brutto,1)}</span></span>`).join('');
+    chart('cPay',{type:'doughnut',data:{labels:parts.map(p=>p[0]),datasets:[{data:parts.map(p=>r2(p[1])),backgroundColor:parts.map(p=>p[2]),borderColor:css('--surface'),borderWidth:2,hoverOffset:6}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.parsed)} (${pct(c.parsed/Y.brutto,1)})`}}}}});
+  } else {
+  $('#pChartDesc').textContent='laufender Monat laut Abrechnung (ohne Nachzahlungen)';
+  $('#lgPay').innerHTML='<span><i class="sw" style="background:var(--s1)"></i>Gesamtbrutto</span><span><i class="sw" style="background:var(--s3)"></i>Netto</span><span><i class="sw" style="background:var(--s8)"></i>Lohnsteuer</span>';
   chart('cPay',{type:'bar',data:{labels:P.map(s=>ymLabel(s.ym)),datasets:[
     {label:'Gesamtbrutto',data:P.map(s=>slipVal(s,/Gesamtbrutto/)),backgroundColor:css('--s1'),...barStyle},
     {label:'Netto',data:P.map(s=>slipVal(s,/Nettobez/)),backgroundColor:css('--s3'),...barStyle},
     {label:'Lohnsteuer',data:P.map(s=>-(P&&((s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0)))),backgroundColor:css('--s8'),...barStyle}]},options:baseOpts()});
+  }
   $('#pList').innerHTML=P.length?'<table><tr><th>Monat</th><th>Änderung</th><th class="num">Brutto</th><th class="num">Lohnsteuer</th><th class="num">Netto</th><th class="num">Überweisung</th><th></th></tr>'+P.slice().reverse().map(s=>{
     const ub=slipVal(s,/Überweisung|Uberweisung/), sal=S.months[s.ym]?.salary; const ok=ub!=null&&sal!=null&&Math.abs(ub-sal)<0.005;
     const lst=(s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0);
@@ -3490,6 +3518,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.75','Gehalt als Kreisdiagramm','„Brutto, Lohnsteuer, Netto“ lässt sich auf ein Kreisdiagramm umschalten: Wohin das Brutto eines Jahres geht – Netto, Lohnsteuer, Kirchensteuer & Soli, sonstige Abzüge. Die Jahre darüber wechseln per Tipp.'],
   ['0.74','Legenden unten','Die Legenden stehen jetzt überall unter den Diagrammen.'],
   ['0.73','Vermögen als Säulen','„Vermögen nach Konto“ lässt sich zwischen Fläche und gestapelten Säulen umschalten; die Wahl merkt sich die App.'],
   ['0.72','Glocke','Die Zahl an der Glocke sitzt jetzt wie im Classroom-Manager als kleine Pille über dem Symbol.'],
