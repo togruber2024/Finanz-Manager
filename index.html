@@ -758,7 +758,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 30; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 31; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2066,21 +2066,42 @@ function giroMonthCurve(ym,keys,upto){
 function isoDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function nextDay(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+1);return isoDay(d)}
 function spendUpdate(anchors,rows){
+  // Buchungen je Tag als Mehrfachmenge von Beträgen speichern und über alle Importe vereinigen
+  // (größte Anzahl je Betrag gewinnt). So ergänzen sich PDF-Auszüge und CSV-Exporte, und eine
+  // unvollständige Datei kann einen Tag nicht mehr „verkleinern“.
   const bk=b=>b.date+'|'+b.amt+'|'+b.text.slice(0,50);
   const kind=new Map(rows.map(r=>[bk(r.b),r.kind]));
-  S.spend=S.spend||{}; let n=0;
+  const excl=k=>k==='salary'||k==='transfer'||k==='sale';
+  S.spend=S.spend||{}; S.spendD=S.spendD||{}; let n=0, pendNew=null; const touched=new Set();
   for(const a of anchors){
     if(!a.list||!a.list.length) continue;
-    // vorgemerkte Abbuchungen zählen schon mit (sie gehen ja ab) – außer Umbuchungen aufs eigene Konto
-    const pend=(a.pending||[]).filter(b=>b.amt<0&&!['transfer','salary','sale'].includes(classifyBooking(b).kind));
-    const all=[...a.list,...pend];
-    const ds=all.map(b=>b.date).sort(), day={};
-    for(let d=ds[0],i=0;d<=ds[ds.length-1]&&i<400;d=nextDay(d),i++) day[d]=0;
-    for(const b of all){const k=kind.get(bk(b));if(k==='salary'||k==='transfer'||k==='sale')continue;day[b.date]=r2((day[b.date]||0)-b.amt)}
-    for(const d in day){if(S.spend[d]==null)n++;S.spend[d]=day[d]}
+    const ds=a.list.map(b=>effDate(b)).sort(); const day={};
+    for(let d=ds[0],i=0;d<=ds[ds.length-1]&&i<400;d=nextDay(d),i++) day[d]={};
+    for(const b of a.list){const k=b.amt.toFixed(2)+(excl(kind.get(bk(b)))?'x':''),d=effDate(b);(day[d]=day[d]||{})[k]=(day[d][k]||0)+1}
+    for(const d in day){
+      const cur=S.spendD[d]||(S.spendD[d]={}); if(S.spend[d]==null)n++;
+      for(const k in day[d]) cur[k]=Math.max(cur[k]||0,day[d][k]);
+      touched.add(d);
+    }
+    if(a.pending){pendNew=pendNew||{};for(const b of a.pending){if(b.amt>=0||['transfer','salary','sale'].includes(classifyBooking(b).kind))continue;const d=effDate(b);(pendNew[d]=pendNew[d]||[]).push(r2(b.amt))}}
   }
-  if(n) save();
+  if(pendNew){for(const d of Object.keys(S.spendPend||{}))touched.add(d);S.spendPend=pendNew;for(const d in pendNew)touched.add(d)}
+  // alte Tage (älter als 15 Monate) aus dem Detailspeicher entfernen
+  const cut=isoDay(new Date(new Date().getFullYear(),new Date().getMonth()-15,1));
+  for(const d of Object.keys(S.spendD)) if(d<cut) delete S.spendD[d];
+  for(const d of touched) S.spend[d]=spendDay(d);
+  if(touched.size) save();
   return n;
+}
+function spendDay(d){
+  let v=0; const D=S.spendD[d]||{};
+  for(const k in D){if(k.endsWith('x'))continue;v-=(+k)*D[k]}
+  for(const a of (S.spendPend||{})[d]||[]){
+    // vorgemerkt: nur zählen, solange dieselbe Abbuchung nicht schon gebucht ist (bis 5 Tage später)
+    let dd=d,booked=false;for(let i=0;i<6&&!booked;i++,dd=nextDay(dd)){const x=S.spendD[dd];if(x&&x[a.toFixed(2)])booked=true}
+    if(!booked)v-=a;
+  }
+  return r2(v);
 }
 function spendCurve(ym,upto){
   const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), out=[]; let run=0;
@@ -2457,6 +2478,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.31','Ausgaben-Verlauf zuverlässiger','Importierte Kontoauszüge und CSV-Dateien ergänzen sich jetzt im Ausgaben-Verlauf, statt sich gegenseitig zu überschreiben: Fehlt in einer neuen CSV eine Buchung (z. B. die Debeka), bleibt sie aus dem früheren Import erhalten. Kartenzahlungen zählen am Kauftag statt am (späteren) Buchungstag.'],
   ['0.30','Kennzahlen oben','Einnahmen, Ausgaben, Ersparnis und Nettovermögen stehen jetzt direkt unter der Zeitraum-Leiste ganz oben; auf dem iPhone kompakt zu zweit nebeneinander.'],
   ['0.29','Vorgemerkte Umsätze','Vorgemerkte Abbuchungen aus der DKB-CSV zählen jetzt schon in „Ausgaben im Monat“ mit (übernommen als Posten werden sie weiterhin erst, wenn sie gebucht sind). Vorher fehlten sie im Verlauf, z. B. die Debeka.'],
   ['0.28','Zuletzt erfasst','Neu in der Übersicht: die zuletzt erfassten Posten mit Zeitpunkt, Monat, Gruppe und Betrag – antippen öffnet den Monat und hebt den Posten hervor.'],
