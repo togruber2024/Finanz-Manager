@@ -600,6 +600,10 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
 :focus:not(:focus-visible){outline:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:430px){.top-inner{gap:6px}}
+/* Diagramme dürfen nie über ihre Karte hinausragen */
+.ovpair>div,.grid>*{min-width:0}
+.chart{min-width:0;max-width:100%;overflow:hidden}
+.chart canvas{max-width:100%!important}
 
 </style>
 </head>
@@ -1069,7 +1073,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 65; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 66; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3449,6 +3453,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.66','Diagramm-Korrektur','Die Kurve „Ausgaben im Monat“ ragte auf dem iPad teils über ihre Karte in die Posten-Liste hinein – behoben.'],
   ['0.65','Noch mehr aus dem Classroom-Manager','↶ Rückgängig oben (⌘Z) für die letzten Änderungen. ← → blättern in „Monat“. Die App öffnet dort, wo du aufgehört hast. Hilfe mit Suche, „App einrichten“ (Bereiche ausblenden) und „Daten prüfen“ (Doppelbuchungen, Ausreißer, Lücken) im ⚙︎-Menü. Einmalige Tipps beim ersten Mal. Automatische Sicherung in einen Ordner (Mac/PC mit Chrome oder Edge); ⬆ lange drücken lädt das neueste Backup daraus. ⌘P öffnet ein Druckmenü: Seite, Monats-, Jahresrückblick oder Steuerjahr. Das ✕ sitzt app-weit einheitlich oben rechts. Die Kurve „Ausgaben im Monat“ ist grün, solange sie unter dem Durchschnitt liegt, und rot darüber.'],
   ['0.64','Fenster wie im Classroom-Manager','⬇ ⬆ sitzen jetzt direkt links vom Zahnrad. Fenster schließen mit ✕, Esc oder einem Klick daneben; die Knöpfe unten sind gleich breit und größer, auf dem iPhone öffnen Fenster als Blatt von unten mit fester Knopfleiste.'],
   ['0.63','⬇ Sichern · ⬆ Öffnen','Backup und Import sind jetzt ein Doppelknopf oben rechts: ⬇ speichert sofort ein Backup (gedrückt halten oder Rechtsklick: Backup-Fenster mit Passwort und Rückgängig), ⬆ öffnet beliebige Dateien – Backup, Kontoauszug (PDF/CSV), PayPal- und Amazon-Liste, Gehaltsmitteilung. Die App erkennt selbst, wohin welche Datei gehört. Das gilt auch beim Hineinziehen ins Fenster.'],
