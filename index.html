@@ -340,7 +340,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .ovpair .recent .rc{width:14px;padding-right:0}
 .ovpair .recent td{padding-top:7px;padding-bottom:7px}
 @media (max-width:1100px){.ovpair{grid-template-columns:1fr}.ovpair .recent .rc .cn{display:inline}.ovpair .recent .rc{width:auto}}
-.entry{grid-template-columns:minmax(0,1fr) 46px 74px auto 18px;gap:4px}.addrow{grid-template-columns:minmax(0,1fr) 46px 84px 40px}
+.entry{grid-template-columns:12px minmax(0,1fr) 46px 74px auto 18px;gap:4px}.addrow{grid-template-columns:minmax(0,1fr) 46px 84px 40px}
 .entry input.dt,.addrow input.dt{width:46px;font-size:13px;text-align:center;padding-left:4px!important;padding-right:4px!important;font-variant-numeric:tabular-nums}
 .entry input.dt::placeholder,.addrow input.dt::placeholder{color:var(--ink-3)}
 .entry input.dt,.addrow input.dt{cursor:pointer;caret-color:transparent}
@@ -356,6 +356,13 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .seg label+label span{border-left:1px solid var(--ctl-border)}
 .seg input:checked+span{background:var(--accent);color:#fff}
 .formrow .seg{justify-self:start;width:max-content}
+
+.catbtn{width:12px;height:12px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--ctl-border)}
+.catbtn:hover{transform:scale(1.25)}
+.catmenu{max-height:70vh;overflow-y:auto}
+.catmenu button{display:flex;align-items:center;gap:8px}
+.catmenu button.on{font-weight:600;background:var(--surface-2)}
+.catmenu .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 
 </style>
 </head>
@@ -782,7 +789,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 41; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 42; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1092,7 +1099,7 @@ function rMonth(){
     return `<div class="card" data-cat="${c.k}">
       <div class="cathead"><div class="t"><i class="sw" style="background:${catColor(c.k)}"></i>${c.n}</div><div class="s">${fmt(sum(items.map(t=>t.amt)))}</div></div>
       <div class="cmp">${items.length} Posten · Ø 12 Monate ${fmt(a)}${c.k==='steuer'?' · nicht in Summe':c.k==='verkauf'?' · zählt als Einnahme':''}</div>
-      <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
+      <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="Gruppe ändern" style="background:${catColor(t.cat)}"></button><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
       <div class="addrow"><input type="text" placeholder="Beschreibung" data-new="desc"><input type="text" class="dt" placeholder="Tag" title="Datum wählen" data-new="d" readonly><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="${c.k}">+</button></div>
     </div>`}).join('');
 }
@@ -1351,7 +1358,7 @@ $('#iCommit').onclick=()=>{
     for(const r of take){
       S.months[r.ym]=S.months[r.ym]||{salary:null,extra:0,interest:null,note:''};
       if(r.kind==='salary'){S.months[r.ym].salary=r.amt;sal++}
-      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt};{const ed=effDate(r.b);if(ed.slice(0,7)===r.ym)t.d=ed}for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);newTx.push(t);if(r.key&&r.key!=='?')Object.defineProperty(t,'ruleKey',{value:r.key,enumerable:false});n++}
+      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt};if(r.key&&r.key!=='?')t.k=r.key;{const ed=effDate(r.b);if(ed.slice(0,7)===r.ym)t.d=ed}for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);newTx.push(t);if(r.key&&r.key!=='?')Object.defineProperty(t,'ruleKey',{value:r.key,enumerable:false});n++}
       S.imported.push(r.b.date+'|'+r.b.amt.toFixed(2));
       if(r.kind!=='salary'&&r.kind!=='transfer'&&r.kind!=='cash'&&r.cat!=='verkauf'&&r.key&&r.key!=='?') learn(r);
     }
@@ -2276,6 +2283,33 @@ function fixMigrate(){
   return before-S.tx.length;
 }
 
+
+// ---------- Gruppe eines Postens ändern (Monat erfassen) ----------
+document.body.insertAdjacentHTML('beforeend','<div class="tabmenu catmenu" id="catMenu" role="menu" hidden></div>');
+function closeCatMenu(){$('#catMenu').hidden=true}
+$('#mCats').addEventListener('click',e=>{
+  const b=e.target.closest('[data-catmenu]'); if(!b) return;
+  e.stopPropagation(); const t=S.tx.find(x=>x.id==b.dataset.catmenu); if(!t) return;
+  const m=$('#catMenu'), r=b.getBoundingClientRect();
+  m.innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „${esc(t.desc)}“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('');
+  m.dataset.id=t.id; m.hidden=false;
+  const top=Math.min(r.bottom+6,innerHeight-m.offsetHeight-8);
+  m.style.top=Math.max(8,top)+'px'; m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
+},true);
+$('#catMenu').addEventListener('click',e=>{
+  const b=e.target.closest('[data-setcat]'); if(!b) return;
+  const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id); closeCatMenu(); if(!t||t.cat===b.dataset.setcat) return;
+  const old=t.cat; t.cat=b.dataset.setcat; if(t.cat==='steuer')t.wk=true;
+  // für künftige Importe merken: Händler-Schlüssel des Postens bzw. Zuordnungen mit gleicher Beschreibung
+  let n=0;
+  for(const r of S.rules){ if((t.k&&r.k===t.k)||(!t.k&&r.desc&&normKey(r.desc)===normKey(t.desc)&&r.cat===old)){r.cat=t.cat;n++} }
+  save(); rMonth();
+  toast(`„${t.desc}“ → ${CATN[t.cat]}`+(n?' · für künftige Importe gemerkt':''));
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#catMenu,[data-catmenu]'))closeCatMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCatMenu()});
+addEventListener('scroll',closeCatMenu,{passive:true});
+
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
@@ -2586,6 +2620,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.42','Gruppe direkt ändern','In „Monat erfassen“ steht vor jedem Posten ein farbiger Punkt: antippen und eine andere Gruppe wählen – der Posten wandert dorthin. Bei importierten Posten merkt sich die App die neue Gruppe auch für künftige Importe.'],
   ['0.41','Neue Händler besser erkannt','Bei neuen Händlern ohne gelernte Zuordnung erkennt die App die Gruppe jetzt an eindeutigen Stichwörtern – z. B. „Apotheke“ → Gesundheit & Pflege, Tankstellen → Mobilität, Supermärkte → Lebensmittel. Vorher wurde z. B. eine neue Apotheke nach einer anderen Apotheke einsortiert.'],
   ['0.40','Farben der Gruppen','Jede Gruppe hat jetzt ihre eigene Farbe (bisher waren sieben Gruppen grau).'],
   ['0.39','Gutschriften','Bei „+ Ausgabe“ gibt es jetzt die Wahl „Ausgabe“ oder „Gutschrift / Geld zurück“. Gutschriften stehen in der Monatsliste grün mit „+“ und mindern die Ausgaben. In „Monat erfassen“ trägst du eine Gutschrift mit Minus ein (z. B. −160).'],
