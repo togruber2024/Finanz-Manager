@@ -642,6 +642,10 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .md-click tr[data-dcp],.md-click tr[data-dmer],.md-click tr[data-dc]{cursor:pointer}
 .catmenu .cm-link{color:var(--accent)!important}
 @media print{.md-click tr{cursor:default}}
+.fl.lk,.fl.tagchip{background:var(--ink-3)!important}
+.pr-card{cursor:pointer}.pr-card:hover{border-color:var(--ctl-border,var(--border))}
+.pr-card .mbar span{display:block;min-width:3px}
+.mt{margin-top:24px}
 
 </style>
 </head>
@@ -714,6 +718,13 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   <h1>Einblicke</h1>
   <p class="sub">Was sich in deinen Finanzen gerade tut – automatisch aus deinen Daten berechnet, mit Hinweisen, wo sich ein Blick lohnt. Grundlage sind die abgeschlossenen Monate.</p>
   <div id="insList"></div>
+</section>
+
+<!-- PROJEKTE -->
+<section class="view" id="v-projects">
+  <h1>Projekte & Reisen</h1>
+  <p class="sub">Posten aus verschiedenen Gruppen und Monaten unter einem Etikett – z. B. „Sylt Okt 26“. Etikett vergeben: Farbpunkt eines Postens antippen → „Projekt / Reise …“, oder in der Suche alle Treffer auf einmal.</p>
+  <div id="prList"></div>
 </section>
 
 <!-- MONAT -->
@@ -844,6 +855,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <input type="search" id="sQ" placeholder="Suchbegriff …" style="width:240px">
     <select id="sCat"></select><select id="sFlag"></select><select id="sYear"></select>
     <input type="number" id="sMin" placeholder="min €" style="width:90px"><input type="number" id="sMax" placeholder="max €" style="width:90px">
+    <button class="btn" id="sTag">Treffer einem Projekt zuordnen …</button>
     <button class="btn" id="sCsv">CSV exportieren</button>
   </div>
   <div class="grid g4 kpis" id="sKpis"></div>
@@ -911,6 +923,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <div class="card"><div class="head"><div><h2>Kilometerstand erfassen</h2><p class="desc">km/Monat wird automatisch berechnet. Bei Fahrzeug- oder Tachowechsel km/Monat manuell eintragen.</p></div><button class="btn primary sm" data-add="car">+ Eintrag</button></div><div class="scroll" id="cpCarTbl"></div></div>
     <div class="card"><div class="head"><div><h2>Stromzähler erfassen</h2><p class="desc">Bei Zählerwechsel kWh/Monat manuell eintragen.</p></div><button class="btn primary sm" data-add="power">+ Eintrag</button></div><div class="scroll" id="cpPowTbl"></div></div>
   </div>
+  <div class="card mt" id="cpStrom"></div>
 </section>
 
 <!-- BUDGET -->
@@ -1118,7 +1131,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 82; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 83; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1139,7 +1152,7 @@ const SERIES = [
 const SERVAR = ['lebensmittel','mobilitaet','kleidung','freizeit','haushalt','urlaub'];
 function serOf(t){if(t.fix)return 'fixc';return SERVAR.includes(t.cat)?t.cat:'weitere'}
 const FIXCOL = {wohnen:'--s1',versicherung:'--s2',unterhalt:'--s3',mobilitaet:'--s4',abos:'--s5',freizeit:'--s6',sonstiges:'--s7'};
-const FLAGS = [['fix','F','Fixkosten / Vertrag'],['online','O','online gekauft'],['wk','W','Werbungskosten'],['fuel','T','Tanken']];
+const FLAGS = [['fix','F','Fixkosten / Vertrag'],['online','O','online gekauft'],['wk','W','Werbungskosten'],['fuel','T','Tanken'],['ausl','A','Auslage – wird erstattet']];
 const MN = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const MNL = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 let S; // state
@@ -1287,8 +1300,8 @@ const stackStyle={borderRadius:0,borderWidth:{top:1},borderColor:()=>css('--surf
 // ---------- Navigation ----------
 let VIEW='overview';
 // Fünf Bereiche; Unterpunkte als Leiste unter dem Kopf
-const GROUPS={overview:['overview'],book:['month','search'],ana:['insights','analysis','budget','fixed','carpower'],pay:['pay'],wealth:['wealth']};
-const SUBN={month:'Monat',search:'Suche',insights:'Einblicke',analysis:'Analysen',budget:'Budget & Prognose',fixed:'Fixkosten',carpower:'Auto & Strom'};
+const GROUPS={overview:['overview'],book:['month','search'],ana:['insights','projects','analysis','budget','fixed','carpower'],pay:['pay'],wealth:['wealth']};
+const SUBN={month:'Monat',search:'Suche',insights:'Einblicke',projects:'Projekte',analysis:'Analysen',budget:'Budget & Prognose',fixed:'Fixkosten',carpower:'Auto & Strom'};
 const LASTSUB={}; let PREV_VIEW='overview';
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
 function fitTabs(){}
@@ -1321,7 +1334,7 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
 // Legenden grundsätzlich unter das Diagramm
 function legendsBelow(){$$('.legend').forEach(l=>{const n=l.nextElementSibling;if(n&&n.classList.contains('chart')){n.after(l);l.classList.add('below')}})}
-function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
+function render(){if(!S)return;({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1419,7 +1432,7 @@ function parseDay(s,ym){ // „7“, „7.12.“, „07.12.2026“ → ISO; ohne
   const dt=new Date(`${y}-${mo}-${d}T12:00:00`); if(isNaN(dt)||dt.getDate()!==+d) return null;
   return `${y}-${mo}-${d}`;
 }
-function flagChips(t){return `<span class="flags">${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
+function flagChips(t){return `<span class="flags">${t.tag?`<button type="button" class="fl on tagchip" data-catmenu="${t.id}" title="Projekt: ${esc(t.tag)}">#</button>`:''}${t.link?`<button type="button" class="fl on lk" data-catmenu="${t.id}" title="mit Gegenbuchung verknüpft">↔</button>`:''}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
 function rMonth(){
   const yms=allYms();
   if(!CUR_M||!yms.includes(CUR_M)) CUR_M=yms.includes(NOW_YM)?NOW_YM:(lastComplete()||yms[yms.length-1]);
@@ -1591,7 +1604,7 @@ async function readFiles(files){
   const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text.slice(0,50);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
   if(!uniq.length){if(ppN==null&&amN==null)toast('Keine Buchungen gefunden');return}
   const gNew=giroUpdate(anchors);
-  const rows=uniq.map(classifyBooking); const sNew=spendUpdate(anchors,rows);
+  const rows=uniq.map(classifyBooking); const sNew=spendUpdate(anchors,rows); bankLogUpdate(rows);
   IMP=dedupeRows(rows); const nBack=backfillDates(IMP); IMP_BAL=monthEndBalances(anchors); IMP_F='all'; rImport();
   if(gNew||sNew||nBack) toast([gNew||sNew?`Tagesverlauf ergänzt: ${fnum(Math.max(gNew,sNew))} Tage`:'',nBack?`Datum bei ${fnum(nBack)} Posten ergänzt`:''].filter(Boolean).join(' · '));
 }
@@ -1645,7 +1658,7 @@ function parseCsv(text){
   if(hi<0) throw new Error('CSV-Kopfzeile nicht erkannt');
   const H=rows[hi].map(h=>h.trim().toLowerCase());
   const col=(...res)=>{for(const re of res){const i=H.findIndex(h=>re.test(h));if(i>=0)return i}return -1};
-  const cD=col(/^buchungsdatum/,/^buchungstag/,/datum/), cA=col(/betrag/), cTyp=col(/umsatztyp/,/buchungstext/), cP=col(/zahlungspflichtige/,/auftraggeber/), cE=col(/zahlungsempf/,/begünstigter|beguenstigter/), cV=col(/verwendungszweck/), cS=col(/^status$/);
+  const cD=col(/^buchungsdatum/,/^buchungstag/,/datum/), cA=col(/betrag/), cTyp=col(/umsatztyp/,/buchungstext/), cP=col(/zahlungspflichtige/,/auftraggeber/), cE=col(/zahlungsempf/,/begünstigter|beguenstigter/), cV=col(/verwendungszweck/), cS=col(/^status$/), cI=col(/^iban$/);
   const out=[];
   for(const r of rows.slice(hi+1)){
     if(!r[cD]||!r[cA]) continue;
@@ -1655,7 +1668,7 @@ function parseCsv(text){
     const a=deAmt(r[cA].replace(/[^\d,.-]/g,'')); if(isNaN(a)) continue;
     const typ=cTyp>=0?r[cTyp]:'';
     const party=a<0?(cE>=0?r[cE]:''):(cP>=0?r[cP]:(cE>=0?r[cE]:''));
-    const bo={date:`${y}-${dm[2]}-${dm[1]}`,type:typ,amt:a,text:(party+' '+(cV>=0?r[cV]:'')).replace(/\s+/g,' ').trim()};
+    const bo={date:`${y}-${dm[2]}-${dm[1]}`,type:typ,amt:a,text:(party+' '+(cV>=0?r[cV]:'')).replace(/\s+/g,' ').trim(),iban:cI>=0?String(r[cI]||'').replace(/\s/g,''):''};
     if(pend){LAST_PENDING.push(bo);continue}
     out.push(bo);
   }
@@ -1749,6 +1762,7 @@ $('#iCommit').onclick=()=>{
     const wNew=wealthAuto(IMP_BAL);
     HINTS=importHints(allRows,newTx);
     for(const r of allRows)if(r.rule&&r.rule.fix&&r.kind!=='done'&&r.b.date>(r.rule.lastDate||'')){r.rule.lastAmt=r.amt;r.rule.lastDate=r.b.date}
+    {const al=autoLinkRefunds();if(al)setTimeout(()=>toast(al+' Erstattung(en) ihrer Ausgabe zugeordnet'),2600)}
     save(); IMP=null; rImport(); toast(`${n} Posten übernommen${sal?' · Gehalt in '+sal+' Monat(en) eingetragen':''}`);
     if(wNew) toast(`${wNew} Vermögensstand/-stände angelegt – Trade Republic bitte ergänzen`);
     if(HINTS.length) setTimeout(showHints,250);
@@ -1953,6 +1967,7 @@ $('#sTbl').addEventListener('click',e=>{
   const s=e.target.closest('[data-sort]'); if(s){S_SORT={k:s.dataset.sort,d:S_SORT.k===s.dataset.sort?-S_SORT.d:(s.dataset.sort==='amt'?-1:1)};rSearch();return}
   const b=e.target.closest('[data-edit]'); if(b) editTx(+b.dataset.edit);
 });
+$('#sTag').onclick=()=>{const L=searchResults();if(!L.length){toast('Keine Treffer');return}tagDialog(L)};
 $('#sCsv').onclick=()=>downloadCsv(searchResults(),'Finanz-Manager Suche.csv');
 function editTx(id){
   const t=S.tx.find(x=>x.id===id); if(!t) return;
@@ -2102,6 +2117,16 @@ function rCarPower(){
     return `<tr><td>${y}</td><td class="num">${fmt0(fu)}</td><td class="num">${fmt0(fi)}</td><td class="num">${fmt0(ot)}</td><td class="num"><b>${fmt0(tot)}</b></td><td class="num">${k?fnum(k):'–'}</td><td class="num">${k&&kmN(y)>=10?fmt(tot/k):'–'}</td></tr>`}).join('')+'</table><p class="small muted">€/km erst ab 10 Monaten mit Kilometerstand. „Sonstige“ = Werkstatt, Waschanlage, Parken, Bahn …</p>';
   const tbl=(arr,key,unit)=>'<table><tr><th>Monat</th><th class="num">Zählerstand</th><th class="num">'+unit+'/Monat</th><th>Notiz</th><th></th></tr>'+arr.slice().reverse().map(r=>`<tr><td>${ymLong(r.ym)}</td><td class="num">${fnum(r.reading)}</td><td class="num">${r.d!=null?fnum(r.d):'–'}${r.delta!=null&&r.delta!==''?' <span class="badge">manuell</span>':''}</td><td class="small muted">${esc(r.note)}</td><td class="right"><button class="btn sm" data-cpedit="${key}|${r.ym}">Bearbeiten</button></td></tr>`).join('')+'</table>';
   $('#cpCarTbl').innerHTML=tbl(car,'car','km'); $('#cpPowTbl').innerHTML=tbl(pow,'power','kWh');
+  // Strom: Verbrauch ↔ Abschläge
+  {const pc=(a,b)=>b?(a-b)/Math.abs(b):0;const ST_RE=/strom|\bewe\b|stadtwerke|vattenfall|e\.?on\b|enbw|yello|tibber|lichtblick|naturstrom|eprimo|\brwe\b|energieversorg/i;
+   const SL=S.tx.filter(t=>(t.cat==='wohnen'||t.cat==='abos')&&ST_RE.test(t.desc||'')&&!/heiz|nebenkost|miete/i.test(t.desc||''));
+   const ys=[...new Set([...p.map(r=>r.ym.slice(0,4)),...SL.map(t=>t.ym.slice(0,4))])].sort();
+   const kwhY=y=>sum(p.filter(r=>r.ym.startsWith(y)).map(r=>r.d)), payY=y=>sum(SL.filter(t=>t.ym.startsWith(y)).map(t=>t.amt));
+   const nowY=String(new Date().getFullYear()), mNow=new Date().getMonth()+1;
+   let progn='';{const cur=p.filter(r=>r.ym.startsWith(nowY)),prevSame=p.filter(r=>r.ym.startsWith(String(+nowY-1))&&+r.ym.slice(5)<=Math.max(...cur.map(r=>+r.ym.slice(5)),0));
+     const a=sum(cur.map(r=>r.d)),b=sum(prevSame.map(r=>r.d));if(a&&b){const d=pc(a,b);progn=`<p class="note" style="margin-top:10px">${nowY} bisher ${fnum(Math.round(a))} kWh – ${Math.abs(d)<0.03?'etwa so viel wie':d>0?`<b class="down-bad">${pct(d,0)} mehr</b> als`:`<b class="up-good">${pct(-d,0)} weniger</b> als`} im gleichen Zeitraum ${+nowY-1}. ${d>0.05?'Bei gleichem Abschlag deutet das eher auf eine <b>Nachzahlung</b> hin.':d<-0.05?'Bei gleichem Abschlag deutet das eher auf eine <b>Rückzahlung</b> hin.':'Abschlag und Verbrauch passen voraussichtlich.'}</p>`}}
+   $('#cpStrom').innerHTML=`<div class="head"><div><h2>Strom: Verbrauch & Kosten</h2><p class="desc">Zählerstände verknüpft mit den Strom-Zahlungen aus „Wohnen & Energie“${SL.length?` (erkannt: ${[...new Set(SL.map(t=>t.desc))].slice(0,4).map(esc).join(', ')})`:''}</p></div></div>
+     ${SL.length?`<table><tr><th>Jahr</th><th class="num">Verbrauch</th><th class="num">gezahlt</th><th class="num">€ pro kWh</th></tr>${ys.map(y=>{const k=kwhY(y),z=payY(y);return `<tr><td>${y}${y===nowY?' <span class="muted small">bisher</span>':''}</td><td class="num">${k?fnum(Math.round(k))+' kWh':'–'}</td><td class="num">${z?fmt0(z):'–'}</td><td class="num">${k&&z&&z/k>=0.12&&z/k<=0.9?fmt(z/k):`<span class="muted" title="Zahlungen und Verbrauch passen in diesem Jahr nicht zusammen – vermutlich lief der Strom teils über einen anderen Posten (z. B. Nebenkosten) oder es fehlen Zählerstände">–</span>`}</td></tr>`}).join('')}</table><p class="small muted" style="margin:6px 0 0">€ pro kWh nur, wenn Zahlungen und Verbrauch zusammenpassen (12–90 ct).</p>`:'<p class="muted small">Keine Strom-Zahlungen erkannt. Posten mit „Strom“ oder dem Namen deines Anbieters in der Beschreibung werden automatisch verknüpft.</p>'}${progn}`;}
 }
 function cpDialog(key,ym){
   const arr=S[key]; const r=ym?arr.find(x=>x.ym===ym):null; const last=arr.slice().sort((a,b)=>a.ym.localeCompare(b.ym)).pop();
@@ -2805,7 +2830,9 @@ function fixMigrate(){
 document.body.insertAdjacentHTML('beforeend','<div class="tabmenu catmenu" id="catMenu" role="menu" hidden></div>');
 function closeCatMenu(){$('#catMenu').hidden=true}
 function fillCatMenu(t){$('#catMenu').innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „${esc(t.desc)}“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('')
-  +`<button type="button" data-cmmer="1" class="cm-link">Alle Posten von „${esc(t.desc||'')}“ ›</button><div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')}
+  +`<button type="button" data-cmmer="1" class="cm-link">Alle Posten von „${esc(t.desc||'')}“ ›</button><div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')
+  +`<div class="small muted cm-sep">Verknüpfen</div><button type="button" data-cmtag="1">Projekt / Reise …${t.tag?` <span class="muted">(${esc(t.tag)})</span>`:''}</button>`
+  +(t.link?(()=>{const o=S.tx.find(x=>x.id===t.link);return `<button type="button" data-cmunlink="1">↔ ${o?esc(o.desc||'–')+' '+fmt(o.amt):'Gegenbuchung'} – Verknüpfung lösen</button>`})():`<button type="button" data-cmlink="1">${t.amt<0?'Zu welcher Ausgabe gehört diese Erstattung? …':'Mit Erstattung verknüpfen …'}</button>`)}
 $('#mCats').addEventListener('click',e=>{
   const b=e.target.closest('[data-catmenu]'); if(!b) return;
   e.stopPropagation(); const t=S.tx.find(x=>x.id==b.dataset.catmenu); if(!t) return;
@@ -2816,6 +2843,10 @@ $('#mCats').addEventListener('click',e=>{
   m.style.top=Math.max(8,top)+'px'; m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
 },true);
 $('#catMenu').addEventListener('click',e=>{
+  {const id=$('#catMenu').dataset.id,t=S.tx.find(x=>x.id==id);
+   if(e.target.closest('[data-cmtag]')){closeCatMenu();if(t)tagDialog([t]);return}
+   if(e.target.closest('[data-cmlink]')){closeCatMenu();if(t)linkDialog(t);return}
+   if(e.target.closest('[data-cmunlink]')){closeCatMenu();if(t){const o=S.tx.find(x=>x.id===t.link);delete t.link;if(o)delete o.link;save();render();toast('Verknüpfung gelöst')}return}}
   if(e.target.closest('[data-cmmer]')){const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);closeCatMenu();if(t)showMerchant(t.desc);return}
   const fb=e.target.closest('[data-setflag]'); if(fb){e.stopPropagation();const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);if(!t)return;const f=fb.dataset.setflag;if(t[f])delete t[f];else t[f]=true;save();fillCatMenu(t);rMonth();return}
   const b=e.target.closest('[data-setcat]'); if(!b) return;
@@ -2878,6 +2909,13 @@ function insightData(){
      const why=Math.abs(dk)<0.05&&Math.abs(dp)<0.05?'Fahrleistung und Spritkosten pro Kilometer sind etwa gleich geblieben.':
        Math.abs(dk)>=Math.abs(dp)?`Vor allem <b>mehr gefahren</b> (${arrow(dk)} km pro Monat)${Math.abs(dp)>=0.05?`, dazu Sprit pro 100 km ${arrow(dp)}`:''}.`:`Vor allem <b>teurerer Sprit</b> (pro 100 km ${arrow(dp)})${Math.abs(dk)>=0.05?`, dazu ${arrow(dk)} km pro Monat`:''} – darauf hast du wenig Einfluss.`;
      T.push({ic:'🚗',h:`Auto: ${fnum(Math.round(ka/a.length))} km und ${fmt(pa)} Sprit pro 100 km`,t:`Letzte 6 Monate gegenüber dem Jahr davor (${fnum(Math.round(kb/bset.length))} km/Monat, ${fmt(pb)}/100 km). ${why}`,go:['carpower']})}}
+  // 6c Auto-Vollkosten pro km
+  {const car=seriesWithDelta(S.car||[]).filter(r=>r.d!=null&&r.d>0);const CAR_RE=/kfz|inspektion|reifen|werkstatt|t[üu]v|dekra|autohaus|golf|ölwechsel|oelwechsel|waschanlage|wäsche|adac|park|maut|vignette|zulassung|auto/i;
+   const cost=ms=>{const set=new Set(ms.map(o=>o.ym));const L=S.tx.filter(t=>set.has(t.ym)&&t.cat==='mobilitaet'&&(t.fuel||CAR_RE.test(t.desc||'')));return {f:sum(L.filter(t=>t.fuel).map(t=>t.amt)),x:sum(L.filter(t=>!t.fuel&&t.fix).map(t=>t.amt)),w:sum(L.filter(t=>!t.fuel&&!t.fix).map(t=>t.amt))}};
+   const km=ms=>sum(car.filter(r=>ms.some(o=>o.ym===r.ym)).map(r=>r.d));
+   const ka=km(l12), kb=y12.length?km(y12):0;
+   if(ka>0){const c=cost(l12),ta=c.f+c.x+c.w,pa=ta/ka;const cb=kb?cost(y12):null,pb=cb?(cb.f+cb.x+cb.w)/kb:null;
+     T.push({ic:'🛠️',h:`Auto-Vollkosten: ${fmt(pa)} pro km`,t:`Letzte 12 Monate ${fmt0(ta)} für ${fnum(Math.round(ka))} km – Sprit ${fmt0(c.f)}, Versicherung & Steuer ${fmt0(c.x)}, Werkstatt, Reifen & Sonstiges ${fmt0(c.w)}.${pb?` Im Jahr davor ${fmt(pb)} pro km (${arrow(pc(pa,pb))}).`:''}`,go:['carpower']})}}
   // 7 Tanken
   {const f=m=>sum(S.tx.filter(t=>t.fuel&&t.ym===m.ym).map(t=>t.amt)); const a=av(l6,f), b=av(L.slice(-18,-6),f);
    if(a||b) T.push({ic:'⛽',h:`Tanken: ${fmt0(a)} pro Monat`,t:`Ø der letzten 6 Monate, vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['searchflag','fuel']});}
@@ -2943,21 +2981,28 @@ function reviewMonthHtml(R){
 }
 
 // ETF-Depot: Wert zum Jahreswechsel je Jahr (Konten mit „Portfolio/Depot/ETF“ im Namen)
+const TR_RE=/trade ?republic|portfolio|depot|etf|fonds/i;
 function etfYears(){
-  const acc=S.wealth.accounts||[], idx=acc.map((a,i)=>/portfolio|depot|etf|fonds/i.test(a)?i:-1).filter(i=>i>=0); if(!idx.length) return [];
+  const acc=S.wealth.accounts||[], idx=acc.map((a,i)=>TR_RE.test(a)?i:-1).filter(i=>i>=0); if(!idx.length) return [];
   const W=wealthSeries().filter(s=>s.values), at=d=>{const w=W.filter(s=>s.date<=d);return w.length?sum(idx.map(i=>+w[w.length-1].values[i]||0)):null};
-  const first=W[0]?.date; if(!first) return [];
-  const out=[]; for(let y=+first.slice(0,4);y<=new Date().getFullYear();y++){
+  const first=W[0]?.date; if(!first) return []; const cov=bankCoveredMonths(), nowY=new Date().getFullYear();
+  const out=[]; for(let y=+first.slice(0,4);y<=nowY;y++){
     const a=at(y+'-01-01'), e=at((y+1)+'-01-01'), run=(y+1)+'-01-01'>isoDay(new Date());
-    if(a==null||e==null||!a) continue; out.push({y:String(y),a,e,d:e-a,p:(e-a)/a,run});
+    if(a==null||e==null||!a) continue;
+    const endD=run?(W.filter(s=>s.date<=(y+1)+'-01-01').pop()||{}).date||isoDay(new Date()):(y+1)+'-01-01';
+    const need=run?Math.max(0,+endD.slice(5,7)-1):12, have=Array.from({length:need},(_,i)=>y+'-'+String(i+1).padStart(2,'0')).filter(m=>cov.has(m)).length;
+    const dep=have>=need?trDeposits(String(y),endD):null, gain=dep!=null?e-a-dep:null;
+    out.push({y:String(y),a,e,d:e-a,p:(e-a)/a,run,dep,gain,gp:gain!=null?gain/(a+dep/2):null,have,need});
   }
   return out;
 }
 function etfHtml(y){
   const E=etfYears(); if(!E.length) return '';
-  return `<div class="rv-etf"><h3>ETF-Depot zum Jahreswechsel</h3><table><tr><th>Jahr</th><th class="num">Anfang</th><th class="num">Ende</th><th class="num">Veränderung</th><th class="num">%</th></tr>
-    ${E.map(r=>`<tr class="${r.y===y?'on':''}"><td>${r.y}${r.run?' <span class="muted small">bisher</span>':''}</td><td class="num">${fmt0(r.a)}</td><td class="num">${fmt0(r.e)}</td><td class="num ${r.d>=0?'up-good':'down-bad'}">${r.d>=0?'+':'−'}${fmt0(Math.abs(r.d))}</td><td class="num ${r.d>=0?'up-good':'down-bad'}">${r.d>=0?'+':'−'}${pct(Math.abs(r.p),1)}</td></tr>`).join('')}</table>
-    <p class="small muted" style="margin:6px 0 0">Wert des Depots (${(S.wealth.accounts||[]).filter(a=>/portfolio|depot|etf|fonds/i.test(a)).map(esc).join(', ')}) aus deinen Vermögensständen. Die Veränderung enthält neue Einzahlungen (Sparplan) und die Kursentwicklung zusammen.</p></div>`;
+  const sg=v=>v==null?'<span class="muted">?</span>':`<span class="${v>=0?'up-good':'down-bad'}">${v>=0?'+':'−'}${fmt0(Math.abs(v))}</span>`;
+  const miss=E.filter(r=>r.dep==null).map(r=>r.y);
+  return `<div class="rv-etf"><h3>Trade Republic zum Jahreswechsel</h3><table><tr><th>Jahr</th><th class="num">Anfang</th><th class="num">Ende</th><th class="num">eingezahlt</th><th class="num">Wertzuwachs</th><th class="num">%</th></tr>
+    ${E.map(r=>`<tr class="${r.y===y?'on':''}"><td>${r.y}${r.run?' <span class="muted small">bisher</span>':''}</td><td class="num">${fmt0(r.a)}</td><td class="num">${fmt0(r.e)}</td><td class="num">${r.dep==null?'<span class="muted">?</span>':fmt0(r.dep)}</td><td class="num">${sg(r.gain)}</td><td class="num">${r.gp==null?`<span class="muted small" title="Veränderung inkl. Einzahlungen">(${r.d>=0?'+':'−'}${pct(Math.abs(r.p),0)})</span>`:`<span class="${r.gp>=0?'up-good':'down-bad'}">${r.gp>=0?'+':'−'}${pct(Math.abs(r.gp),1)}</span>`}</td></tr>`).join('')}</table>
+    <p class="small muted" style="margin:6px 0 0">Depot und Cash bei Trade Republic aus deinen Vermögensständen. „Eingezahlt“ sind die Überweisungen vom Girokonto laut Kontoauszug, „Wertzuwachs“ ist der Rest – Kursgewinne, Dividenden, Zinsen.${miss.length?` Für ${miss.join(', ')} fehlen Kontoauszüge: Die DKB-Auszüge bzw. -CSV dieser Jahre einmal mit ⬆ öffnen und „Verwerfen“ – dann rechnet die App die Einzahlungen nach.`:''}</p></div>`;
 }
 function reviewYearHtml(Y){
   const tile=(l,v,a,gd)=>`<div class="rv-k"><small>${l} ${Y.y}</small><b>${fmt0(v)}</b><span>${rvDelta(v,a,gd)}</span><span>${+Y.y-1}: ${fmt0(a)}</span></div>`;
@@ -3072,7 +3117,7 @@ function savePos(){try{localStorage.setItem(POS_KEY,JSON.stringify({v:VIEW,m:CUR
 function restorePos(){try{const p=JSON.parse(localStorage.getItem(POS_KEY)||'null');if(!p||!S)return;if(p.m&&allYms().includes(p.m))CUR_M=p.m;if(p.v&&p.v!=='import'&&p.v!=='data'&&groupOf(p.v)&&!isHidden(p.v))show(p.v)}catch(e){}}
 
 // ---------- App einrichten: Bereiche ausblenden ----------
-const HIDEABLE=[['insights','Einblicke'],['analysis','Analysen'],['budget','Budget & Prognose'],['fixed','Fixkosten'],['carpower','Auto & Strom'],['search','Suche'],['pay','Gehalt & Steuer'],['wealth','Vermögen']];
+const HIDEABLE=[['insights','Einblicke'],['projects','Projekte & Reisen'],['analysis','Analysen'],['budget','Budget & Prognose'],['fixed','Fixkosten'],['carpower','Auto & Strom'],['search','Suche'],['pay','Gehalt & Steuer'],['wealth','Vermögen']];
 const isHidden=v=>!!(S&&(S.settings.hide||[]).includes(v));
 function applyHidden(){$$('#tabs button[data-g]').forEach(b=>{b.hidden=GROUPS[b.dataset.g].every(isHidden)});}
 function setupDialog(){
@@ -3215,6 +3260,9 @@ function notifs(){
   // Budgets im laufenden Monat
   {const B=S.budgets||{},o=A.months[NOW_YM];if(o)for(const c of CATS){const b=+B[c.k];if(!b)continue;const v=o.cats[c.k]||0;if(v<=b*0.9)continue;const over=v>b,id='bud-'+NOW_YM+'-'+c.k+(over?'-x':'-w');
     out.push({id,ic:over?'🔴':'🟠',h:over?`Budget überschritten: ${c.n}`:`Budget fast erreicht: ${c.n}`,t:`${fmt0(v)} von ${fmt0(b)} im ${MNL[+NOW_YM.slice(5)-1]}`,old:nRead(id),act:()=>show('budget')})}}
+  // offene Auslagen (Merkmal A ohne verknüpfte Erstattung, älter als 3 Wochen)
+  for(const t of S.tx.filter(t=>t.ausl&&!t.link&&t.amt>0)){const age=(Date.now()-new Date(t.d||t.ym+'-28'))/864e5;if(age<21)continue;const id='ausl-'+t.id;
+    out.push({id,ic:'⏳',h:`Erstattung offen: ${esc(t.desc||'–')}`,t:`${fmt(t.amt)} ausgelegt im ${ymLong(t.ym)} – noch keine Gutschrift verknüpft`,old:nRead(id),act:()=>{CUR_M=t.ym;show('month')}})}
   // Verträge, die teurer geworden sind (letzte 2 Monate)
   {const lim=prevYm(prevYm(NOW_YM));for(const c of fixChanges(S.tx.filter(t=>t.fix)).filter(c=>c.ym>=lim&&c.to>c.from)){const id='fixup-'+normKey(c.desc)+'-'+c.ym;
     out.push({id,ic:'📈',h:`Vertrag teurer: ${esc(c.desc)}`,t:`ab ${ymLong(c.ym)} ${fmt(c.to)} statt ${fmt(c.from)} (+${fmt(c.to-c.from)} pro Monat, ${fmt0((c.to-c.from)*12)} im Jahr)`,old:nRead(id),act:()=>showMerchant(c.desc)})}}
@@ -3255,6 +3303,74 @@ function monthChartClick(e,c,ymOf){
   if(touch){const t=c.$tt;c.$tt=null;if(t&&e.x>=t.x&&e.x<=t.x+t.w&&e.y>=t.y&&e.y<=t.y+t.h){hide();showMonthDetail(ymOf(t.i))}return}
   const p=c.getElementsAtEventForMode(e,'index',{intersect:false},false);if(p.length){hide();showMonthDetail(ymOf(p[0].index))}
 }
+
+// ---------- Kontobewegungen merken: Umbuchungen zu Trade Republic, Finanzamt ----------
+function bankLogUpdate(rows){
+  S.bank=S.bank||{tr:{},fa:{}}; let n=0;
+  for(const r of rows){const b=r.b;if(!b)continue;const d=effDate(b),k=d+'|'+b.amt+'|'+String(b.text||'').slice(0,30);
+    const own=ownRe(), isTR=/trade ?republic/i.test(b.text)||/^DE\d\d10012345/.test(b.iban||'')||(r.kind==='transfer'&&own&&own.test(b.text)&&!/bauspar|debeka|kaution|paypal/i.test(b.text));
+    if(isTR&&!S.bank.tr[k]){S.bank.tr[k]={d,amt:b.amt};n++}
+    else if(/finanzamt|finanzkasse/i.test(b.text)&&!S.bank.fa[k]){S.bank.fa[k]={d,amt:b.amt};n++}}
+  if(n)save();
+}
+function bankCoveredMonths(){const keys=Object.keys(S.spend||{});const set=new Set();const by={};for(const k of keys){const m=k.slice(0,7);(by[m]=by[m]||[]).push(k)}
+  for(const [m,l] of Object.entries(by)){l.sort();if(l[0]<=m+'-05'&&l[l.length-1]>=m+'-25')set.add(m)}return set}
+function trDeposits(y,upto){const L=Object.values((S.bank||{}).tr||{}).filter(x=>x.d.startsWith(y)&&(!upto||x.d<upto));return -sum(L.map(x=>x.amt))}
+
+// ---------- Erstattungen verknüpfen ----------
+function linkPair(a,b){const exp=a.amt>0?a:b, cr=a.amt>0?b:a;exp.link=cr.id;cr.link=exp.id;cr.cat=exp.cat;if(exp.tag&&!cr.tag)cr.tag=exp.tag}
+function linkDialog(t){
+  const sign=t.amt>0?-1:1, from=t.ym; const near=y=>Math.abs((+y.slice(0,4)*12+ +y.slice(5))-(+from.slice(0,4)*12+ +from.slice(5)))<=4;
+  const C=S.tx.filter(x=>x!==t&&!x.link&&Math.sign(x.amt)===sign&&x.cat!=='verkauf'&&near(x.ym)).sort((a,b)=>Math.abs(Math.abs(a.amt)-Math.abs(t.amt))-Math.abs(Math.abs(b.amt)-Math.abs(t.amt))).slice(0,40);
+  openDlg(`<h2>${t.amt>0?'Erstattung zuordnen':'Ausgabe zuordnen'}</h2><p class="desc" style="text-align:left">${esc(t.desc||'–')} · ${fmt(t.amt)} (${ymLabel(t.ym)}). Wähle ${t.amt>0?'die Gutschrift, mit der du das Geld zurückbekommen hast':'die Ausgabe, zu der diese Erstattung gehört'} – beide zählen dann zusammen in derselben Gruppe.</p>
+    <table class="md-t md-click">${C.map(x=>`<tr data-lnk="${x.id}"><td class="small muted" style="width:84px">${x.d?dmy(x.d)+x.ym.slice(2,4):ymLabel(x.ym)}</td><td>${esc(x.desc||'–')} <span class="small muted">${CATN[x.cat]||''}</span></td><td class="num">${fmt(x.amt)}</td></tr>`).join('')||'<tr><td class="muted">Keine passende Gegenbuchung in den 4 Monaten davor oder danach.</td></tr>'}</table>`,[]);
+  $('#dlg').style.maxWidth='620px';
+  $('#dlgForm').querySelectorAll('[data-lnk]').forEach(r=>r.onclick=()=>{const o=S.tx.find(x=>x.id==r.dataset.lnk);if(!o)return;linkPair(t,o);$('#dlg').close();save();render();toast('Verknüpft – zählt jetzt zusammen ('+fmt(t.amt+o.amt)+')')});
+}
+// Rücksendungen/Erstattungen automatisch zuordnen: gleicher Händler, gleicher Betrag, bis 4 Monate später
+function autoLinkRefunds(){
+  const mi=y=>+y.slice(0,4)*12+ +y.slice(5); let n=0;
+  const exps=S.tx.filter(t=>t.amt>0&&!t.link);
+  for(const c of S.tx.filter(t=>t.amt<0&&!t.link&&t.cat!=='verkauf')){
+    const kc=normKey(c.desc||''), e=exps.find(e=>!e.link&&Math.abs(e.amt+c.amt)<0.01&&mi(c.ym)-mi(e.ym)>=0&&mi(c.ym)-mi(e.ym)<=4&&((e.k&&e.k===c.k)||normKey(e.desc||'')===kc)&&!(e.ym===c.ym&&e.id>c.id&&false));
+    if(e){linkPair(e,c);c.autolink=true;n++}}
+  return n;
+}
+
+// ---------- Projekte & Reisen ----------
+function allTags(){const m=new Map();for(const t of S.tx)if(t.tag){const o=m.get(t.tag)||{tag:t.tag,L:[]};o.L.push(t);m.set(t.tag,o)}return [...m.values()]}
+function tagDialog(list){
+  const tags=allTags().sort((a,b)=>b.L.map(t=>t.ym).sort().pop().localeCompare(a.L.map(t=>t.ym).sort().pop())).slice(0,12).map(o=>o.tag);
+  const cur=list.length===1?list[0].tag||'':'';
+  openDlg(`<h2>Projekt / Reise</h2><p class="desc" style="text-align:left">${list.length===1?esc(list[0].desc||'–')+' · '+fmt(list[0].amt):list.length+' Posten · '+fmt(sum(list.map(t=>t.amt)))}</p>
+    <div class="formrow"><label>Etikett</label><input type="text" name="tag" list="tagList" value="${esc(cur)}" placeholder="z. B. Sylt Okt 26" data-plain></div><datalist id="tagList">${tags.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    ${tags.length?`<div class="chips" style="margin-top:8px">${tags.map(x=>`<button type="button" class="chip" data-tg="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}`,
+    [...(cur?[['Etikett entfernen','',()=>{list.forEach(t=>delete t.tag);save();render();toast('Etikett entfernt')}]]:[]),['Speichern','primary',f=>{const v=f.tag.value.trim();if(!v)return;list.forEach(t=>t.tag=v);save();render();toast(`${list.length} Posten → „${v}“`)}]]);
+  $('#dlgForm').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{$('#dlgForm').tag.value=b.dataset.tg});
+  setTimeout(()=>$('#dlgForm').tag&&$('#dlgForm').tag.focus(),50);
+}
+function projStats(o){const L=o.L, ds=L.map(t=>t.d).filter(Boolean).sort(), yms=L.map(t=>t.ym).sort();
+  const days=ds.length>=2?Math.round((new Date(ds[ds.length-1])-new Date(ds[0]))/864e5)+1:null, tot=sum(L.map(t=>t.amt));
+  const by={};L.forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amt);return {tot,days,from:ds[0]||yms[0],to:ds[ds.length-1]||yms[yms.length-1],by:Object.entries(by).sort((a,b)=>b[1]-a[1]),n:L.length}}
+function rProjects(){
+  const P=allTags().map(o=>({...o,...projStats(o)})).sort((a,b)=>String(b.to).localeCompare(String(a.to)));
+  const fd=d=>d.length===10?d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4):ymLong(d);
+  $('#prList').innerHTML=P.length?`<div class="grid g3">${P.map(p=>`<div class="card tap pr-card" data-prj="${esc(p.tag)}"><h3 style="margin:0 0 4px">${esc(p.tag)}</h3><div class="small muted">${fd(p.from)}${p.to!==p.from?' – '+fd(p.to):''}${p.days?' · '+p.days+' Tage':''} · ${p.n} Posten</div>
+    <div style="font-size:22px;font-weight:700;margin:8px 0">${fmt0(p.tot)}${p.days?` <span class="small muted" style="font-weight:400">· ${fmt0(p.tot/p.days)} pro Tag</span>`:''}</div>
+    <div class="mbar" style="height:8px">${p.by.filter(x=>x[1]>0).map(([k,v])=>`<span style="flex:${v};background:${catColor(k)}" title="${CATN[k]}: ${fmt0(v)}"></span>`).join('')}</div>
+    <div class="small muted">${p.by.slice(0,3).map(([k,v])=>`${CATN[k]} ${fmt0(v)}`).join(' · ')}</div></div>`).join('')}</div>`
+    :'<div class="card"><p class="muted" style="margin:0">Noch keine Projekte. Tipp auf den Farbpunkt eines Postens → „Projekt / Reise …“, oder in der Suche z. B. „Sylt“ eingeben und „Treffer einem Projekt zuordnen …“.</p></div>';
+}
+function showProject(tag){
+  const o=allTags().find(x=>x.tag===tag);if(!o)return;const s=projStats(o);
+  const L=o.L.slice().sort((a,b)=>(a.d||a.ym).localeCompare(b.d||b.ym));
+  openDlg(`<h2>${esc(tag)}</h2><div class="md-k"><span><small>Gesamt</small><b>${fmt0(s.tot)}</b></span><span><small>Dauer</small><b>${s.days?s.days+' Tage':'–'}</b></span><span><small>pro Tag</small><b>${s.days?fmt0(s.tot/s.days):'–'}</b></span></div>
+    <h3 class="md-h">Nach Gruppe</h3><table class="md-t">${s.by.map(([k,v])=>`<tr><td><i class="sw" style="background:${catColor(k)}"></i> ${CATN[k]}</td><td class="num">${fmt(v)}</td></tr>`).join('')}</table>
+    <h3 class="md-h">Posten</h3><table class="md-t md-click">${L.map(t=>`<tr data-dc="${t.ym}|${t.cat}"><td class="small muted" style="width:84px">${t.d?dmy(t.d)+t.ym.slice(2,4):ymLabel(t.ym)}</td><td>${esc(t.desc||'–')}${t.link?' <span class="fl on mini lk">↔</span>':''}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>`,
+    [['Umbenennen','',()=>tagDialog(o.L)],['Projekt auflösen','',()=>{o.L.forEach(t=>delete t.tag);save();render();toast('Projekt aufgelöst')}]]);
+  $('#dlg').style.maxWidth='640px';
+}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-prj]');if(c)showProject(c.dataset.prj)});
 // ---------- Monat im Detail (Tipp ins Diagramm) ----------
 // Kleines Fenster (Tooltip) aller Diagramme schließen, solange ein großes Fenster offen ist
 function suppressTips(){for(const c of Object.values(CH)){try{if(!c||!c.options)continue;const tp=c.options.plugins&&c.options.plugins.tooltip;if(!tp)continue;if(!c.$tipOff){c.$tipOff=true;c.$tipWas=tp.enabled}tp.enabled=false;c.tooltip&&c.tooltip.setActiveElements([],{x:0,y:0});c.setActiveElements([]);c.update('none')}catch(e){}}}
@@ -3515,7 +3631,7 @@ function taxHtml(D){
     <h3>4 · Gesundheit & Pflege <span class="muted small">(zur Orientierung für außergewöhnliche Belastungen)</span></h3>
     ${D.ges.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.ges.map(o=>`<tr><td>${esc(o.desc)}</td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.gesSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
     <h3>5 · Steuerbescheid</h3>
-    <table>${row(D.refund==null?'Erstattung / Nachzahlung':D.refund<0?'Nachzahlung':'Erstattung',D.refund==null?'noch nicht eingetragen':fmt(Math.abs(D.refund)),'unter „Daten“ → Steuererstattungen')}</table>
+    <table>${row(D.refund==null?'Erstattung / Nachzahlung':D.refund<0?'Nachzahlung':'Erstattung',D.refund==null?'noch nicht eingetragen':fmt(Math.abs(D.refund)),(()=>{if(D.refund==null)return 'unter „Daten“ → Steuererstattungen';const F=Object.values((S.bank||{}).fa||{}).filter(x=>(x.d.startsWith(String(+D.y+1))||x.d.startsWith(String(+D.y+2)))&&Math.abs(Math.abs(x.amt)-Math.abs(D.refund))<1);return F.length?'auf dem Konto: '+F.map(x=>dmy(x.d)+x.d.slice(0,4)+' ✓').join(', '):'noch nicht auf dem Konto gefunden (erscheint nach dem Import des Auszugs)'})())}</table>
     <p class="small muted">Erstellt mit dem Finanz-Manager am ${todayDe()}. Keine Steuerberatung – die Zusammenstellung hilft beim Ausfüllen.</p></div>`;
 }
 function rTaxPrev(){
@@ -3638,7 +3754,7 @@ fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
 // Fensterleiste (installierte App) in der Farbe der Kopfzeile statt Blau – wie im Classroom-Manager
 function syncThemeColor(){try{const c=getComputedStyle($('header.top')).backgroundColor;$('#themeColor').setAttribute('content',c)}catch(e){}}
 syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
-if(load()){const nm=fixMigrate();cleanupExcel();if(nm||S.settings.fixFrom){save()}UNDO=[];rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
+if(load()){const nm=fixMigrate();cleanupExcel();{const al=autoLinkRefunds();if(al)setTimeout(()=>toast(al+' Erstattungen/Rücksendungen automatisch ihrer Ausgabe zugeordnet'),2500)}if(nm||S.settings.fixFrom){save()}UNDO=[];rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
 $('#appVer').style.cursor='pointer';$('#appVer').title='Was ist neu?';$('#appVer').onclick=()=>showNews();
@@ -3648,6 +3764,8 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.83','Alles hängt zusammen','Trade Republic: Einzahlungen vom Girokonto und echter Wertzuwachs getrennt (Jahresrückblick). Erstattungen mit ihrer Ausgabe verknüpfen (Farbpunkt → „Mit Erstattung verknüpfen …“), Merkmal A = Auslage, die Glocke erinnert an offene Erstattungen; Rücksendungen werden automatisch zugeordnet. Neu unter Auswertungen: Projekte & Reisen mit Gesamtkosten und Kosten pro Tag. Einblicke: Auto-Vollkosten pro km. Auto & Strom: Strom-Verbrauch mit Kosten pro kWh und Hinweis auf Nach- oder Rückzahlung. Steuerjahr: Erstattung mit dem Kontoauszug abgeglichen.'],
+  ['0.82','Antippen führt weiter','Kacheln, „Wohin das Geld fließt“, Heatmap, Top-Händler, größte Ausgaben, Fixkosten und Werbungskosten führen per Tipp zu den Posten. Händler- und Vertragsprofil mit Verlauf, Preisentwicklung und Abbuchungstag; die Glocke meldet teurer gewordene Verträge.'],
   ['0.81','Kleines Fenster schließt','Öffnen sich die Monatsdetails, verschwindet das kleine Fenster im Diagramm jetzt zuverlässig – auch auf dem iPad.'],
   ['0.80','Details per Tipp','Auf iPad/iPhone zeigt der erste Tipp ins Diagramm das kleine Fenster, ein Tipp darauf öffnet die Monatsdetails – nicht mehr beides gleichzeitig. In den Details öffnet ein Tipp auf eine Gruppe ihre einzelnen Posten.'],
   ['0.79','Monat antippen','In „Ausgaben & Einnahmen“ und „Ersparnis pro Monat“ öffnet ein Tipp auf einen Monat die Details: Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe), Ausgaben nach Gruppe und die größten Posten – mit Sprung zur Gehaltsmitteilung oder in den Monat.'],
