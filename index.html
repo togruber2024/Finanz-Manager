@@ -624,6 +624,10 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .catmenu{max-height:calc(100vh - 24px);overflow:auto}.catmenu>button{padding-top:6px!important;padding-bottom:6px!important}
 .entry .flags{min-width:40px;justify-content:flex-end}
 
+.msearch{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid var(--ctl-border,var(--border));border-radius:10px;background:var(--surface);width:240px;box-sizing:border-box;cursor:text}
+.msearch .hi{width:16px;height:16px;fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;flex-shrink:0}
+.msearch input{border:0!important;background:transparent!important;height:36px!important;min-height:0!important;padding:0!important;width:100%;outline:none;box-shadow:none!important;font:inherit}
+@media (max-width:700px){#v-month>.flex{flex-wrap:wrap;gap:8px}.msearch{order:5;width:100%}}
 
 </style>
 </head>
@@ -703,6 +707,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   <div class="flex mb">
     <div><h1 id="mTitle">Monat</h1><p class="sub" style="margin:0">Posten hinzufügen, ändern oder löschen – alles wird sofort gespeichert.</p></div>
     <div class="spacer"></div>
+    <label class="msearch"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mFind" placeholder="Alle Posten durchsuchen …" data-plain></label>
     <button class="btn" id="mPrev">‹</button>
     <select id="mSel"></select>
     <button class="btn" id="mNext">›</button>
@@ -818,6 +823,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 
 <!-- SUCHE -->
 <section class="view" id="v-search">
+  <div class="flex"><button type="button" class="btn sm" id="sBack">‹ Monat</button></div>
   <h1>Suche</h1>
   <p class="sub">Alle Posten durchsuchen – z. B. „McDonald's“, „vinted“, „Frisör“ – mit Summen und Verlauf.</p>
   <div class="filters">
@@ -1098,7 +1104,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 76; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 77; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1273,7 +1279,7 @@ const LASTSUB={}; let PREV_VIEW='overview';
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
 function fitTabs(){}
 function closeTabMenu(){$('#setMenu').hidden=true}
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=g==='book'?'month':LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
 $('#setBtn').onclick=e=>{e.stopPropagation();$('#setNews').textContent='Was ist neu? · Version '+($('#appVer').textContent||'');const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
 $('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);else if(b.id==='setNews')$('#appVer').click();else if(b.id==='setUpd')$('#appIcon').click()});
@@ -1285,7 +1291,7 @@ function show(v){
   if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
   $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
   $('#importBtn').classList.toggle('on',v==='import');
-  const sub=g?GROUPS[g].filter(x=>!isHidden(x)):[]; const sn=$('#subnav'); sn.hidden=sub.length<2;
+  const sub=g&&g!=='book'?GROUPS[g].filter(x=>!isHidden(x)):[]; const sn=$('#subnav'); sn.hidden=sub.length<2;
   sn.innerHTML=sub.length<2?'':`<div class="subnav-in">${sub.map(x=>`<button type="button" data-v="${x}" class="${x===v?'active':''}">${SUBN[x]}</button>`).join('')}</div>`;
   {const a=sn.querySelector('.active'),w=sn.querySelector('.subnav-in');if(a&&w)w.scrollLeft=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2}
   $$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
@@ -1448,6 +1454,9 @@ function setMonthField(f,v){S.months[CUR_M]=S.months[CUR_M]||{};S.months[CUR_M][
 $('#mInfoEdit').onclick=()=>{const f=$('#mInfoForm');f.hidden=!f.hidden;$('#mInfoEdit').textContent=f.hidden?'Bearbeiten':'Fertig';if(!f.hidden)$('#mSal').focus()};
 $('#mInfoHelp').onclick=()=>{const l=$('#mInfoLegend');l.hidden=!l.hidden;$('#mInfoHelp').classList.toggle('on',!l.hidden)};
 [['#mSal','salary'],['#mExtra','extra'],['#mInt','interest'],['#mNote','note']].forEach(([s,f])=>$(s).addEventListener('change',e=>setMonthField(f,e.target.value)));
+$('#mFind').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const q=e.target.value.trim();show('search');$('#sQ').value=q;rSearch();e.target.value='';setTimeout(()=>$('#sQ').focus(),50)}});
+$('#mFind').addEventListener('search',e=>{if(e.target.value.trim()){const q=e.target.value.trim();show('search');$('#sQ').value=q;rSearch();e.target.value=''}});
+$('#sBack').onclick=()=>show('month');
 $('#mSel').onchange=e=>{CUR_M=e.target.value;rMonth();savePos()};
 $('#mPrev').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i>0){CUR_M=y[i-1];rMonth();savePos()}};
 $('#mNext').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i<y.length-1){CUR_M=y[i+1];rMonth();savePos()}};
@@ -3528,6 +3537,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.77','Suche im Monat','Die Leiste „Monat | Suche“ ist weg. Gesucht wird direkt im Monat über das Suchfeld oben rechts (Enter); in der Suche führt „‹ Monat“ zurück.'],
   ['0.76','Ruhigere Monatsliste','Die grauen Kästchen F/O/W/T sind weg – ein Posten zeigt nur noch die Merkmale, die er hat. Geändert werden sie zusammen mit der Gruppe: Farbpunkt antippen, unten im Menü Fixkosten/Vertrag, online gekauft, Werbungskosten oder Tanken an- und abhaken.'],
   ['0.75','Gehalt als Kreisdiagramm','„Brutto, Lohnsteuer, Netto“ lässt sich auf ein Kreisdiagramm umschalten: Wohin das Brutto eines Jahres geht – Netto, Lohnsteuer, Kirchensteuer & Soli, sonstige Abzüge. Die Jahre darüber wechseln per Tipp.'],
   ['0.74','Legenden unten','Die Legenden stehen jetzt überall unter den Diagrammen.'],
