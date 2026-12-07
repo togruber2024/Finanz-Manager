@@ -513,7 +513,6 @@ details.more.flat>summary{display:none}
 .bk-last{margin:10px 0 12px;font-size:13px;color:var(--ink-2)}.bk-last.is-due{color:#a56522;font-weight:600}
 .bk-pw summary{cursor:pointer;font-size:13px;color:var(--ink-2);margin-bottom:8px}
 .bk-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
-@media (max-width:700px){.top-inner #backupBtn{width:36px;padding:0}.top-inner #backupBtn .lbl{display:none}}
 @media (max-width:430px){.top-inner .brand{font-size:0;gap:0}.top-inner .brand .appicon{font-size:14px}}
 /* Seite drucken (ohne offenes Fenster) */
 @media print{
@@ -526,9 +525,6 @@ details.more.flat>summary{display:none}
 /* Datenschutz-Modus */
 html.privacy-on :is(.tile .val,.tile .delta,td.num,.num,.st-grid b,.rv-k b,.rv-k>span,.rv-n,.mchips b,.entry input[data-f=amt],.addrow input[data-new=amt],.recentlist .amt,.ins-b p,.ins-b h3,.bn-b small,#mInfoSum b,.cathead .s,.st-note,.closelist small,canvas,.rv-plain li,.ovins-h+div .ins-b p,#ovNote,#ovRecent .desc,.mchips button b){filter:blur(7px);transition:filter .15s}
 html.privacy-on canvas{filter:blur(10px)}
-#pvBadge{display:none}
-html.privacy-on #pvBadge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;background:#fff3e0;color:#8a4b0f;border:1px solid #f0c48a;cursor:pointer;flex-shrink:0;margin-left:auto}html.privacy-on .top-inner #backupBtn{margin-left:0}
-:root[data-theme="dark"] html.privacy-on #pvBadge,html.privacy-on[data-theme="dark"] #pvBadge{background:#3a2a12;color:#f3c27f;border-color:#6b4a1d}
 /* Safari-Hinweis */
 .sf-hint{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 24px 0;padding:9px 14px;border:1px solid #ecd2ad;border-radius:12px;background:#fff8ef;color:#6b4513;font-size:13px;line-height:1.4}
 .sf-hint button{flex:none;border:1px solid #d4ac7d;border-radius:9px;background:#fff;color:#87501a;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
@@ -536,19 +532,45 @@ html.privacy-on #pvBadge{display:inline-flex;align-items:center;justify-content:
 /* Druckersymbol */
 .btn .pi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .merge-sum{margin:10px 0 0;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:13px;line-height:1.5}
-/* ⬇ ⬆ Doppelknopf */
-.updown{display:inline-flex;align-items:stretch;margin-left:auto;flex-shrink:0}
-.top-inner .updown #backupBtn,.top-inner .updown #importBtn{width:40px;min-width:40px;padding:0!important;margin:0!important;justify-content:center;height:36px;min-height:36px}
-.top-inner .updown #backupBtn{border-top-right-radius:0;border-bottom-right-radius:0}
-.top-inner .updown #importBtn{border-top-left-radius:0;border-bottom-left-radius:0;border-left:0}
-.top-inner .updown .hi{color:var(--accent)}
-.top-inner .updown #backupBtn.ok .hi{color:#2e8b57}
-html.privacy-on .updown{margin-left:0}
-@media (max-width:700px){.top-inner .updown #backupBtn,.top-inner .updown #importBtn{width:36px;min-width:36px}}
-/* Kopf: + Ausgabe rückt nach rechts, ⬇⬆ direkt links vom Zahnrad */
+/* Werkzeugleiste wie im Classroom-Manager */
 .top-inner #quickAdd{margin-left:auto}
-.updown{margin-left:0!important}
-html.privacy-on .top-inner #quickAdd{margin-left:0}
+.hdr-tools{display:inline-flex;align-items:center;gap:2px;height:40px;padding:0 4px;border:1px solid var(--ctl-border,var(--line));border-radius:12px;background:var(--surface);flex-shrink:0}
+.hdr-tools .ht{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--ink-2,var(--muted));cursor:pointer}
+.hdr-tools .ht:hover:not(:disabled){background:var(--surface-2);color:var(--ink)}
+.hdr-tools .ht:disabled{opacity:.35;cursor:default}
+.hdr-tools .ht .hi{width:19px;height:19px}
+.hdr-tools .ht-sep{width:1px;height:20px;background:var(--ctl-border);margin:0 3px}
+.hdr-tools #importBtn .hi{color:var(--accent)}
+.hdr-tools #pvBtn.on{background:#fff3e0;color:#8a4b0f}
+:root[data-theme="dark"] .hdr-tools #pvBtn.on{background:#3a2a12;color:#f3c27f}
+.hdr-tools .ht-text{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 8px 0 11px;border:1px solid var(--ctl-border,var(--line));border-radius:9px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;margin-left:2px;min-width:98px;justify-content:center;transition:background .2s,color .2s,border-color .2s}
+.hdr-tools .ht-text:hover{background:var(--surface-2)}
+.hdr-tools .ht-text .chev{width:15px;height:15px;opacity:.7}
+.hdr-tools .ht-text.ok{color:#2e7d4f!important;background:#effaf3!important;border-color:#9fd3b2!important;padding-right:11px}
+.hdr-tools .ht-text.ok .chev{display:none}
+:root[data-theme="dark"] .hdr-tools .ht-text.ok{background:#16301f!important;color:#8fdcae!important;border-color:#2f6b45!important}
+.hdr-tools .ht-text.due::after{content:"";width:7px;height:7px;border-radius:50%;background:#e8912d;margin-left:2px}
+.hdr-tools #bellBtn .bell-n{top:-3px;right:-4px}
+.setmenu .mob-only{display:none}
+@media (max-width:700px){
+  .hdr-tools #helpBtn,.hdr-tools #pvBtn,.hdr-tools .ht-sep:first-of-type{display:none}
+  .setmenu .mob-only{display:block}
+  .hdr-tools .ht-text{padding:0 4px 0 8px;font-size:13px}.hdr-tools{padding:0 3px}.hdr-tools .ht{width:30px}
+  .hdr-tools .ht-text.ok{padding-right:8px}
+  html.privacy-on .hdr-tools #pvBtn{display:inline-flex}
+}
+/* Backup-Menü */
+.bkmenu{min-width:250px}
+.bkmenu button{display:flex;align-items:center;gap:10px;width:100%}
+.bkmenu .hi{width:18px;height:18px;color:var(--accent);flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bkmenu .bk-sep{flex:none;height:1px;min-height:1px;background:var(--ctl-border);margin:4px 8px;display:block}
+/* Speicherort */
+fieldset.bl{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0}
+fieldset.bl legend{font-weight:600;padding:0 6px}
+.bl-opts{display:flex;flex-wrap:wrap;gap:6px 18px}
+.bl-opts label,.bl-auto{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.bl-folder{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 10px;background:var(--surface-2);border-radius:10px}
+.bl-auto{margin-top:8px;font-size:13px;align-items:flex-start}
 /* Fenster wie im Classroom-Manager */
 #dlg{width:min(560px,calc(100vw - 24px));min-width:0;box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border-radius:18px;box-shadow:0 18px 60px rgba(28,43,70,.22)}
 #dlg::backdrop{background:rgba(28,43,70,.4)}
@@ -665,6 +687,14 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 @media (max-width:700px){.brand-title{font-size:17px}.brand-title .ver{font-size:13px}}
 @media (max-width:430px){.brand-text{display:none}}
 
+.dhub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dhub-b{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.dhub-b:hover{background:var(--surface-2);border-color:var(--accent)}
+.dhub-b span{font-size:13px;color:var(--muted)}
+@media(max-width:700px){.dhub{grid-template-columns:1fr}}
+@media (max-width:1480px) and (min-width:701px){.top-inner #quickAdd .lbl{display:none}.top-inner #quickAdd{padding:0 10px}}
+@media (max-width:700px){.hdr-tools .ht-text{min-width:0}}
+
 </style>
 </head>
 <body>
@@ -677,30 +707,36 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <button data-g="pay" data-s="Gehalt"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Gehalt & Steuer</span></button>
     <button data-g="wealth" data-s="Vermögen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Vermögen</span></button>
   </nav>
-  <button type="button" id="pvBadge" title="Beträge sind verborgen – antippen zum Anzeigen" aria-label="Datenschutz-Modus beenden"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.3 7.6C4.2 9.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 3.9-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg></button>
-  
   <input type="file" id="anyFile" multiple hidden accept=".pdf,.csv,.CSV,.html,.htm,.json,.xlsx,application/pdf,text/csv,text/html,application/json,image/*">
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
-  <button class="iconbtn" id="bellBtn" title="Mitteilungen" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN" hidden></span></button>
-  <button class="iconbtn" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-  <span class="updown" role="group" aria-label="Backup und Dateien">
-    <button class="btn sm" id="backupBtn" title="Backup speichern (⌘S) – gedrückt halten für Optionen" aria-label="Backup speichern"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg></button>
-    <button class="btn sm" id="importBtn" title="Dateien öffnen: Backup, Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung" aria-label="Dateien öffnen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg></button>
-  </span>
+  <div class="hdr-tools" role="toolbar" aria-label="Werkzeuge">
+    <button type="button" class="ht" id="helpBtn" title="Hilfe" aria-label="Hilfe"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.8"/><path d="M12 17.2h.01"/></svg></button>
+    <span class="ht-sep"></span>
+    <button class="ht" id="bellBtn" title="Mitteilungen" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN" hidden></span></button>
+    <span class="ht-sep"></span>
+    <button type="button" class="ht" id="pvBtn" title="Datenschutz-Modus: Beträge unkenntlich machen" aria-label="Datenschutz-Modus"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="ht" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <span class="ht-sep"></span>
+    <button type="button" class="ht" id="importBtn" title="Dateien öffnen: Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung, Backup" aria-label="Dateien öffnen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg></button>
+    <button type="button" class="ht-text" id="backupBtn" aria-haspopup="menu" title="Backup"><span class="lbl">Backup</span><svg class="hi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
   <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
-  <button type="button" id="setBk">Backup … (Passwort, Rückgängig)</button>
-  <button type="button" id="setImp">Import & Zuordnungen</button>
-  <button type="button" data-v="data">Daten & Export</button>
-  <button type="button" id="setCheck">Daten prüfen</button>
+  <button type="button" data-v="data">Daten, Import & Export …</button>
   <button type="button" id="setPrint">Drucken … (⌘P)</button>
   <button type="button" id="setSetup">App einrichten</button>
-  <button type="button" id="setHelp">Hilfe</button>
-  <button type="button" id="setPv">Datenschutz-Modus</button>
+  <button type="button" id="setHelp" class="mob-only">Hilfe</button>
+  <button type="button" id="setPv" class="mob-only">Datenschutz-Modus</button>
   <button type="button" id="themeBtn">Hell / Dunkel</button>
   <button type="button" id="setNews">Was ist neu?</button>
   <button type="button" id="setUpd">Nach Updates suchen</button>
+</div>
+<div class="tabmenu bkmenu" id="bkMenu" role="menu" hidden>
+  <button type="button" id="bkNowM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg>Jetzt sichern <span class="muted small" style="margin-left:auto">⌘S</span></button>
+  <button type="button" id="bkRestoreM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg>Wiederherstellen …</button>
+  <div class="bk-sep"></div>
+  <button type="button" id="bkAllM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>Alle Backup-Optionen …</button>
 </div>
 <div class="tabmenu bellmenu" id="bellMenu" role="menu" hidden></div>
 <div class="subnav" id="subnav" hidden></div>
@@ -959,12 +995,17 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 <!-- DATEN -->
 <section class="view sheet" id="v-data">
   <button type="button" class="sheetx" data-close title="Schließen">✕</button>
-  <h1>Daten</h1>
-  <p class="sub">Speichern, sichern, wiederherstellen.</p>
+  <h1>Daten, Import & Export</h1>
+  <p class="sub">Sichern, wiederherstellen, importieren, exportieren und prüfen – alles an einem Ort.</p>
+  <div class="dhub mb">
+    <button type="button" class="dhub-b" id="dhBk"><b>Backup-Optionen …</b><span>Speicherort, Passwort, automatisch sichern, Rückgängig</span></button>
+    <button type="button" class="dhub-b" id="dhImp"><b>Import & Zuordnungen</b><span>Kontoauszüge, PayPal, Amazon, Regeln für Kategorien</span></button>
+    <button type="button" class="dhub-b" id="dhChk"><b>Daten prüfen</b><span>Doppelte, fehlende und auffällige Posten finden</span></button>
+  </div>
   <div class="grid g2 mb">
     <div class="card"><h2>Speicherung & Sicherung</h2>
-      <p class="desc mb">Die App speichert alle Änderungen automatisch im Browser – nur auf diesem Gerät. Die App‑Datei selbst enthält keine Finanzdaten. Lade regelmäßig eine Sicherung herunter (auch zum Übertragen auf ein anderes Gerät).</p>
-      <div class="flex mb"><button class="btn primary" id="dExport">Sicherung herunterladen (HTML)</button><button class="btn" id="dXlsx">Excel-Export</button><label class="btn">Sicherung laden …<input type="file" id="dImport" accept=".html,.xlsx,.json,text/html,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
+      <p class="desc mb">Die App speichert alle Änderungen automatisch im Browser – nur auf diesem Gerät. Die App‑Datei selbst enthält keine Finanzdaten. Sichere regelmäßig ein Backup (auch zum Übertragen auf ein anderes Gerät).</p>
+      <div class="flex mb"><button class="btn primary" id="dExport">Backup sichern …</button><button class="btn" id="dXlsx">Excel-Export</button><label class="btn">Sicherung laden …<input type="file" id="dImport" accept=".html,.xlsx,.json,text/html,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
       <p class="small muted mb">Beide Formate stellen alles wieder her: die HTML-Sicherung (im Browser lesbar, optional mit Passwort) und die Excel-Datei (mit Jahresblättern, Formeln und allen Buchungen). <span id="dLast"></span></p>
       <div class="flex mb"><button class="btn" id="dCsv">Alle Posten als CSV</button><button class="btn danger" id="dReset">Alle Daten löschen</button></div>
       <div class="note" id="dInfo"></div>
@@ -1149,7 +1190,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 87; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 88; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1323,7 +1364,7 @@ const SUBN={month:'Monat',search:'Suche',insights:'Einblicke',projects:'Projekte
 const LASTSUB={}; let PREV_VIEW='overview';
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
 function fitTabs(){}
-function closeTabMenu(){$('#setMenu').hidden=true}
+function closeTabMenu(){$('#setMenu').hidden=true;const k=document.getElementById('bkMenu');if(k)k.hidden=true}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=g==='book'?'month':LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
 $('#setBtn').onclick=e=>{e.stopPropagation();$('#setNews').textContent='Was ist neu? · Version '+($('#appVer').textContent||'');const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
@@ -2414,10 +2455,19 @@ async function encryptObj(obj,pw){const salt=crypto.getRandomValues(new Uint8Arr
 async function decryptObj(P,pw){const key=await pwKey(pw,b64d(P.salt),P.iter,'decrypt');return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(P.iv)},key,b64d(P.data))))}
 const today=()=>new Date().toISOString().slice(0,10);
 const todayDe=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+// Speicherort wie im Classroom-Manager: Downloads · Jedes Mal fragen · Fester Ordner
+const BL_KEY='finanz-manager-backup-location', CAN_ASK=typeof window.showSaveFilePicker==='function';
+function blMode(){let m='';try{m=localStorage.getItem(BL_KEY)||''}catch(e){}if(m==='folder'&&!FS_OK)m='';return ['downloads','ask','folder'].includes(m)?m:(CAN_ASK?'ask':'downloads')}
+function backupName(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `Finanz-Manager-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}-${p(n.getMinutes())}.html`}
+// gibt true zurück, wenn gespeichert (ohne Download-Leiste bei „Jedes Mal fragen“ und „Fester Ordner“)
 async function backupHtml(pw){
+  const name=backupName(), mode=blMode(); let target=null;
+  if(mode==='folder'){const h=await fsGet();if(h){let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted')target={file:await h.getFileHandle(name,{create:true}),where:h.name}}}
+  else if(mode==='ask'&&CAN_ASK){try{target={file:await window.showSaveFilePicker({suggestedName:name,types:[{description:'Finanz-Manager-Backup',accept:{'text/html':['.html']}}]})}}catch(e){if(e.name==='AbortError'){toast('Speichern abgebrochen');return false}throw e}}
   const html=await backupString(pw);
-  download('Finanz-Manager Sicherung '+today()+'.html',html,'text/html;charset=utf-8');
-  backupDone();
+  if(target){const w=await target.file.createWritable();await w.write(new Blob([html],{type:'text/html'}));await w.close();toast(target.where?`Gespeichert im Ordner „${target.where}“: ${name}`:'Backup gespeichert: '+name)}
+  else download(name,html,'text/html;charset=utf-8');
+  backupDone(); return true;
 }
 async function backupString(pw){
   S.settings.savedWith=VERSION_FALLBACK;S.settings.lastBackupAt=Date.now();
@@ -3060,25 +3110,28 @@ function openBackup(){
     <div class="bk-auto small" id="bkAuto"></div>
     <p class="small muted" id="bkStatus" style="min-height:1em;margin:8px 0 0"></p>`,
     [['Wiederherstellen','',()=>$('#dImport').click()],['Speichern','primary',async f=>{const a=f.pw.value,b=f.pw2.value;if(a!==b){toast('Die Passwörter stimmen nicht überein');setTimeout(openBackup,50);return}
-      try{await backupHtml(a||null);backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
+      try{if(await backupHtml(a||null))backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
   $('#dlg').style.maxWidth='560px'; autoDirUi();
   const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();try{localStorage.removeItem(UNDO_KEY)}catch(e){}S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
 }
-function backupFlash(){const b=$('#backupBtn'),ic=b.innerHTML;b.classList.add('ok');b.innerHTML='<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';toast('Backup gespeichert ✓');setTimeout(()=>{b.classList.remove('ok');b.innerHTML=ic},2200)}
-function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=(due?backupDue()+' – jetzt sichern':lastBackupText())+' · gedrückt halten für Optionen'}
-// ⬇ sichert sofort (gedrückt halten / Rechtsklick: Backup-Fenster), ⬆ öffnet beliebige Dateien
-{const b=$('#backupBtn');let tm=0,fired=false;
-  b.addEventListener('pointerdown',()=>{fired=false;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate?.(10)}catch(e){}openBackup()},550)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
-  b.addEventListener('click',e=>{if(fired){fired=false;return}quickBackup()});
-  b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);openBackup()});}
+function backupFlash(){const b=$('#backupBtn');if(!b||b.classList.contains('ok'))return;const l=b.querySelector('.lbl'),t0=l.textContent;b.classList.add('ok');l.textContent='Gesichert ✓';setTimeout(()=>{b.classList.remove('ok');l.textContent=t0},2500)}
+function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=due?backupDue()+' – jetzt sichern':'Backup · '+lastBackupText()}
+// Backup ⌄ öffnet das Menü wie im Classroom-Manager: Jetzt sichern · Wiederherstellen … · Alle Backup-Optionen …
+$('#backupBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#bkMenu'),was=m.hidden;closeTabMenu();m.hidden=was;$('#bellMenu').hidden=true;if(!m.hidden){m.hidden=true;return}m.hidden=false;const r=$('#backupBtn').getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px'});
+document.addEventListener('click',e=>{if(!e.target.closest('#bkMenu,#backupBtn'))$('#bkMenu').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bkMenu').hidden=true});
+$('#bkNowM').onclick=()=>{$('#bkMenu').hidden=true;quickBackup()};
+$('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;quickRestore(true)};
+$('#bkAllM').onclick=()=>{$('#bkMenu').hidden=true;openBackup()};
+$('#helpBtn').onclick=()=>showHelp();
+$('#pvBtn').onclick=()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')};
 {const b=$('#importBtn');let tm=0,fired=false;
   b.addEventListener('pointerdown',()=>{fired=false;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate?.(10)}catch(e){}quickRestore()},550)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
   b.addEventListener('click',()=>{if(fired){fired=false;return}$('#anyFile').click()});
   b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);quickRestore()});}
 $('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
-$('#setBk').onclick=()=>openBackup();$('#setImp').onclick=()=>show('import');$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setSetup').onclick=()=>setupDialog();$('#setCheck').onclick=()=>showDataCheck();$('#setPrint').onclick=()=>printMenu();
+$('#dhBk').onclick=()=>openBackup();$('#dhImp').onclick=()=>show('import');$('#dhChk').onclick=()=>showDataCheck();$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setSetup').onclick=()=>setupDialog();$('#setPrint').onclick=()=>printMenu();
 // Dateien nach Art verteilen: Backup → laden, Gehaltsmitteilung → Gehalt, Kontoauszug/CSV → Import
 async function pdfKind(f){try{const pages=await pdfPages(f);const tx=pages.slice(0,2).map(p=>p.items.map(i=>i.s).join(' ')).join(' ');
   if(tx.replace(/\s/g,'').length<40)return 'slip';
@@ -3096,13 +3149,13 @@ async function routeFiles(files){
 
 // ---------- Datenschutz-Modus (Beträge unkenntlich) ----------
 const PV_KEY='finanz-manager-privacy';
-function setPrivacy(on){document.documentElement.classList.toggle('privacy-on',on);try{localStorage.setItem(PV_KEY,on?'1':'')}catch(e){}$('#setPv').textContent=on?'Datenschutz-Modus beenden':'Datenschutz-Modus';}
+function setPrivacy(on){document.documentElement.classList.toggle('privacy-on',on);try{localStorage.setItem(PV_KEY,on?'1':'')}catch(e){}$('#setPv').textContent=on?'Datenschutz-Modus beenden':'Datenschutz-Modus';$('#pvBtn')&&$('#pvBtn').classList.toggle('on',on);}
 try{setPrivacy(localStorage.getItem(PV_KEY)==='1')}catch(e){}
 $('#setPv').addEventListener('click',()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')});
-$('#pvBadge').onclick=()=>{setPrivacy(false);toast('Beträge wieder sichtbar')};
+
 
 // ---------- Tastenkürzel: ⌘S / Strg+S = sofort sichern, ⌘P / Strg+P = aktuelle Seite drucken ----------
-async function quickBackup(){if(!S)return;try{await backupHtml(null);backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}
+async function quickBackup(){if(!S)return;try{if(await backupHtml(null))backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}
 document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;const k=e.key.toLowerCase();
   if(k==='s'){e.preventDefault();quickBackup()}
   else if(k==='p'&&!$('#dlg').open){e.preventDefault();printMenu()}});
@@ -3146,7 +3199,7 @@ function setupDialog(){
 
 // ---------- Einmalige Tipps ----------
 const TIPS=[
-  {id:'updown',view:null,sel:'.updown',t:'⬇ speichert sofort ein Backup, ⬆ öffnet Dateien – Kontoauszug, CSV, PayPal, Amazon, Gehaltsmitteilung oder Backup. Gedrückt halten öffnet mehr.'},
+  {id:'updown',view:null,sel:'.hdr-tools',t:'Die Werkzeugleiste: ⬆ öffnet Dateien – Kontoauszug, CSV, PayPal, Amazon, Gehaltsmitteilung oder Backup. „Backup“ sichert alles (⌘S) oder stellt wieder her.'},
   {id:'mlist',view:'month',sel:'#mCats .mchips',t:'Antippen einer Gruppe filtert die Liste. Der Farbpunkt vor einem Posten öffnet ein Menü: Gruppe, Merkmale, Projekt/Reise und Erstattung. Kürzel wie F oder W stehen nur da, wo ein Merkmal gesetzt ist.'},
   {id:'insights',view:'insights',sel:'#insList .review',t:'Hier stehen immer der letzte Monats- und Jahresrückblick – neue Rückblicke meldet auch die Glocke.'},
   {id:'bell',view:'overview',sel:'#bellBtn',t:'Die Glocke sammelt Rückblicke, offenen Monatsabschluss, fällige Backups und Hinweise.'}];
@@ -3247,17 +3300,23 @@ async function autoBackupNow(interactive){
 document.addEventListener('pointerdown',()=>{if(NEED_PERM){NEED_PERM=false;autoBackupNow(true)}},true);
 async function newestFromFolder(){const h=await fsGet();if(!h)return null;let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')return null;
   let best=null;for await(const [n,e] of h.entries()){if(e.kind!=='file'||!/^Finanz-Manager.*\.html$/i.test(n))continue;const f=await e.getFile();if(!best||f.lastModified>best.lastModified)best=f}return best}
-async function quickRestore(){if(FS_OK&&S&&S.settings.autoDir){const f=await newestFromFolder();if(f){toast('Neuestes Backup: '+f.name);importFile(f);return}}$('#anyFile').click()}
+async function quickRestore(menu){if(FS_OK&&S&&(S.settings.autoDir||blMode()==='folder')){const f=await newestFromFolder();if(f){toast('Neuestes Backup: '+f.name);importFile(f);return}}(menu?$('#dImport'):$('#anyFile')).click()}
 async function autoDirUi(){
   const el=$('#bkAuto');if(!el)return;
-  if(!FS_OK){el.innerHTML='<span class="muted">Automatische Sicherung in einen Ordner geht nur am Mac/PC in Chrome oder Edge – in Safari bitte ⬇ nutzen.</span>';return}
-  const h=await fsGet();
-  el.innerHTML=h&&S.settings.autoDir?`<span>Automatisch in Ordner <b>${esc(h.name)}</b> als „Finanz-Manager ${esc(deviceName())}.html“ – etwa 1 Minute nach jeder Änderung.</span><span class="flex"><button type="button" class="btn sm" id="bkAutoNow">Jetzt</button><button type="button" class="btn sm" id="bkAutoOff">Aus</button></span>`
-    :`<span>Automatisch in einen Ordner sichern (z. B. iCloud Drive) – mehrere Geräte im selben Ordner erkennen gegenseitig neuere Backups.</span><button type="button" class="btn sm" id="bkAutoOn">Ordner wählen …</button>`;
-  const on=$('#bkAutoOn');if(on)on.onclick=async()=>{try{const d=await showDirectoryPicker({mode:'readwrite',id:'finanz-backup'});await fsSet(d);S.settings.autoDir=true;save();await autoBackupNow(true);backupFlash();autoDirUi()}catch(e){if(e.name!=='AbortError')toast('Ordner konnte nicht gewählt werden')}};
-  const off=$('#bkAutoOff');if(off)off.onclick=async()=>{await fsSet(null);S.settings.autoDir=false;save();autoDirUi()};
-  const now=$('#bkAutoNow');if(now)now.onclick=async()=>{if(await autoBackupNow(true))backupFlash();else toast('Kein Zugriff auf den Ordner')};
+  if(!CAN_ASK&&!FS_OK){el.innerHTML='<span class="muted">Speicherort: Downloads. In Safari legt der Browser die Datei immer in „Downloads“ ab; einen festen Ordner gibt es nur am Mac/PC in Chrome oder Edge.</span>';return}
+  const mode=blMode(), h=FS_OK?await fsGet():null;
+  el.innerHTML=`<fieldset class="bl"><legend>Speicherort</legend><div class="bl-opts">
+      <label><input type="radio" name="bl" value="downloads" ${mode==='downloads'?'checked':''}> Downloads</label>
+      ${CAN_ASK?`<label><input type="radio" name="bl" value="ask" ${mode==='ask'?'checked':''}> Jedes Mal fragen</label>`:''}
+      ${FS_OK?`<label><input type="radio" name="bl" value="folder" ${mode==='folder'?'checked':''}> Fester Ordner</label>`:''}</div>
+    ${mode==='folder'?`<div class="bl-folder"><span>📁 ${h?esc(h.name):'Noch kein Ordner gewählt'}</span><button type="button" class="btn sm" id="blPick">${h?'Ändern …':'Ordner wählen …'}</button></div>
+      <label class="bl-auto"><input type="checkbox" id="blAuto" ${S.settings.autoDir?'checked':''} ${h?'':'disabled'}> Automatisch sichern – etwa 1 Minute nach jeder Änderung (als „Finanz-Manager ${esc(deviceName())}.html“)</label>`:''}
+    <p class="small muted" style="margin:6px 0 0">${mode==='folder'?'Backups landen ohne Rückfrage in diesem Ordner, z. B. in iCloud Drive – andere Geräte im selben Ordner erkennen neuere Backups.':mode==='ask'?'Beim Sichern fragt der Browser, wo die Datei hin soll.':'Die Datei landet im Ordner „Downloads“.'}</p></fieldset>`;
+  el.querySelectorAll('input[name=bl]').forEach(r=>r.onchange=async()=>{try{localStorage.setItem(BL_KEY,r.value)}catch(e){}if(r.value==='folder'&&!(await fsGet()))await pickFolder();autoDirUi()});
+  const pk=$('#blPick');if(pk)pk.onclick=async()=>{await pickFolder();autoDirUi()};
+  const au=$('#blAuto');if(au)au.onchange=async()=>{S.settings.autoDir=au.checked;save();if(au.checked){if(await autoBackupNow(true))backupFlash()}};
 }
+async function pickFolder(){try{const d=await showDirectoryPicker({mode:'readwrite',id:'finanz-backup'});await fsSet(d);toast('Backups werden ab jetzt im Ordner „'+d.name+'“ gespeichert');return true}catch(e){if(e.name!=='AbortError')toast('Ordner konnte nicht gewählt werden');return false}}
 
 // ---------- Glocke: Mitteilungen sammeln ----------
 function nRead(id){return !!((S.settings.nread||{})[id])}
@@ -3782,6 +3841,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.88','Näher am Classroom-Manager','Kopfleiste als eine Werkzeugleiste: Hilfe · Glocke · Datenschutz · Rückgängig · Dateien öffnen · Backup ⌄. Das Backup-Menü bietet „Jetzt sichern“, „Wiederherstellen …“ und „Alle Backup-Optionen …“; nach dem Sichern steht kurz grün „Gesichert ✓“ im Knopf. Backups heißen jetzt mit Uhrzeit, z. B. Finanz-Manager-2026-12-07-21-03.html. Speicherort wählbar: Downloads, Jedes Mal fragen oder Fester Ordner (dann ohne Download-Leiste). Im ⚙︎-Menü sind Backup, Import, Export und Daten prüfen unter „Daten, Import & Export …“ zusammengefasst.'],
   ['0.87','Kürzerer Untertitel','„Die lokale Finanzverwaltung“.'],
   ['0.86','Untertitel','Unter dem Namen steht jetzt ein Untertitel – Schrift und Abstände wie im Classroom-Manager.'],
   ['0.85','Kopfzeile','Die Kopfzeile hat oben mehr Luft (Vollbild am Mac) und ein größeres App-Symbol – wie im Classroom-Manager. Sie scrollt mit dem Inhalt mit.'],
