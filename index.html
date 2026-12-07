@@ -782,7 +782,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 39; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 40; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -936,7 +936,9 @@ function baseOpts(extra={}){
 function stackedOpts(footer){const b=baseOpts();return baseOpts({scales:{...b.scales,x:{...b.scales.x,stacked:true},y:{...b.scales.y,stacked:true}},plugins:{...b.plugins,tooltip:{...b.plugins.tooltip,filter:i=>i.parsed.y!==0,callbacks:{...b.plugins.tooltip.callbacks,footer}}}})}
 function tipFooter(footer){const b=baseOpts();return {...b.plugins,tooltip:{...b.plugins.tooltip,callbacks:{...b.plugins.tooltip.callbacks,footer}}}}
 function serColor(k){return css((SERIES.find(s=>s.k===k)||{}).c||'--ink-3')}
-function catColor(k){return SERVAR.includes(k)?serColor(k):k==='verkauf'?css('--s6'):k==='steuer'?css('--s7'):css('--ink-3')}
+// eigene Farbe für jede Gruppe; die sechs Diagramm-Gruppen behalten ihre Diagrammfarbe
+const CATCOL={wohnen:'#2f5bb7',versicherung:'#0d9fc2',unterhalt:'#8d6e63',gesundheit:'#e5484d',abos:'#a855d6',geschenke:'#d6336c',sonstiges:'#8a8f98',verkauf:'#1b8a5a',steuer:'#5f7380'};
+function catColor(k){return SERVAR.includes(k)?serColor(k):(CATCOL[k]||css('--ink-3'))}
 function legendHtml(items){return items.map(([n,c])=>`<span><i class="sw" style="background:${c}"></i>${esc(n)}</span>`).join('')}
 const barStyle={borderRadius:4,borderSkipped:'start',borderWidth:0,maxBarThickness:28};
 const stackStyle={borderRadius:0,borderWidth:{top:1},borderColor:()=>css('--surface'),maxBarThickness:28};
@@ -2581,6 +2583,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.40','Farben der Gruppen','Jede Gruppe hat jetzt ihre eigene Farbe (bisher waren sieben Gruppen grau).'],
   ['0.39','Gutschriften','Bei „+ Ausgabe“ gibt es jetzt die Wahl „Ausgabe“ oder „Gutschrift / Geld zurück“. Gutschriften stehen in der Monatsliste grün mit „+“ und mindern die Ausgaben. In „Monat erfassen“ trägst du eine Gutschrift mit Minus ein (z. B. −160).'],
   ['0.38','Alle Posten des Monats','Rechts neben „Ausgaben im Monat“ stehen jetzt alle Posten des laufenden Monats als scrollbare Liste – nach Datum, neueste zuerst.'],
   ['0.37','Verträge aus dem Kontoauszug','Fixkosten werden nicht mehr vorab aus dem Vormonat übernommen: Ab Dezember 2026 kommen Verträge mit dem tatsächlich abgebuchten Betrag und Datum aus dem Import. Noch nicht abgebuchte Vorlage-Posten im Dezember wurden entfernt. Frühere Monate bleiben unverändert.'],
