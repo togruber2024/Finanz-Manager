@@ -487,6 +487,23 @@ details.more.flat>summary{display:none}
 .rv-etf{margin-top:16px}
 .rv-etf table{width:100%;max-width:640px;font-size:13.5px}
 .rv-etf tr.on td{font-weight:600;background:var(--surface-2)}
+/* Glocke */
+.top-inner #bellBtn{position:relative;height:36px;min-height:36px;width:36px;min-width:36px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);flex-shrink:0}
+.top-inner #bellBtn .hi{stroke-width:1.7;color:var(--ink-2)}
+.top-inner #bellBtn.has .hi{color:var(--ink)}
+.bell-n{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#e5484d;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;border:2px solid var(--surface)}
+.bellmenu{width:380px;max-width:calc(100vw - 16px);max-height:min(70vh,560px);overflow:auto;padding:6px}
+.bn-head{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 8px}
+.bn-sec{padding:10px 8px 4px;font-size:12px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.bn-empty{padding:10px 8px;color:var(--ink-2);font-size:13px}
+.bellmenu .bn{display:grid!important;grid-template-columns:26px minmax(0,1fr) 10px;gap:8px;align-items:start;width:100%;text-align:left;padding:9px 8px!important;border-radius:8px;white-space:normal!important}
+.bn-ic{font-size:17px;line-height:1.2}
+.bn-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bn-b b{font-size:13.5px;font-weight:600}
+.bn-b small{font-size:12.5px;color:var(--ink-2);line-height:1.35}
+.bn:not(.unread) .bn-b b{font-weight:500;color:var(--ink-2)}
+.bn-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px}
+@media (max-width:430px){.top-inner .brand .ver{display:none}}
 
 </style>
 </head>
@@ -502,6 +519,7 @@ details.more.flat>summary{display:none}
   </nav>
   <button class="btn sm" id="importBtn" title="Kontoauszug, CSV, PayPal- oder Amazon-Liste importieren – oder Datei einfach ins Fenster ziehen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">Import</span></button>
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
+  <button class="iconbtn" id="bellBtn" title="Mitteilungen" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN" hidden></span></button>
   <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
@@ -510,6 +528,7 @@ details.more.flat>summary{display:none}
   <button type="button" id="setNews">✨ Was ist neu?</button>
   <button type="button" id="setUpd">↻ Nach Updates suchen</button>
 </div>
+<div class="tabmenu bellmenu" id="bellMenu" role="menu" hidden></div>
 <div class="subnav" id="subnav" hidden></div>
 <div class="dropall" id="dropAll" hidden><div>Datei loslassen zum Importieren</div></div>
 
@@ -941,7 +960,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 59; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 60; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1113,7 +1132,7 @@ function fitTabs(){}
 function closeTabMenu(){$('#setMenu').hidden=true}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;show(LASTSUB[g]||GROUPS[g][0])});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
-$('#setBtn').onclick=e=>{e.stopPropagation();const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
+$('#setBtn').onclick=e=>{e.stopPropagation();$('#setNews').textContent='✨ Was ist neu? · Version '+($('#appVer').textContent||'');const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
 $('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);else if(b.id==='setNews')$('#appVer').click();else if(b.id==='setUpd')$('#appIcon').click()});
 document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))closeTabMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
@@ -1135,7 +1154,7 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
   const pick=[...D.R,...D.T].slice(0,2);
   el.innerHTML=`<div class="ovins-h"><h2>Hinweise</h2><button type="button" class="btn sm" data-insall>Alle Einblicke ›</button></div><div class="grid g2 mb">${pick.map(insCard).join('')}</div>`;
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
-function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rReview();rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
+function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -2695,6 +2714,50 @@ function rReview(){
   el.querySelector('[data-rvgo]').onclick=()=>{CUR_M=ym;show('month')};
 }
 
+
+// ---------- Glocke: Mitteilungen sammeln ----------
+function nRead(id){return !!((S.settings.nread||{})[id])}
+function nMark(id){S.settings.nread=S.settings.nread||{};S.settings.nread[id]=true;save()}
+function notifs(){
+  if(!S) return [];
+  const out=[], pm=prevYm(NOW_YM), A=agg();
+  // Sicherung
+  const bk=backupDue(); if(bk) out.push({id:'bk',ic:'💾',h:'Sicherung fällig',t:bk+' Deine Daten liegen nur in diesem Browser.',sticky:true,act:()=>backupDialog()});
+  // Monatsabschluss
+  {const it=closingState(pm), open=it.filter(i=>!(i.auto||i.man)); if(open.length) out.push({id:'cl-'+pm,ic:'✅',h:`Monatsabschluss ${ymLong(pm)}`,t:`${open.length} von ${it.length} offen: ${open.map(i=>i.label).join(', ')}`,sticky:true,act:()=>{show('overview');setTimeout(()=>$('#ovClose')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}})}
+  // Jahresrückblick (ab 1. Januar) + frühere
+  {const y=new Date().getFullYear(); for(const c of [y-1,y-2]){const Y=reviewYear(String(c)); if(!Y) continue; const id='ry-'+c;
+    out.push({id,ic:'🎆',h:`Jahresrückblick ${c}`,t:`Ausgaben ${fmt0(Y.exp)} (${+c-1}: ${fmt0(Y.pexp)}) · gespart ${fmt0(Y.save)}`,old:!(c===y-1&&NOW_YM.endsWith('-01'))||nRead(id),act:()=>showReviewYear(String(c))})}}
+  // Monatsrückblicke der letzten 6 abgeschlossenen Monate
+  for(const o of A.list.filter(o=>o.complete).slice(-6).reverse()){const R=reviewMonth(o.ym); if(!R) continue; const id='rv-'+o.ym, d=R.o.exp-R.exp;
+    out.push({id,ic:'📅',h:`Rückblick ${ymLong(o.ym)}`,t:`Ausgaben ${fmt0(R.o.exp)} · ${Math.abs(d)<1?'wie üblich':(d<0?fmt0(-d)+' weniger':fmt0(d)+' mehr')+' als im Ø'}`,old:o.ym!==pm||nRead(id),act:()=>showReviewMonth(o.ym)})}
+  // Hinweise aus Einblicke (einmal pro Monat neu)
+  {const D=insightData(); if(D&&D.R.length){const id='ins-'+NOW_YM; out.push({id,ic:'💡',h:`${D.R.length} ${D.R.length===1?'Hinweis':'Hinweise'} aus deinen Zahlen`,t:D.R.map(r=>r.h).join(' · '),old:nRead(id),act:()=>show('insights')})}}
+  return out.map(n=>({...n,unread:n.sticky||!n.old}));
+}
+function showReviewMonth(ym){const R=reviewMonth(ym);if(!R)return;openDlg(`<h2>Rückblick ${ymLong(ym)}</h2><div class="review" style="margin-top:12px">${reviewMonthHtml(R)}</div><div class="flex" style="margin-top:12px"><button type="button" class="btn sm" data-x id="rvGo">Ganzen Monat ansehen ›</button></div>`,[]);$('#dlg').style.maxWidth='900px';$('#rvGo').addEventListener('click',()=>{CUR_M=ym;show('month')})}
+function showReviewYear(y){const Y=reviewYear(y);if(!Y)return;openDlg(`<h2>Jahresrückblick ${y}</h2><div class="review" style="margin-top:12px">${reviewYearHtml(Y)}</div>`,[]);$('#dlg').style.maxWidth='900px'}
+function rBell(){
+  const N=notifs(), u=N.filter(n=>n.unread).length, b=$('#bellN');
+  b.hidden=!u; b.textContent=u>9?'9+':u; $('#bellBtn').classList.toggle('has',!!u);
+  $('#bellBtn').title=u?`${u} neue Mitteilung${u>1?'en':''}`:'Mitteilungen';
+  if(!$('#bellMenu').hidden) fillBell();
+}
+function fillBell(){
+  const N=notifs(), m=$('#bellMenu'), nu=N.filter(n=>n.unread), ol=N.filter(n=>!n.unread);
+  const it=n=>`<button type="button" class="bn ${n.unread?'unread':''}" data-nid="${n.id}"><span class="bn-ic">${n.ic}</span><span class="bn-b"><b>${n.h}</b><small>${n.t}</small></span>${n.unread?'<i class="bn-dot"></i>':''}</button>`;
+  m.innerHTML=`<div class="bn-head"><b>Mitteilungen</b>${nu.some(n=>!n.sticky)?'<button type="button" class="btn sm" data-nall>Alle gelesen</button>':''}</div>`+
+    (nu.length?nu.map(it).join(''):'<div class="bn-empty">Keine neuen Mitteilungen</div>')+(ol.length?`<div class="bn-sec">Frühere</div>${ol.map(it).join('')}`:'');
+}
+$('#bellBtn').onclick=e=>{e.stopPropagation();const m=$('#bellMenu');closeTabMenu();if(!m.hidden){m.hidden=true;return}fillBell();m.hidden=false;const r=$('#bellBtn').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px'};
+$('#bellMenu').addEventListener('click',e=>{
+  if(e.target.closest('[data-nall]')){e.stopPropagation();for(const n of notifs())if(n.unread&&!n.sticky)nMark(n.id);rBell();fillBell();return}
+  const b=e.target.closest('[data-nid]'); if(!b) return; const n=notifs().find(x=>x.id===b.dataset.nid); $('#bellMenu').hidden=true;
+  if(n){if(!n.sticky)nMark(n.id);n.act&&n.act();rBell()}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#bellMenu,#bellBtn'))$('#bellMenu').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bellMenu').hidden=true});
+
 // ---------- Erklärtexte hinter ⓘ ----------
 (()=>{
   const btn=p=>{const b=document.createElement('button');b.type='button';b.className='infobtn';b.title='Erklärung';b.textContent='ⓘ';b.onclick=e=>{e.stopPropagation();p.classList.toggle('show');b.classList.toggle('on')};return b};
@@ -2713,6 +2776,7 @@ function backupDue(){
   return null;
 }
 function rBackupBanner(){
+  {const el=$('#bkBanner');if(el)el.remove();rBell();return}
   let el=$('#bkBanner'); const msg=backupDue();
   let later=null; try{later=sessionStorage.getItem('finanz-manager-backup-later')}catch(e){}
   if(!msg||later===msg){if(el)el.remove();return}
@@ -3017,6 +3081,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.60','Glocke für Mitteilungen','Oben rechts sammelt eine Glocke alle Meldungen: Monats- und Jahresrückblicke (auch frühere zum Nachlesen), offener Monatsabschluss, fällige Sicherung und neue Hinweise aus deinen Zahlen. Die Zahl an der Glocke zeigt, was neu ist. Das gelbe Sicherungs-Banner und die Rückblick-Karte in der Übersicht entfallen dafür.'],
   ['0.59','ETF-Depot im Jahresrückblick','Der Jahresrückblick zeigt jetzt auch, wie sich das ETF-Depot (Trade Republic Portfolio) in jedem Jahr entwickelt hat – Wert am Jahresanfang und -ende, Veränderung in € und %.'],
   ['0.58','Monats- und Jahresrückblick','In der ersten Monatshälfte zeigt die Übersicht einen Rückblick auf den Vormonat: Einnahmen, Ausgaben und Ersparnis gegenüber dem Ø der 12 Monate davor, wofür besonders viel oder wenig ausgegeben wurde und die größten Einzelausgaben. Am 1. Januar kommt der Jahresvergleich dazu. Beide Rückblicke stehen auch jederzeit unter Auswertungen → Einblicke.'],
   ['0.57','Monatsabschluss erweitert','Ab dem 1. erinnert der Monatsabschluss auch an Zinsen, Stromzähler und Kilometerstand. Antippen springt direkt zum Eingabefeld; erledigt wird automatisch abgehakt.'],
