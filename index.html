@@ -834,7 +834,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 49; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 50; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2335,7 +2335,9 @@ function fixLive(ym){const f=S&&S.settings&&S.settings.fixFrom;return !!f&&ym>=f
 
 // Aufräumen von Excel-Altlasten (einmalig, 0.49)
 function cleanupExcel(){
-  const st=S.settings; if(st.clean49) return 0; st.clean49=true; let n=0;
+  const st=S.settings; let n=0;
+  if(!st.clean50){st.clean50=true;for(const t of S.tx)if(t.cat==='sonstiges'&&t.ym==='2026-07'&&/^von Sandra/i.test(t.desc)&&t.amt<0){t.cat='urlaub';n++}}
+  if(st.clean49) return n; st.clean49=true;
   for(const t of S.tx){
     if(t.cat==='sonstiges'&&t.desc==='Kreditkarte'&&t.ym==='2026-07'&&!t.fix){t.cat='urlaub';t.desc='Kreditkarte (Urlaub)';n++}
     if(t.cat==='steuer'){t.wk=true;t.cat='sonstiges';n++}
@@ -2753,6 +2755,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.50','Urlaub netto','Die Erstattung „von Sandra“ vom Juli 2026 zählt jetzt zu „Urlaub & Reisen“ statt zu „Sonstiges“.'],
   ['0.49','Excel-Altlasten aufgeräumt','Die beiden Kreditkarten-Abrechnungen vom Juli 2026 zählen jetzt zu „Urlaub & Reisen“. Die Gruppe „Steuer-Notizen“ ist aufgelöst: Klassenfahrten & Co. stehen mit Merkmal „W“ unter „Sonstiges“, die Vorabpauschalen als Notiz beim Monat (sie waren kein Geldabfluss). Die automatischen Platzhalter „Einmalige größere Ausgabe/Einnahme (Analyseblatt)“ und der Knopf „+ Neuer Monat“ sind weg, die Daten sind etwas kleiner.'],
   ['0.48','Einblicke & klarere Suche','Neuer Reiter „Einblicke“: Trends (Ausgaben, Sparquote, Jahresvergleich, steigende und sinkende Gruppen, Verträge & Abos, Online-Anteil, Tanken, große Einzelausgaben, Vermögen, Girokonto-Puffer, Lebensmittel) und Hinweise, wo sich ein Blick lohnt. In der Suche heißt es jetzt „Ausgaben“ statt „Summe“; Verkäufe und Steuer-Notizen zählen dort nicht mit.'],
   ['0.47','Suche: Diagramm erklärt','Unter „Verlauf der Treffer“ steht jetzt, was die Säulen zeigen – passend zum Suchbegriff und den Filtern –, dazu eine gestrichelte Durchschnittslinie und die Anzahl der Posten im Tooltip.'],
