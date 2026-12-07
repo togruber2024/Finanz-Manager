@@ -918,7 +918,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 56; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 57; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2648,6 +2648,11 @@ function closingState(ym){
     (()=>{const sn=(S.wealth.snaps||[]).find(s=>s.date>=ym+'-25'&&s.date<=nx+'-15');const pend=sn&&sn.pending&&sn.pending.length?sn.pending.map(i=>S.wealth.accounts[i]):null;
       if(pend){const tr=pend.every(a=>/trade republic/i.test(a));return {k:'wealth',label:tr?'Trade Republic aktualisieren':'Depotwerte aktualisieren',auto:false,man:!!C.wealth,go:()=>{show('wealth');wealthDialog(sn.date)},detail:`Girokonto steht schon drin – nur noch ${pend.length===1?'1 Wert':pend.length+' Werte'} eintragen`}}
       return {k:'wealth',label:'Vermögensstand eingetragen',auto:snapOk,man:!!C.wealth,go:()=>show('wealth'),detail:'Kontostände zum Monatsende'}})(),
+    {k:'interest',label:'Zinsen eingetragen',auto:(S.months[nx]||{}).interest!=null,man:!!C.interest,mark:'keine Zinsen',
+      go:()=>{CUR_M=nx;S.months[nx]=S.months[nx]||{salary:null,extra:0,interest:null,note:''};show('month');const f=$('#mInfoForm');if(f.hidden)$('#mInfoEdit').click();setTimeout(()=>$('#mInt').focus(),50)},
+      detail:`Zinserträge für ${ymLong(nx)}`},
+    {k:'power',label:'Stromzähler eingetragen',auto:(S.power||[]).some(r=>r.ym===ym&&r.reading!=null),man:!!C.power,go:()=>{show('carpower');cpDialog('power')},detail:`Zählerstand zum Monatswechsel (${ymLong(ym)})`},
+    {k:'car',label:'Kilometerstand eingetragen',auto:(S.car||[]).some(r=>r.ym===ym&&r.reading!=null),man:!!C.car,go:()=>{show('carpower');cpDialog('car')},detail:`Tacho zum Monatswechsel (${ymLong(ym)})`},
     {k:'backup',label:'Sicherung erstellt',auto:bkOk,man:!!C.backup,go:()=>backupDialog(),detail:st.importSinceBackup?'nach dem letzten Import noch nicht gesichert':'nach Monatsende noch nicht gesichert'}
   ];
 }
@@ -2919,6 +2924,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.57','Monatsabschluss erweitert','Ab dem 1. erinnert der Monatsabschluss auch an Zinsen, Stromzähler und Kilometerstand. Antippen springt direkt zum Eingabefeld; erledigt wird automatisch abgehakt.'],
   ['0.56','Übersicht für vergangene Zeiträume','Bei „Letzte 12 Monate“, einem Jahr oder „Alles“ stehen die Diagramme jetzt direkt unter den vier Kacheln – ohne Hinweise und Monatsabschluss.'],
   ['0.55','Fenster ruhiger','Ist ein Fenster offen, scrollt der Hintergrund nicht mehr mit. Reine Info-Fenster haben nur noch das ✕ statt „Schließen“. Die Gutschrift für deine Eltern wird jetzt auch in „Ausgaben im Monat“ abgezogen.'],
   ['0.54','Gutschriften im Monatsverlauf','Von Hand erfasste Gutschriften (z. B. „+160 € bar von den Eltern zurück“) werden jetzt auch in der Karte „Ausgaben im Monat“ abgezogen – an ihrem Datum. Ein Einkauf für jemand anderen ist damit dort ebenfalls ±0.'],
