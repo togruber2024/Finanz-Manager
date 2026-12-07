@@ -343,6 +343,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .entry{grid-template-columns:minmax(0,1fr) 46px 74px auto 18px;gap:4px}.addrow{grid-template-columns:minmax(0,1fr) 46px 84px 40px}
 .entry input.dt,.addrow input.dt{width:46px;font-size:13px;text-align:center;padding-left:4px!important;padding-right:4px!important;font-variant-numeric:tabular-nums}
 .entry input.dt::placeholder,.addrow input.dt::placeholder{color:var(--ink-3)}
+.entry input.dt,.addrow input.dt{cursor:pointer;caret-color:transparent}
 
 </style>
 </head>
@@ -769,7 +770,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 34; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 35; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1075,8 +1076,8 @@ function rMonth(){
     return `<div class="card" data-cat="${c.k}">
       <div class="cathead"><div class="t"><i class="sw" style="background:${catColor(c.k)}"></i>${c.n}</div><div class="s">${fmt(sum(items.map(t=>t.amt)))}</div></div>
       <div class="cmp">${items.length} Posten · Ø 12 Monate ${fmt(a)}${c.k==='steuer'?' · nicht in Summe':c.k==='verkauf'?' · zählt als Einnahme':''}</div>
-      <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum (optional), z. B. 7 oder 7.12." data-f="d" inputmode="decimal"><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
-      <div class="addrow"><input type="text" placeholder="Beschreibung" data-new="desc"><input type="text" class="dt" placeholder="Tag" data-new="d" inputmode="decimal"><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="${c.k}">+</button></div>
+      <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
+      <div class="addrow"><input type="text" placeholder="Beschreibung" data-new="desc"><input type="text" class="dt" placeholder="Tag" title="Datum wählen" data-new="d" readonly><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="${c.k}">+</button></div>
     </div>`}).join('');
 }
 function setMonthField(f,v){S.months[CUR_M]=S.months[CUR_M]||{};S.months[CUR_M][f]=v===''?(f==='note'?'':null):(f==='note'?v:parseFloat(v));save();rMonth()}
@@ -1113,7 +1114,7 @@ function addFromRow(card){
   if(isNaN(v)){card.querySelector('[data-new=amt]').focus();return}
   S.months[CUR_M]=S.months[CUR_M]||{};
   const t={id:newId(),ym:CUR_M,cat:card.dataset.cat,desc:d,amt:r2(v)}; if(card.dataset.cat==='steuer')t.wk=true;
-  {const dd=parseDay(card.querySelector('[data-new=d]').value,CUR_M);if(dd){t.d=dd;t.ym=dd.slice(0,7)}}
+  {const dd=card.querySelector('[data-new=d]').dataset.iso;if(dd){t.d=dd;t.ym=dd.slice(0,7);S.months[t.ym]=S.months[t.ym]||{salary:null,extra:0,interest:null,note:''}}}
   S.tx.push(t);save();rMonth();
   const c=document.querySelector(`#mCats .card[data-cat="${card.dataset.cat}"] [data-new=desc]`); c&&c.focus();
 }
@@ -2213,6 +2214,33 @@ function backfillDates(rows){
   return n;
 }
 
+
+// Datumsfelder „Tag“: öffnen den Kalender des Systems (wie im Classroom-Manager), bleiben aber schmal
+function pickDate(el,cur,ym,cb){
+  const old=document.getElementById('dpHidden'); if(old) old.remove();
+  const r=el.getBoundingClientRect(), i=document.createElement('input');
+  i.type='date'; i.id='dpHidden'; i.value=cur||(ym===NOW_YM?isoDay(new Date()):ym+'-01');
+  Object.assign(i.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',opacity:'0',zIndex:60,border:0,padding:0});
+  document.body.appendChild(i);
+  const done=()=>setTimeout(()=>i.remove(),200);
+  i.addEventListener('change',()=>{cb(i.value||'');done()});
+  i.addEventListener('blur',done);
+  i.focus(); try{i.showPicker()}catch(e){i.click()}
+}
+$('#mCats').addEventListener('click',e=>{
+  const el=e.target.closest('input.dt'); if(!el) return;
+  e.preventDefault();
+  const row=el.closest('.entry');
+  if(row){const t=S.tx.find(x=>x.id==row.dataset.id);if(!t)return;
+    pickDate(el,t.d,t.ym,d=>{if(!d){delete t.d;save();rMonth();return}t.d=d;if(d.slice(0,7)!==t.ym){t.ym=d.slice(0,7);S.months[t.ym]=S.months[t.ym]||{salary:null,extra:0,interest:null,note:''};toast(`Posten nach ${ymLong(t.ym)} verschoben`)}save();rMonth()});
+  } else pickDate(el,el.dataset.iso||'',CUR_M,d=>{el.dataset.iso=d;el.value=dmy(d)});
+},true);
+$('#mCats').addEventListener('keydown',e=>{
+  const el=e.target.closest('input.dt'); if(!el||!['Backspace','Delete'].includes(e.key)) return;
+  e.preventDefault(); const row=el.closest('.entry');
+  if(row){const t=S.tx.find(x=>x.id==row.dataset.id);if(t&&t.d){delete t.d;save();rMonth()}} else {delete el.dataset.iso;el.value=''}
+});
+
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
@@ -2523,6 +2551,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.35','Kalender beim Datum','Ein Klick auf „Tag“ öffnet jetzt den Kalender – wie im Classroom-Manager. Leeren lässt sich das Datum im Kalender über „Löschen“ bzw. im Feld mit der Rücktaste.'],
   ['0.34','Datum pro Posten','Posten können jetzt ein Datum haben: in „Monat erfassen“ im kleinen Feld „Tag“ (z. B. 7 oder 7.12.), bei „+ Ausgabe“ mit heute vorausgefüllt, beim Import automatisch aus dem Kontoauszug (Kartenzahlungen: Kauftag). Bei schon erfassten Posten ergänzt ein erneuter Import das Datum. „Zuletzt erfasst“ zeigt das Datum.'],
   ['0.33','Nebeneinander','Auf dem Mac stehen „Ausgaben im Monat“ und „Zuletzt erfasst“ jetzt nebeneinander.'],
   ['0.32','Zuletzt erfasst','Die Liste „Zuletzt erfasst“ erscheint nur noch bei „Aktueller Monat“.'],
