@@ -461,6 +461,9 @@ details.more[open]>summary{margin-bottom:16px}
 .top-inner #setBtn:hover .hi,.top-inner #setBtn[aria-expanded=true] .hi{color:var(--ink)}
 @media (max-width:700px){.top-inner #importBtn,.top-inner #quickAdd{width:36px;padding:0}.top-inner #quickAdd .hi{width:20px;height:20px}}
 .st-recon{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+html.dlg-open,html:has(dialog[open]){overflow:hidden}
+html.dlg-open body{overflow:hidden;overscroll-behavior:none}
+dialog{overscroll-behavior:contain}
 
 </style>
 </head>
@@ -914,7 +917,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 54; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 55; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2225,13 +2228,13 @@ async function readBackupFile(f){
 // ---------- Dialog ----------
 function openDlg(html,buttons,onClose){
   const d=$('#dlg'),f=$('#dlgForm'); d.style.maxWidth='';
-  const btns=buttons.filter(b=>!/^(Abbrechen|Zurück)$/.test(b[0]));
+  const btns=buttons.filter(b=>!/^(Abbrechen|Zurück)$/.test(b[0])&&!(/^(Schließen|Fertig|OK)$/.test(b[0])&&!b[2]));
   f.innerHTML=`<button type="button" class="dlgx" data-x title="Schließen">✕</button>`+html+(btns.length?`<div class="flex" style="margin-top:16px;justify-content:flex-end">${btns.map((b,i)=>`<button type="button" class="btn ${b[1]||''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`:'');
   let done=false;
   f.onclick=e=>{if(e.target.closest('[data-x]')){done=true;d.close();onClose&&onClose();return}const b=e.target.closest('[data-i]');if(!b)return;done=true;const fn=btns[+b.dataset.i][2];const els=f.elements;d.close();fn&&fn(els)};
   f.onsubmit=e=>{e.preventDefault();const p=btns.find(b=>b[1]==='primary');if(p){done=true;const els=f.elements;d.close();p[2]&&p[2](els)}};
-  d.onclose=()=>{if(!done){done=true;onClose&&onClose()}};
-  d.showModal();
+  d.onclose=()=>{document.documentElement.classList.remove('dlg-open');if(!done){done=true;onClose&&onClose()}};
+  document.documentElement.classList.add('dlg-open'); d.showModal();
 }
 
 // ---------- Vermögensstand automatisch aus dem Kontoauszug ----------
@@ -2327,7 +2330,7 @@ function spendDay(d){
 }
 // Von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) gleichen Kontoabgänge aus
 const manDay=t=>t.d||(t.at?isoDay(new Date(t.at)):t.ym+'-01');
-function manualCredits(ym){return S.tx.filter(t=>t.ym===ym&&t.amt<0&&!t.k&&t.at&&CATS.some(c=>c.k===t.cat))}
+function manualCredits(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt<0&&!t.k&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
 function spendCurve(ym,upto){
   const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), out=[]; let run=0;
   const off={}; for(const t of manualCredits(ym)){const d=manDay(t);off[d]=(off[d]||0)+t.amt}
@@ -2913,6 +2916,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.55','Fenster ruhiger','Ist ein Fenster offen, scrollt der Hintergrund nicht mehr mit. Reine Info-Fenster haben nur noch das ✕ statt „Schließen“. Die Gutschrift für deine Eltern wird jetzt auch in „Ausgaben im Monat“ abgezogen.'],
   ['0.54','Gutschriften im Monatsverlauf','Von Hand erfasste Gutschriften (z. B. „+160 € bar von den Eltern zurück“) werden jetzt auch in der Karte „Ausgaben im Monat“ abgezogen – an ihrem Datum. Ein Einkauf für jemand anderen ist damit dort ebenfalls ±0.'],
   ['0.53','Konto ↔ Posten abgleichen','Die Karte „Ausgaben im Monat“ zählt, was laut Kontoauszug abgegangen ist, die Kachel „Ausgaben“ die erfassten Posten. Weichen beide ab, zeigt die Karte den Unterschied, und „Was fehlt?“ listet die Buchungen ohne Posten (z. B. Bargeld, Vorgemerktes) und die Posten ohne Buchung.'],
   ['0.52','Kopfleiste','Import, Ausgabe und Einstellungen sind jetzt gleich hoch und haben einheitliche Symbole.'],
