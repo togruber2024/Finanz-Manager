@@ -378,6 +378,10 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 @media (max-width:1100px){.payrow{grid-template-columns:1fr}}
 #pList td,#pList th{white-space:nowrap}
 #pList td.small{white-space:normal;min-width:140px}
+.payrow>.card:last-child{display:flex;flex-direction:column}
+.payrow>.card:last-child #pList{flex:1 1 auto;height:0;min-height:220px;overflow-y:auto}
+.payrow #pList th{position:sticky;top:0;background:var(--surface);z-index:1}
+@media (max-width:1100px){.payrow>.card:last-child #pList{height:auto;max-height:420px}}
 
 </style>
 </head>
@@ -817,7 +821,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 45; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 46; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2653,6 +2657,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.46','Abrechnungen scrollen','Die Liste der Abrechnungen ist so hoch wie das Diagramm daneben und scrollt in sich; die Spaltenköpfe bleiben stehen.'],
   ['0.45','Abrechnungen breiter','Im Reiter „Gehalt“ ist die Liste der Abrechnungen breiter, damit alle Werte in eine Zeile passen.'],
   ['0.44','Monat erfassen aufgeräumt','Gehalt, sonstige Einnahmen, Zinsen und Notiz stehen jetzt in einer schmalen Zeile über dem Vergleich – „Bearbeiten“ öffnet die Felder, ⓘ die Erklärung der Symbole.'],
   ['0.43','Legende in „Monat erfassen“','Die Erklärung unter „Einnahmen & Monatsangaben“ zeigt jetzt auch Gruppen-Punkt, Datum und alle Gruppen mit ihren Farben.'],
