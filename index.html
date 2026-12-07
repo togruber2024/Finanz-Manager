@@ -941,6 +941,8 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
   html.dlg-open #dlg .dlgx,html.dlg-open #dlg .dlg-actions{display:none!important}
   html.dlg-open #dlg::backdrop{background:#fff!important}
 }
+/* Datenschutz-Modus: auch Bezeichnungen der Posten unkenntlich */
+html.privacy-on :is(.pvd,.entry input[data-f=desc],#iTbl input[data-a=desc],#iTbl td.desc,#dlg input[name=desc],#sTbl td:nth-child(2),#iRules td:first-child,#iRules input,#dEvents td:nth-child(2),[data-dmer]>td:first-child,.rv-e){filter:blur(6px);transition:filter .15s}
 
 </style>
 </head>
@@ -1430,7 +1432,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 105; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 106; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1702,7 +1704,7 @@ function rOverview(){
     }
     const yms=new Set(ms.map(o=>o.ym));
     const big=S.tx.filter(t=>yms.has(t.ym)&&!t.fix&&CATS.some(c=>c.k===t.cat)).sort((a,b)=>b.amt-a.amt).slice(0,3);
-    if(big.length) ins.push(['💸',`Größte Einzelposten: `+big.map(t=>`${esc(t.desc)} (${fmt0(t.amt)}, ${ymLabel(t.ym)})`).join(' · ')]);
+    if(big.length) ins.push(['💸',`Größte Einzelposten: `+big.map(t=>`<span class="pvd">${esc(t.desc)}</span> (${fmt0(t.amt)}, ${ymLabel(t.ym)})`).join(' · ')]);
     const sales=sum(ms.map(o=>o.sales)); if(sales>0) ins.push(['♻️',`Verkaufserlöse: <b>${fmt0(sales)}</b> (als Einnahme gezählt).`]);
     const on=sum(ms.map(o=>o.online)); if(on>0) ins.push(['🛒',`Online gekauft: <b>${fmt0(on)}</b> = ${pct(exp?on/exp:0,0)} der Ausgaben.`]);
     const neg=ms.filter(o=>o.save<0);
@@ -1732,7 +1734,7 @@ function rMonth(){rMisc();
   const o=agg().months[CUR_M]; const m=S.months[CUR_M]||{};
   $('#mSal').value=m.salary??''; $('#mExtra').value=m.extra||''; $('#mInt').value=m.interest??''; $('#mNote').value=m.note||'';
   {const sales=sum(S.tx.filter(t=>t.ym===CUR_M&&t.cat==='verkauf').map(t=>t.amt));const parts=[`Gehalt <b>${m.salary!=null?fmt(m.salary):'–'}</b>`];if(m.extra)parts.push(`Sonstige <b>${fmt(m.extra)}</b>`);if(m.interest)parts.push(`Zinsen <b>${fmt(m.interest)}</b>`);if(sales)parts.push(`Verkäufe <b>${fmt(sales)}</b>`);
-   $('#mInfoSum').innerHTML=`<span class="muted">Einnahmen:</span> ${parts.join(' · ')}${m.note?` <span class="muted">· Notiz:</span> ${esc(m.note)}`:''}`}
+   $('#mInfoSum').innerHTML=`<span class="muted">Einnahmen:</span> ${parts.join(' · ')}${m.note?` <span class="muted">· Notiz:</span> <span class="pvd">${esc(m.note)}</span>`:''}`}
   const idx=yms.indexOf(CUR_M); const prev12=agg().list.slice(Math.max(0,idx-12),idx).filter(x=>x.complete);
   const aExp=avg(prev12.map(x=>x.exp));
   $('#mKpis').innerHTML=kpi('Einnahmen',fmt(o.inc),`Gehalt ${fmt(o.salary)}${o.extra?' · Sonstiges '+fmt(o.extra):''}${o.sales?' · Verkäufe '+fmt(o.sales):''} · Zinsen ${fmt(o.interest)}`)+
@@ -2206,7 +2208,7 @@ function rAnalysis(){
   yBar('cSales',years.map(y=>sum(yd[y].map(o=>o.sales))),css('--s6'),'Verkaufserlöse');
   const wl=S.tx.filter(t=>t.wk);
   yBar('cWerb',years.map(y=>sum(wl.filter(t=>t.ym.startsWith(y)).map(t=>t.amt))),css('--s7'),'Werbungskosten');
-  $('#aWerbList').innerHTML='<table>'+wl.slice().sort((a,b)=>b.ym.localeCompare(a.ym)).map(t=>`<tr><td class="muted small">${ymLabel(t.ym)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')+'</table>';
+  $('#aWerbList').innerHTML='<table>'+wl.slice().sort((a,b)=>b.ym.localeCompare(a.ym)).map(t=>`<tr><td class="muted small">${ymLabel(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="num">${fmt(t.amt)}</td></tr>`).join('')+'</table>';
   const tc=$('#aTopCat'), ty=$('#aTopYear');
   if(!tc.options.length){tc.innerHTML=CATS.map(c=>`<option value="${c.k}" ${c.k==='lebensmittel'?'selected':''}>${c.n}</option>`).join('');tc.onchange=rAnalysis;
     ty.innerHTML=`<option value="all">Alle Jahre</option>`+years.slice().reverse().map(y=>`<option>${y}</option>`).join('');ty.onchange=rAnalysis;
@@ -2217,7 +2219,7 @@ function rAnalysis(){
   $('#aTop').innerHTML='<table class="md-click">'+top.map(o=>`<tr data-dmer="${esc(o.n)}"><td style="width:38%">${esc(o.n)}</td><td><div class="bar"><div style="width:${o.s/mx2*100}%;background:var(--s1)"></div></div></td><td class="num" style="width:90px">${fmt0(o.s)}</td><td class="num muted small" style="width:110px">${o.c}× · Ø ${fmt(o.s/o.c)}</td></tr>`).join('')+'</table>';
   const by=$('#aBigYear').value;
   const big=S.tx.filter(t=>!t.fix&&CATS.some(c=>c.k===t.cat)&&(by==='all'||t.ym.startsWith(by))).sort((a,b)=>b.amt-a.amt).slice(0,25);
-  $('#aBig').innerHTML='<table class="md-click"><tr><th>Monat</th><th>Posten</th><th>Gruppe</th><th class="num">Betrag</th></tr>'+big.map(t=>`<tr data-dmer="${esc(t.desc)}"><td class="muted small">${ymLabel(t.ym)}</td><td>${esc(t.desc)}</td><td class="small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')+'</table>';
+  $('#aBig').innerHTML='<table class="md-click"><tr><th>Monat</th><th>Posten</th><th>Gruppe</th><th class="num">Betrag</th></tr>'+big.map(t=>`<tr data-dmer="${esc(t.desc)}"><td class="muted small">${ymLabel(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')+'</table>';
 }
 
 // ---------- SUCHE ----------
@@ -2251,7 +2253,7 @@ function rSearch(){
   const k=S_SORT.k,d=S_SORT.d; r.sort((a,b)=>(k==='amt'?a.amt-b.amt:k==='desc'?a.desc.localeCompare(b.desc):k==='cat'?a.cat.localeCompare(b.cat):a.ym.localeCompare(b.ym))*d);
   const th=(k,n,cls='')=>`<th class="${cls}" style="cursor:pointer" data-sort="${k}">${n}${S_SORT.k===k?(S_SORT.d>0?' ▲':' ▼'):''}</th>`;
   $('#sTbl').innerHTML=`<thead><tr>${th('ym','Monat')}${th('desc','Beschreibung')}${th('cat','Gruppe')}<th>Merkmale</th>${th('amt','Betrag','num')}<th></th></tr></thead><tbody>`+
-    r.slice(0,1500).map(t=>`<tr><td class="muted small">${ymLong(t.ym)}</td><td>${esc(t.desc)}</td><td class="small">${CATN[t.cat]||t.cat}</td><td class="small muted">${FLAGS.filter(([f])=>t[f]).map(([,l])=>l).join(' ')}</td><td class="num">${fmt(t.amt)}</td><td class="right"><button class="btn sm" data-edit="${t.id}">Bearbeiten</button></td></tr>`).join('')+
+    r.slice(0,1500).map(t=>`<tr><td class="muted small">${ymLong(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="small">${CATN[t.cat]||t.cat}</td><td class="small muted">${FLAGS.filter(([f])=>t[f]).map(([,l])=>l).join(' ')}</td><td class="num">${fmt(t.amt)}</td><td class="right"><button class="btn sm" data-edit="${t.id}">Bearbeiten</button></td></tr>`).join('')+
     (r.length>1500?`<tr><td colspan="6" class="muted">… ${r.length-1500} weitere – Suche eingrenzen</td></tr>`:'')+'</tbody>';
 }
 $('#sTbl').addEventListener('click',e=>{
@@ -2292,7 +2294,7 @@ function rFixed(){
   const cur=fx.filter(t=>t.ym===lastYm).sort((a,b)=>b.amt-a.amt);
   const tot=sum(cur.map(t=>t.amt));
   $('#fCurDesc').textContent='Stand '+ymLong(lastYm);
-  $('#fCur').innerHTML='<table class="md-click"><tr><th>Posten</th><th>Gruppe</th><th class="num">Monat</th><th class="num">Jahr</th></tr>'+cur.map(t=>`<tr data-dmer="${esc(t.desc)}"><td>${esc(t.desc)}</td><td class="muted small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td><td class="num muted">${fmt0(t.amt*12)}</td></tr>`).join('')+`<tr class="total"><td>Summe</td><td></td><td class="num">${fmt(tot)}</td><td class="num">${fmt0(tot*12)}</td></tr></table>`;
+  $('#fCur').innerHTML='<table class="md-click"><tr><th>Posten</th><th>Gruppe</th><th class="num">Monat</th><th class="num">Jahr</th></tr>'+cur.map(t=>`<tr data-dmer="${esc(t.desc)}"><td><span class="pvd">${esc(t.desc)}</span></td><td class="muted small">${CATN[t.cat]}</td><td class="num">${fmt(t.amt)}</td><td class="num muted">${fmt0(t.amt*12)}</td></tr>`).join('')+`<tr class="total"><td>Summe</td><td></td><td class="num">${fmt(tot)}</td><td class="num">${fmt0(tot*12)}</td></tr></table>`;
   const ly=lastYm.slice(0,4); const prevYear=String(+ly-1);
   const avgY=y=>avg(L.filter(o=>o.ym.startsWith(y)&&o.fix).map(o=>o.fix));
   const incL=avg(agg().list.filter(o=>o.complete).slice(-12).map(o=>o.inc));
@@ -2983,7 +2985,7 @@ function showRecon(ym,upto){
     <div style="max-height:30vh;overflow:auto">${li(R.bOnly,b=>`<tr><td>${dmy(b.d)}</td><td class="num">${fmt(b.amt)}</td><td class="small muted">${b.pend?'vorgemerkt':b.man?'Gutschrift von Hand':b.amt<0?'Gutschrift':''}</td></tr>`)}</div>
     <h3 style="margin:14px 0 6px">Posten, aber nicht (bis ${dmy(upto)}) auf dem Konto <span class="muted small">${fmt(sum(R.tOnly.map(t=>t.amt)))}</span></h3>
     <p class="small muted" style="margin:0 0 6px">z. B. bar bezahlt, von einem anderen Konto, von Hand mit anderem Betrag erfasst oder nach dem letzten importierten Tag gebucht</p>
-    <div style="max-height:30vh;overflow:auto">${li(R.tOnly,t=>`<tr><td>${t.d?dmy(t.d):'–'}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`)}</div>`,[['Schließen','primary']]);
+    <div style="max-height:30vh;overflow:auto">${li(R.tOnly,t=>`<tr><td>${t.d?dmy(t.d):'–'}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="num">${fmt(t.amt)}</td></tr>`)}</div>`,[['Schließen','primary']]);
   $('#dlg').style.maxWidth='640px';
 }
 // Ø der Vormonate (Kontoauszug-Tagessummen) bis zu einem Tag – wie in der Karte „Ausgaben im Monat“
@@ -3039,7 +3041,7 @@ function rRecent(){
   const when=t=>t.at?new Date(t.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
   const out=sum(L.filter(t=>t.cat!=='verkauf').map(t=>t.amt));
   el.innerHTML=`<div class="card mb recentcard"><div class="head"><div><h2>Alle Posten im ${MNL[+ym.slice(5)-1]}</h2><p class="desc">${L.length} Posten · ${fmt(out)} · neueste zuerst. Antippen öffnet den Posten im Monat.</p></div></div>
-    <div class="recentlist">${L.length?`<table class="recent">${L.map(t=>`<tr data-rid="${t.id}" ${t.at?`title="erfasst ${when(t)}"`:''}><td class="rm">${t.d?dmy(t.d):'–'}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}${t.fix?' <span class="fl on mini">F</span>':''}</td><td class="num ${t.amt<0||t.cat==='verkauf'?'up-good':''}">${t.cat==='verkauf'?'+'+fmt(t.amt):t.amt<0?'+'+fmt(-t.amt):fmt(t.amt)}</td></tr>`).join('')}</table>`:'<p class="muted small">Noch keine Posten in diesem Monat.</p>'}</div></div>`;
+    <div class="recentlist">${L.length?`<table class="recent">${L.map(t=>`<tr data-rid="${t.id}" ${t.at?`title="erfasst ${when(t)}"`:''}><td class="rm">${t.d?dmy(t.d):'–'}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd"><span class="pvd">${esc(t.desc)}</span>${t.fix?' <span class="fl on mini">F</span>':''}</td><td class="num ${t.amt<0||t.cat==='verkauf'?'up-good':''}">${t.cat==='verkauf'?'+'+fmt(t.amt):t.amt<0?'+'+fmt(-t.amt):fmt(t.amt)}</td></tr>`).join('')}</table>`:'<p class="muted small">Noch keine Posten in diesem Monat.</p>'}</div></div>`;
   el.querySelectorAll('tr[data-rid]').forEach(r=>r.onclick=()=>openTx(+r.dataset.rid));
 }
 function openTx(id){
@@ -3131,7 +3133,7 @@ function fixMigrate(){
 // ---------- Gruppe eines Postens ändern (Monat erfassen) ----------
 document.body.insertAdjacentHTML('beforeend','<div class="tabmenu catmenu" id="catMenu" role="menu" hidden></div>');
 function closeCatMenu(){$('#catMenu').hidden=true}
-function fillCatMenu(t){$('#catMenu').innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „${esc(t.desc)}“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('')
+function fillCatMenu(t){$('#catMenu').innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „<span class="pvd">${esc(t.desc)}</span>“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('')
   +`<button type="button" data-cmmer="1" class="cm-link">Alle Posten von „${esc(t.desc||'')}“ ›</button><div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')
   +`<div class="small muted cm-sep">Verknüpfen</div><button type="button" data-cmtag="1">Projekt / Reise …${t.tag?` <span class="muted">(${esc(t.tag)})</span>`:''}</button>`
   +(t.link?(()=>{const o=S.tx.find(x=>x.id===t.link);return `<button type="button" data-cmunlink="1">↔ ${o?esc(o.desc||'–')+' '+fmt(o.amt):'Gegenbuchung'} – Verknüpfung lösen</button>`})():`<button type="button" data-cmlink="1">${t.amt<0?'Zu welcher Ausgabe gehört diese Erstattung? …':'Mit Erstattung verknüpfen …'}</button>`)}
@@ -3199,7 +3201,7 @@ function insightData(){
    for(const t of recent){const k=normKey(t.desc);const o=byK.get(k)||{desc:t.desc,cat:t.cat,s:0,m:new Set()};o.s+=t.amt;o.m.add(t.ym);byK.set(k,o)}
    const fixM=sum([...byK.values()].map(o=>o.s))/3, abos=[...byK.values()].filter(o=>o.cat==='abos').sort((a,b)=>b.s-a.s);
    const fixY=av(y12.length?y12:l12,o=>o.fix);
-   T.push({ic:'🔁',h:`Verträge & Abos: ${fmt0(fixM)} pro Monat`,t:`Das sind <b>${fmt0(fixM*12)} im Jahr</b>.`+(fixY?` Vor einem Jahr waren es ${fmt0(fixY)} pro Monat (${arrow(pc(fixM,fixY))}).`:'')+(abos.length?` Abos & Kommunikation: `+abos.slice(0,8).map(o=>`${esc(o.desc)} ${fmt(o.s/3)}`).join(' · '):''),go:['fixed']});
+   T.push({ic:'🔁',h:`Verträge & Abos: ${fmt0(fixM)} pro Monat`,t:`Das sind <b>${fmt0(fixM*12)} im Jahr</b>.`+(fixY?` Vor einem Jahr waren es ${fmt0(fixY)} pro Monat (${arrow(pc(fixM,fixY))}).`:'')+(abos.length?` Abos & Kommunikation: `+abos.slice(0,8).map(o=>`<span class="pvd">${esc(o.desc)}</span> ${fmt(o.s/3)}`).join(' · '):''),go:['fixed']});
    const small=abos.filter(o=>o.s/3<15); if(small.length>=4) R.push({ic:'✂️',h:`${small.length} kleine Abos`,t:`Zusammen ${fmt0(sum(small.map(o=>o.s))/3*12)} im Jahr: ${small.map(o=>esc(o.desc)).join(', ')}. Kleine Beträge fallen kaum auf – lohnt sich ein kurzer Check, ob du alle noch nutzt?`});}
   // 6 Online-Anteil
   {const o1=sum(l6.map(o=>o.online))/Math.max(1,sum(l6.map(o=>o.exp))), o0=y12.length?sum(L.slice(-18,-6).map(o=>o.online))/Math.max(1,sum(L.slice(-18,-6).map(o=>o.exp))):null;
@@ -3223,7 +3225,7 @@ function insightData(){
    if(a||b) T.push({ic:'⛽',h:`Tanken: ${fmt0(a)} pro Monat`,t:`Ø der letzten 6 Monate, vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['searchflag','fuel']});}
   // 8 Größte Einzelposten zuletzt
   {const ys=new Set(l3.map(o=>o.ym)); const big=S.tx.filter(t=>ys.has(t.ym)&&!t.fix&&CATS.some(c=>c.k===t.cat)).sort((a,b)=>b.amt-a.amt).slice(0,4);
-   if(big.length) T.push({ic:'💸',h:'Größte Einzelausgaben (letzte 3 Monate)',t:big.map(t=>`${esc(t.desc)} <b>${fmt0(t.amt)}</b> <span class="muted">(${ymLabel(t.ym)}, ${CATN[t.cat]})</span>`).join('<br>')});}
+   if(big.length) T.push({ic:'💸',h:'Größte Einzelausgaben (letzte 3 Monate)',t:big.map(t=>`<span class="pvd">${esc(t.desc)}</span> <b>${fmt0(t.amt)}</b> <span class="muted">(${ymLabel(t.ym)}, ${CATN[t.cat]})</span>`).join('<br>')});}
   // 9 Vermögen
   {const w=wealthSeries(); const lw=w[w.length-1]; const w12=lw&&w.find(x=>x.date===(+lw.date.slice(0,4)-1)+lw.date.slice(4));
    if(lw&&w12) T.push({ic:'📈',h:`Nettovermögen ${fmt0(lw.total)}`,t:`In 12 Monaten ${lw.total>=w12.total?'+':'−'}${fmt0(Math.abs(lw.total-w12.total))} (${arrow(pc(lw.total,w12.total),false)}). Davon aus Ersparnis etwa ${fmt0(sum(l12.map(o=>o.save)))}, der Rest aus Wertänderungen und Zinsen.`,go:['wealth']});}
@@ -3278,7 +3280,7 @@ function reviewMonthHtml(R){
   const tile=(l,v,a,gd)=>`<div class="rv-k"><small>${l}</small><b>${fmt0(v)}</b><span>${rvDelta(v,a,gd)}</span><span>Ø ${fmt0(a)}</span></div>`;
   return `<div class="rv-grid3">${tile('Einnahmen',R.o.inc,R.inc,false)}${tile('Ausgaben',R.o.exp,R.exp,true)}${tile('Ersparnis',R.o.save,R.save,false)}</div>
     <div class="rv-cols"><div><h3>Mehr als üblich</h3><ul class="rv-list">${rvCats(R.up)}</ul></div><div><h3>Weniger als üblich</h3><ul class="rv-list">${rvCats(R.dn)}</ul></div>
-    <div><h3>Größte Einzelausgaben</h3><ul class="rv-list">${R.big.map(t=>`<li><i class="sw" style="background:${catColor(t.cat)}"></i><span class="rv-t"><span class="rv-e" title="${esc(t.desc)}">${esc(t.desc)}</span><small>${CATN[t.cat]}</small></span><b class="rv-n">${fmt0(t.amt)}</b></li>`).join('')||'<li class="muted rv-none">–</li>'}</ul></div></div>
+    <div><h3>Größte Einzelausgaben</h3><ul class="rv-list">${R.big.map(t=>`<li><i class="sw" style="background:${catColor(t.cat)}"></i><span class="rv-t"><span class="rv-e" title="${esc(t.desc)}"><span class="pvd">${esc(t.desc)}</span></span><small>${CATN[t.cat]}</small></span><b class="rv-n">${fmt0(t.amt)}</b></li>`).join('')||'<li class="muted rv-none">–</li>'}</ul></div></div>
     <p class="small muted" style="margin:10px 0 0">Vergleich mit dem Durchschnitt der ${R.n} Monate davor${R.o.inc?` · Sparquote ${pct(R.o.save/R.o.inc,0)} (Ø ${pct(R.inc?R.save/R.inc:0,0)})`:''}.</p>`;
 }
 
@@ -3903,7 +3905,7 @@ function importHints(rows,taken){
       if(reg<2) continue;
       if(hit(from,to)||rows.some(r=>Math.abs(r.amt-t.amt)<0.005&&r.b.date>=from&&r.b.date<=to)) continue;
       if(seen.has('m'+t.id)) continue; seen.add('m'+t.id);
-      H.push({icon:'?',text:`<b>${esc(t.desc)}</b> (${fmt(t.amt)}) steht in der Vorlage für ${ymLong(ym)}, wurde laut Kontoauszug aber nicht abgebucht.`,act:'Aus dem Monat entfernen',fn:()=>{S.tx=S.tx.filter(x=>x.id!==t.id)}});
+      H.push({icon:'?',text:`<b><span class="pvd">${esc(t.desc)}</span></b> (${fmt(t.amt)}) steht in der Vorlage für ${ymLong(ym)}, wurde laut Kontoauszug aber nicht abgebucht.`,act:'Aus dem Monat entfernen',fn:()=>{S.tx=S.tx.filter(x=>x.id!==t.id)}});
     }
   }
   // 3) Neu wiederkehrend (gleicher Betrag drei Monate in Folge)
@@ -3913,7 +3915,7 @@ function importHints(rows,taken){
     const same=ym=>S.tx.some(x=>x.id!==t.id&&x.ym===ym&&!x.fix&&normKey(x.desc)===k&&Math.abs(x.amt-t.amt)<=Math.max(0.01,t.amt*0.02));
     if(!(same(prevYm(t.ym))&&same(prevYm(prevYm(t.ym))))) continue;
     seen.add('r'+k);
-    H.push({icon:'↻',text:`<b>${esc(t.desc)}</b> (${fmt(t.amt)}) kam jetzt drei Monate in Folge – ein neues Abo oder ein Vertrag?`,act:'Als Vertrag markieren',fn:()=>{t.fix=true;const r=t.ruleKey&&S.rules.find(x=>x.k===t.ruleKey);if(r){r.fix=true;r.desc=r.desc||t.desc}}});
+    H.push({icon:'↻',text:`<b><span class="pvd">${esc(t.desc)}</span></b> (${fmt(t.amt)}) kam jetzt drei Monate in Folge – ein neues Abo oder ein Vertrag?`,act:'Als Vertrag markieren',fn:()=>{t.fix=true;const r=t.ruleKey&&S.rules.find(x=>x.k===t.ruleKey);if(r){r.fix=true;r.desc=r.desc||t.desc}}});
   }
   return H;
 }
@@ -3982,11 +3984,11 @@ function taxHtml(D){
     ${row('Netto-Gehalt eingegangen',fmt(D.netto),D.nMonths+' Monate erfasst')}</table>
     ${D.last&&D.last.ym<D.y+'-12'?`<p class="small muted">Vorläufig: Die letzte gespeicherte Gehaltsmitteilung ist von ${ymLong(D.last.ym)}. Maßgeblich ist die Lohnsteuerbescheinigung.</p>`:''}
     <h3>2 · Werbungskosten <span class="muted small">(Posten mit Merkmal „W“)</span></h3>
-    ${D.wk.length?`<table class="md-click"><tr><th>Monat</th><th>Beschreibung</th><th class="num">Betrag</th></tr>${D.wk.map(t=>`<tr data-dc="${t.ym}|${t.cat}"><td>${ymLong(t.ym)}</td><td>${esc(t.desc)}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Summe</td><td class="num">${fmt(D.wkSum)}</td></tr></table>`:'<p class="small muted">Keine Posten mit „W“ markiert.</p>'}
+    ${D.wk.length?`<table class="md-click"><tr><th>Monat</th><th>Beschreibung</th><th class="num">Betrag</th></tr>${D.wk.map(t=>`<tr data-dc="${t.ym}|${t.cat}"><td>${ymLong(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Summe</td><td class="num">${fmt(D.wkSum)}</td></tr></table>`:'<p class="small muted">Keine Posten mit „W“ markiert.</p>'}
     <h3>3 · Versicherungen & Vorsorge <span class="muted small">(zur Orientierung für die Sonderausgaben)</span></h3>
-    ${D.vers.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.vers.map(o=>`<tr><td>${esc(o.desc)}</td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.versSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
+    ${D.vers.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.vers.map(o=>`<tr><td><span class="pvd">${esc(o.desc)}</span></td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.versSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
     <h3>4 · Gesundheit & Pflege <span class="muted small">(zur Orientierung für außergewöhnliche Belastungen)</span></h3>
-    ${D.ges.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.ges.map(o=>`<tr><td>${esc(o.desc)}</td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.gesSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
+    ${D.ges.length?`<table><tr><th>Beschreibung</th><th class="num">Anzahl</th><th class="num">Summe</th></tr>${D.ges.map(o=>`<tr><td><span class="pvd">${esc(o.desc)}</span></td><td class="num">${o.n}</td><td class="num">${fmt(o.sum)}</td></tr>`).join('')}<tr class="tot"><td>Summe</td><td></td><td class="num">${fmt(D.gesSum)}</td></tr></table>`:'<p class="small muted">Keine Posten.</p>'}
     <h3>5 · Steuerbescheid</h3>
     <table>${row(D.refund==null?'Erstattung / Nachzahlung':D.refund<0?'Nachzahlung':'Erstattung',D.refund==null?'noch nicht eingetragen':fmt(Math.abs(D.refund)),(()=>{if(D.refund==null)return 'unter „Daten“ → Steuererstattungen';const F=Object.values((S.bank||{}).fa||{}).filter(x=>(x.d.startsWith(String(+D.y+1))||x.d.startsWith(String(+D.y+2)))&&Math.abs(Math.abs(x.amt)-Math.abs(D.refund))<1);return F.length?'auf dem Konto: '+F.map(x=>dmy(x.d)+x.d.slice(0,4)+' ✓').join(', '):'noch nicht auf dem Konto gefunden (erscheint nach dem Import des Auszugs)'})())}</table>
     <p class="small muted">Erstellt mit dem Finanz-Manager am ${todayDe()}. Keine Steuerberatung – die Zusammenstellung hilft beim Ausfüllen.</p></div>`;
@@ -4059,7 +4061,7 @@ function sortDialog(){
     <p class="desc mb">${S.tx.filter(t=>t.cat==='sonstiges').length} Posten in ${G.length} Gruppen (gleiche Beschreibung). ${nSug?`Bei ${nSug} Gruppen gibt es einen Vorschlag – gleiche Beschreibungen stehen in anderen Monaten schon in dieser Gruppe.`:''} Wähle eine Gruppe und tippe auf „Zuordnen“.</p>
     <div class="flex mb"><button type="button" class="btn sm" id="sgSug">Alle Vorschläge auswählen</button><button type="button" class="btn sm" id="sgNone">Auswahl leeren</button><input type="search" id="sgQ" placeholder="Beschreibung suchen …" style="width:220px"></div>
     <div class="scroll" style="max-height:52vh"><table class="sorttbl"><tr><th>Beschreibung</th><th class="num">Posten</th><th class="num">Summe</th><th>Zeitraum</th><th>Neue Gruppe</th></tr>
-    ${G.map((o,i)=>{const yms=o.items.map(t=>t.ym).sort();return `<tr data-g="${i}" data-q="${esc(o.desc.toLowerCase())}"><td title="${esc(o.items.map(t=>ymLabel(t.ym)+': '+fmt(t.amt)).join('\n'))}">${esc(o.desc)}${o.sug?` <span class="badge" title="Vorschlag">Vorschlag: ${CATN[o.sug]}</span>`:''}</td><td class="num">${o.items.length}</td><td class="num">${fmt(o.sum)}</td><td class="small muted">${ymLabel(yms[0])}${yms.length>1&&yms[yms.length-1]!==yms[0]?' – '+ymLabel(yms[yms.length-1]):''}</td><td><select data-sg="${i}">${opts('')}</select></td></tr>`}).join('')}</table></div>`,
+    ${G.map((o,i)=>{const yms=o.items.map(t=>t.ym).sort();return `<tr data-g="${i}" data-q="${esc(o.desc.toLowerCase())}"><td title="${esc(o.items.map(t=>ymLabel(t.ym)+': '+fmt(t.amt)).join('\n'))}"><span class="pvd">${esc(o.desc)}</span>${o.sug?` <span class="badge" title="Vorschlag">Vorschlag: ${CATN[o.sug]}</span>`:''}</td><td class="num">${o.items.length}</td><td class="num">${fmt(o.sum)}</td><td class="small muted">${ymLabel(yms[0])}${yms.length>1&&yms[yms.length-1]!==yms[0]?' – '+ymLabel(yms[yms.length-1]):''}</td><td><select data-sg="${i}">${opts('')}</select></td></tr>`}).join('')}</table></div>`,
     [['Zuordnen','primary',f=>{
       let n=0;
       for(const s of $$('#dlgForm select[data-sg]')){if(!s.value)continue;for(const t of G[+s.dataset.sg].items){t.cat=s.value;n++}}
@@ -4174,6 +4176,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.06','Datenschutz-Modus auch für Posten','Im Datenschutz-Modus werden jetzt auch die Bezeichnungen der Posten unkenntlich – in der Übersicht, im Monat, in der Suche, in Auswertungen, Rückblicken, Mitteilungen und beim Import.'],
   ['1.05','Rückblicke drucken wie am Bildschirm','Monats- und Jahresrückblick sowie das Steuerjahr werden jetzt mit Kästen, farbigen Punkten und Hervorhebungen gedruckt – auch wenn im Druckfenster „Hintergrundgrafiken“ aus ist. Das ✕ und der Fensterschatten fallen im Druck weg. Kleine Beträge, die auf 0 gerundet werden, erscheinen nicht mehr als „-0 €“.'],
   ['1.04','Diagramme im Druck in voller Breite','Im Druck nutzen die Diagramme jetzt die ganze Breite (vorher blieb rechts ein weißer Streifen).'],
   ['1.03','Diagramme im Druck','Beim Drucken fehlten die Diagramme (die Kurve war leer), weil sie gerade erst ins Bild „animiert“ wurden. Jetzt werden sie für den Druck sofort fertig gezeichnet.'],
