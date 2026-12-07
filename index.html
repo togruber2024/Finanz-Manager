@@ -921,6 +921,17 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
   html:not(.dlg-open) #ovGiro .chart{height:300px!important}
   html:not(.dlg-open) .card:has(.closelist){break-inside:avoid;page-break-inside:avoid}
 }
+/* Hüpfer: weicher als im CM – sanftes Ducken, Abheben mit ease-out, Fallen mit ease-in, kleiner Nachfederer */
+@keyframes iconHop{
+  0%{transform:translateY(0) scale(1,1);animation-timing-function:cubic-bezier(.33,0,.67,1)}
+  14%{transform:translateY(0) scale(1.07,.93);animation-timing-function:cubic-bezier(.2,.6,.35,1)}
+  44%{transform:translateY(-12px) scale(.97,1.04);animation-timing-function:cubic-bezier(.55,0,.8,.4)}
+  70%{transform:translateY(0) scale(1.05,.95);animation-timing-function:cubic-bezier(.3,.6,.4,1)}
+  84%{transform:translateY(-2.5px) scale(.99,1.01);animation-timing-function:cubic-bezier(.5,0,.6,1)}
+  100%{transform:translateY(0) scale(1,1)}}
+#appIcon img.icon-hop{animation:iconHop .9s both;transform-origin:50% 100%;will-change:transform}
+#appIcon{overflow:visible}
+@media (prefers-reduced-motion:reduce){#appIcon img.icon-hop{animation:none}}
 
 </style>
 </head>
@@ -1410,7 +1421,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 101; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 102; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4143,7 +4154,16 @@ applyPalette(curPalette());
   addEventListener('beforeprint',before);addEventListener('afterprint',after);
   matchMedia('print').addEventListener?.('change',e=>{e.matches?before():after()});}
 
+
+// ---------- Doppelklick aufs App-Symbol: kleiner Hüpfer (wie im Classroom-Manager, etwas weicher) ----------
+{let timer=0;
+  const hop=()=>{const img=$('#appIcon img');if(!img)return;img.classList.remove('icon-hop');void img.offsetWidth;img.classList.add('icon-hop');img.addEventListener('animationend',()=>img.classList.remove('icon-hop'),{once:true})};
+  addEventListener('click',e=>{const b=e.target.closest?.('#appIcon');if(!b||e.detail===0)return; // Tastatur: sofort öffnen
+    e.stopImmediatePropagation();e.preventDefault();clearTimeout(timer);
+    if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
+
 const NEWS = [
+  ['1.02','Hüpfer','Doppelklick aufs App-Symbol lässt es kurz hüpfen – wie im Classroom-Manager, nur etwas weicher. Ein einfacher Klick öffnet weiter die Farbgestaltung.'],
   ['1.01','Druck der Übersicht','„Diese Seite“ druckt jetzt genau das, was zu sehen ist: unter den vier Kacheln das Ausgaben-Diagramm in voller Breite, darunter die Liste der Posten. Eingeklappte Bereiche werden nicht mitgedruckt, lange Listen dürfen auf die nächste Seite umbrechen.'],
   ['1.00','Druckmenü am Symbol','Das Druckersymbol öffnet jetzt ein kleines Menü direkt darunter – wie „Backup ⌄“ im Classroom-Manager: Diese Seite, Monatsrückblick, Jahresrückblick, Steuerjahre.'],
   ['0.99','Besseres Drucklayout, Drucker statt Zahnrad','„Drucken → Diese Seite“ sieht jetzt aus wie am Bildschirm: Kopf mit App-Symbol, Seitentitel, Zeitraum und Datum, die Kacheln nebeneinander, Diagramme in voller Breite ohne Knöpfe, Zeitraum-Leiste und Eingabefelder. Im Dunkelmodus wird hell gedruckt. Das Druckersymbol sitzt jetzt in der Werkzeugleiste oben (⌘P), das Zahnrad ist entfallen – Backup, Import & Export erreichst du über „Backup ⌄ → Alle Backup-Optionen …“. Hilfe und Datenschutz-Modus stehen jetzt auch am Handy direkt in der Leiste.'],
