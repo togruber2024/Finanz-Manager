@@ -1432,7 +1432,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 106; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 107; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2274,9 +2274,11 @@ function editTx(id){
 }
 
 // ---------- FIXKOSTEN ----------
+// Gleicher Beitrag, nur anderer Zahlungsrhythmus (z. B. Rundfunkbeitrag 3 × 18,36 € = 55,08 € vierteljährlich) ist keine Preisänderung
+function intervalStep(a,b){if(!a||!b)return false;const hi=Math.max(Math.abs(a),Math.abs(b)),lo=Math.min(Math.abs(a),Math.abs(b)),k=Math.round(hi/lo);return [2,3,4,6,12].includes(k)&&Math.abs(hi-k*lo)<=0.02*k}
 function fixChanges(fx){
   const hist={};fx.forEach(t=>{const k=normKey(t.desc);hist[k]=hist[k]||{};const h=hist[k][t.ym]=hist[k][t.ym]||{amt:0,desc:t.desc};h.amt=r2(h.amt+t.amt)});
-  const ch=[];for(const byM of Object.values(hist)){const ms=Object.keys(byM).sort();for(let i=1;i<ms.length;i++){const a=byM[ms[i-1]],b=byM[ms[i]];if(nextYm(ms[i-1])!==ms[i]||Math.abs(a.amt-b.amt)<0.01)continue;const n=byM[ms[i+1]];if(n&&Math.abs(n.amt-b.amt)>0.009)continue;ch.push({ym:ms[i],desc:b.desc,from:a.amt,to:b.amt})}}
+  const ch=[];for(const byM of Object.values(hist)){const ms=Object.keys(byM).sort();for(let i=1;i<ms.length;i++){const a=byM[ms[i-1]],b=byM[ms[i]];if(nextYm(ms[i-1])!==ms[i]||Math.abs(a.amt-b.amt)<0.01)continue;if(intervalStep(a.amt,b.amt))continue;const n=byM[ms[i+1]];if(n&&Math.abs(n.amt-b.amt)>0.009)continue;ch.push({ym:ms[i],desc:b.desc,from:a.amt,to:b.amt})}}
   ch.sort((a,b)=>b.ym.localeCompare(a.ym));
   return ch;
 }
@@ -4176,6 +4178,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.07','Kein falscher „Vertrag teurer“','Wird ein Vertrag nur anders abgebucht – z. B. der Rundfunkbeitrag vierteljährlich 55,08 € statt monatlich 18,36 € –, meldet die Glocke keine Preiserhöhung mehr. Gilt für das 2-, 3-, 4-, 6- und 12-Fache des bisherigen Betrags.'],
   ['1.06','Datenschutz-Modus auch für Posten','Im Datenschutz-Modus werden jetzt auch die Bezeichnungen der Posten unkenntlich – in der Übersicht, im Monat, in der Suche, in Auswertungen, Rückblicken, Mitteilungen und beim Import.'],
   ['1.05','Rückblicke drucken wie am Bildschirm','Monats- und Jahresrückblick sowie das Steuerjahr werden jetzt mit Kästen, farbigen Punkten und Hervorhebungen gedruckt – auch wenn im Druckfenster „Hintergrundgrafiken“ aus ist. Das ✕ und der Fensterschatten fallen im Druck weg. Kleine Beträge, die auf 0 gerundet werden, erscheinen nicht mehr als „-0 €“.'],
   ['1.04','Diagramme im Druck in voller Breite','Im Druck nutzen die Diagramme jetzt die ganze Breite (vorher blieb rechts ein weißer Streifen).'],
