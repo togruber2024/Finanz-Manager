@@ -661,7 +661,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .brand-title{font-size:21.6px;font-weight:600;letter-spacing:-0.035em;line-height:1.2;color:var(--ink);white-space:nowrap}
 .brand-title .ver{font-size:17.28px;font-weight:400;letter-spacing:-0.01em;color:var(--ink-3);margin-left:2px}
 .brand-sub{margin:4px 0 0;font-size:13.44px;line-height:1.5;color:var(--ink-2);font-weight:400;letter-spacing:0;white-space:nowrap}
-@media (max-width:1100px){.brand-sub{display:none}}
+@media (max-width:980px){.brand-sub{display:none}}
 @media (max-width:700px){.brand-title{font-size:17px}.brand-title .ver{font-size:13px}}
 @media (max-width:430px){.brand-text{display:none}}
 
@@ -669,7 +669,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 </head>
 <body>
 <header class="top"><div class="top-inner">
-  <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png" alt=""></button><div class="brand-text"><div class="brand-title">Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div><p class="brand-sub">Die lokale Haushalts- &amp; Vermögensverwaltung</p></div></div>
+  <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png" alt=""></button><div class="brand-text"><div class="brand-title">Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div><p class="brand-sub">Die lokale Finanzverwaltung</p></div></div>
   <nav class="tabs" id="tabs">
     <button data-g="overview" data-s="Übersicht" class="active"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Übersicht</span></button>
     <button data-g="book" data-s="Buchungen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Buchungen</span></button>
@@ -1149,7 +1149,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 86; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 87; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3782,7 +3782,8 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
-  ['0.86','Untertitel','Unter dem Namen steht jetzt „Die lokale Haushalts- & Vermögensverwaltung“ – Schrift und Abstände wie im Classroom-Manager.'],
+  ['0.87','Kürzerer Untertitel','„Die lokale Finanzverwaltung“.'],
+  ['0.86','Untertitel','Unter dem Namen steht jetzt ein Untertitel – Schrift und Abstände wie im Classroom-Manager.'],
   ['0.85','Kopfzeile','Die Kopfzeile hat oben mehr Luft (Vollbild am Mac) und ein größeres App-Symbol – wie im Classroom-Manager. Sie scrollt mit dem Inhalt mit.'],
   ['0.84','Tipp aktualisiert','Der Hinweis in der Monatsliste beschreibt jetzt das neue Farbpunkt-Menü.'],
   ['0.83','Alles hängt zusammen','Trade Republic: Einzahlungen vom Girokonto und echter Wertzuwachs getrennt (Jahresrückblick). Erstattungen mit ihrer Ausgabe verknüpfen (Farbpunkt → „Mit Erstattung verknüpfen …“), Merkmal A = Auslage, die Glocke erinnert an offene Erstattungen; Rücksendungen werden automatisch zugeordnet. Neu unter Auswertungen: Projekte & Reisen mit Gesamtkosten und Kosten pro Tag. Einblicke: Auto-Vollkosten pro km. Auto & Strom: Strom-Verbrauch mit Kosten pro kWh und Hinweis auf Nach- oder Rückzahlung. Steuerjahr: Erstattung mit dem Kontoauszug abgeglichen.'],
