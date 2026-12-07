@@ -448,7 +448,6 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
     <button class="btn" id="mPrev">‹</button>
     <select id="mSel"></select>
     <button class="btn" id="mNext">›</button>
-    <button class="btn" id="mNew">+ Neuer Monat</button>
   </div>
   <div class="grid g4 kpis" id="mKpis"></div>
   <div class="card mb minfo">
@@ -835,7 +834,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 48; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 49; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -845,7 +844,7 @@ const CATS = [
   {k:'haushalt',n:'Haushalt & Technik'},{k:'freizeit',n:'Freizeit & Essen gehen'},{k:'urlaub',n:'Urlaub & Reisen'},
   {k:'gesundheit',n:'Gesundheit & Pflege'},{k:'abos',n:'Abos & Kommunikation'},{k:'geschenke',n:'Geschenke & Familie'},
   {k:'sonstiges',n:'Sonstiges'}];
-const XCATS = [{k:'verkauf',n:'Verkaufserlöse',inc:true},{k:'steuer',n:'Steuer‑Notizen (nicht in Summe)'}];
+const XCATS = [{k:'verkauf',n:'Verkaufserlöse',inc:true}];
 const ALLCATS = [...CATS, ...XCATS];
 const CATN = Object.fromEntries(ALLCATS.map(c=>[c.k,c.n]));
 // Diagramm-Reihen: höchstens 8 (feste Farben je Reihe)
@@ -1147,7 +1146,7 @@ function rMonth(){
     const a=avg(prev12.map(x=>x.cats[c.k]));
     return `<div class="card" data-cat="${c.k}">
       <div class="cathead"><div class="t"><i class="sw" style="background:${catColor(c.k)}"></i>${c.n}</div><div class="s">${fmt(sum(items.map(t=>t.amt)))}</div></div>
-      <div class="cmp">${items.length} Posten · Ø 12 Monate ${fmt(a)}${c.k==='steuer'?' · nicht in Summe':c.k==='verkauf'?' · zählt als Einnahme':''}</div>
+      <div class="cmp">${items.length} Posten · Ø 12 Monate ${fmt(a)}${c.k==='verkauf'?' · zählt als Einnahme':''}</div>
       <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="Gruppe ändern" style="background:${catColor(t.cat)}"></button><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
       <div class="addrow"><input type="text" placeholder="Beschreibung" data-new="desc"><input type="text" class="dt" placeholder="Tag" title="Datum wählen" data-new="d" readonly><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="${c.k}">+</button></div>
     </div>`}).join('');
@@ -1159,7 +1158,7 @@ $('#mInfoHelp').onclick=()=>{const l=$('#mInfoLegend');l.hidden=!l.hidden;$('#mI
 $('#mSel').onchange=e=>{CUR_M=e.target.value;rMonth()};
 $('#mPrev').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i>0){CUR_M=y[i-1];rMonth()}};
 $('#mNext').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i<y.length-1){CUR_M=y[i+1];rMonth()}};
-$('#mNew').onclick=()=>{const y=allYms();const n=y.length?nextYm(y[y.length-1]):NOW_YM;S.months[n]={salary:null,extra:0,interest:null,note:''};save();CUR_M=n;rMonth();toast(ymLong(n)+' angelegt')};
+if($('#mNew'))$('#mNew').onclick=()=>{const y=allYms();const n=y.length?nextYm(y[y.length-1]):NOW_YM;S.months[n]={salary:null,extra:0,interest:null,note:''};save();CUR_M=n;rMonth();toast(ymLong(n)+' angelegt')};
 function copyFix(ym){
   const src=S.tx.filter(t=>t.ym===prevYm(ym)&&t.fix);
   const have=new Set(S.tx.filter(t=>t.ym===ym&&t.fix).map(t=>t.desc));
@@ -1603,7 +1602,7 @@ function rSearch(){
   const onlyIn=$('#sCat').value==='verkauf', W=onlyIn?'Verkaufserlöse':'Ausgaben';
   const rs=onlyIn?r:r.filter(t=>t.cat!=='verkauf'&&t.cat!=='steuer');
   const tot=sum(rs.map(t=>t.amt)); const yms=[...new Set(rs.map(t=>t.ym))];
-  $('#sKpis').innerHTML=kpi('Treffer',fnum(r.length),r.length!==rs.length?`davon ${fnum(r.length-rs.length)} Verkäufe/Steuer-Notizen (nicht in ${W})`:'')+kpi(W,fmt(tot))+kpi('Ø pro Posten',fmt(rs.length?tot/rs.length:0))+kpi('Ø pro Monat (mit Treffern)',fmt(yms.length?tot/yms.length:0),`${yms.length} Monate`);
+  $('#sKpis').innerHTML=kpi('Treffer',fnum(r.length),r.length!==rs.length?`davon ${fnum(r.length-rs.length)} Verkäufe (nicht in ${W})`:'')+kpi(W,fmt(tot))+kpi('Ø pro Posten',fmt(rs.length?tot/rs.length:0))+kpi('Ø pro Monat (mit Treffern)',fmt(yms.length?tot/yms.length:0),`${yms.length} Monate`);
   const L=agg().list.filter(o=>o.inc||o.exp); const by={};rs.forEach(t=>by[t.ym]=(by[t.ym]||0)+t.amt);
   const cnt={};rs.forEach(t=>cnt[t.ym]=(cnt[t.ym]||0)+1);
   const q=$('#sQ').value.trim(), fil=[q?`„${q}“`:'',$('#sCat').value?CATN[$('#sCat').value]:'',$('#sFlag').value?(FLAGS.find(f=>f[0]===$('#sFlag').value)||[])[2]:'',$('#sYear').value,($('#sMin').value||$('#sMax').value)?`Betrag ${$('#sMin').value||'…'} bis ${$('#sMax').value||'…'} €`:''].filter(Boolean);
@@ -1828,7 +1827,7 @@ function downloadCsv(rows,name){
 $('#dExport').onclick=backupDialog;
 $('#dXlsx').onclick=()=>exportExcel().catch(e=>{console.error(e);toast('Excel-Export fehlgeschlagen')});
 $('#dCsv').onclick=()=>downloadCsv(S.tx.slice().sort((a,b)=>a.ym.localeCompare(b.ym)),'Finanz-Manager alle Posten.csv');
-function applyLoaded(d){S=ensure(migrate(d));fixMigrate();save();$('#welcome').classList.remove('show');render()}
+function applyLoaded(d){S=ensure(migrate(d));fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
 async function importFile(f){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
   if(S&&S.tx&&S.tx.length&&d.rules&&d.rules.length){
@@ -2333,6 +2332,21 @@ $('#mCats').addEventListener('keydown',e=>{
 
 // ---------- Verträge kommen ab dem Umstellungsmonat aus dem Kontoauszug (keine Vorlage mehr) ----------
 function fixLive(ym){const f=S&&S.settings&&S.settings.fixFrom;return !!f&&ym>=f}
+
+// Aufräumen von Excel-Altlasten (einmalig, 0.49)
+function cleanupExcel(){
+  const st=S.settings; if(st.clean49) return 0; st.clean49=true; let n=0;
+  for(const t of S.tx){
+    if(t.cat==='sonstiges'&&t.desc==='Kreditkarte'&&t.ym==='2026-07'&&!t.fix){t.cat='urlaub';t.desc='Kreditkarte (Urlaub)';n++}
+    if(t.cat==='steuer'){t.wk=true;t.cat='sonstiges';n++}
+    if('old' in t){delete t.old}
+  }
+  const vp=S.tx.filter(t=>t.wk&&/^Vorabpauschale/i.test(t.desc));
+  for(const t of vp){S.events.push({ym:t.ym,text:t.desc+' (Steuer-Notiz, kein Geldabfluss)',amt:t.amt});n++}
+  if(vp.length){const ids=new Set(vp.map(t=>t.id));S.tx=S.tx.filter(t=>!ids.has(t.id))}
+  const ev=S.events.length; S.events=S.events.filter(e=>!/\(Analyseblatt\)/.test(e.text)); n+=ev-S.events.length;
+  return n;
+}
 function fixMigrate(){
   const st=S.settings; if(st.fixFrom) return 0;
   st.fixFrom=NOW_YM;
@@ -2390,7 +2404,7 @@ function rInsights(){
     T.push({ic:'🗓️',h:`${y} bis ${MNL[+ytd[ytd.length-1].ym.slice(5)-1]}: ${fmt0(e1)} ausgegeben`,t:`Gleicher Zeitraum ${+y-1}: ${fmt0(e0)} (${arrow(pc(e1,e0))}). Gespart: ${fmt0(s1)} gegenüber ${fmt0(s0)}.`+(ytd.length<12?` Hochgerechnet aufs Jahr: etwa <b>${fmt0(s1/ytd.length*12)}</b> Ersparnis.`:'')});}}
   // 4 Gruppen, die steigen / fallen (6 Monate vs. Jahr davor)
   {const base=L.slice(-18,-6); if(base.length>=6){
-    const ch=CATS.map(c=>{const a=av(l6,o=>o.cats[c.k]||0),b=av(base,o=>o.cats[c.k]||0);return {c,a,b,d:a-b,r:pc(a,b)}}).filter(x=>Math.max(x.a,x.b)>=30);
+    const ch=CATS.map(c=>{const a=av(l6,o=>o.cats[c.k]||0),b=av(base,o=>o.cats[c.k]||0);return {c,a,b,d:a-b,r:pc(a,b)}}).filter(x=>Math.max(x.a,x.b)>=30&&x.a>=0&&x.b>=0);
     const up=ch.filter(x=>x.d>15&&x.r>0.15).sort((a,b)=>b.d-a.d).slice(0,3), dn=ch.filter(x=>x.d<-15&&x.r<-0.15).sort((a,b)=>a.d-b.d).slice(0,3);
     if(up.length)T.push({ic:'🔺',h:'Gestiegen (letzte 6 Monate)',t:up.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>'),go:['search',up[0].c.k]});
     if(dn.length)T.push({ic:'🔻',h:'Gesunken (letzte 6 Monate)',t:dn.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>')});
@@ -2729,7 +2743,7 @@ fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
 // Fensterleiste (installierte App) in der Farbe der Kopfzeile statt Blau – wie im Classroom-Manager
 function syncThemeColor(){try{const c=getComputedStyle($('header.top')).backgroundColor;$('#themeColor').setAttribute('content',c)}catch(e){}}
 syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
-if(load()){const nm=fixMigrate();if(nm||S.settings.fixFrom){save()}render();if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
+if(load()){const nm=fixMigrate();cleanupExcel();if(nm||S.settings.fixFrom){save()}render();if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
 $('#appVer').style.cursor='pointer';$('#appVer').title='Was ist neu?';$('#appVer').onclick=()=>showNews();
@@ -2739,6 +2753,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.49','Excel-Altlasten aufgeräumt','Die beiden Kreditkarten-Abrechnungen vom Juli 2026 zählen jetzt zu „Urlaub & Reisen“. Die Gruppe „Steuer-Notizen“ ist aufgelöst: Klassenfahrten & Co. stehen mit Merkmal „W“ unter „Sonstiges“, die Vorabpauschalen als Notiz beim Monat (sie waren kein Geldabfluss). Die automatischen Platzhalter „Einmalige größere Ausgabe/Einnahme (Analyseblatt)“ und der Knopf „+ Neuer Monat“ sind weg, die Daten sind etwas kleiner.'],
   ['0.48','Einblicke & klarere Suche','Neuer Reiter „Einblicke“: Trends (Ausgaben, Sparquote, Jahresvergleich, steigende und sinkende Gruppen, Verträge & Abos, Online-Anteil, Tanken, große Einzelausgaben, Vermögen, Girokonto-Puffer, Lebensmittel) und Hinweise, wo sich ein Blick lohnt. In der Suche heißt es jetzt „Ausgaben“ statt „Summe“; Verkäufe und Steuer-Notizen zählen dort nicht mit.'],
   ['0.47','Suche: Diagramm erklärt','Unter „Verlauf der Treffer“ steht jetzt, was die Säulen zeigen – passend zum Suchbegriff und den Filtern –, dazu eine gestrichelte Durchschnittslinie und die Anzahl der Posten im Tooltip.'],
   ['0.46','Abrechnungen scrollen','Die Liste der Abrechnungen ist so hoch wie das Diagramm daneben und scrollt in sich; die Spaltenköpfe bleiben stehen.'],
