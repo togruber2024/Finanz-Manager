@@ -176,7 +176,7 @@ dialog{position:fixed}
 .slip .note{white-space:normal;font-size:12px;margin-top:10px}
 .slip .foot{font-family:system-ui,sans-serif;font-size:10px;color:#666;margin-top:12px;border-top:1px solid #999;padding-top:6px}
 .slipedit td{padding:2px 4px}.slipedit input{width:110px;text-align:right}
-@media print{html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}body>*:not(#dlg){display:none!important}#dlg{position:static!important;inset:auto;transform:none!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0;box-shadow:none}#dlg::backdrop{display:none}.dlgx,#dlgForm .flex{display:none}@page{size:A4 portrait}}
+@media print{html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}html.dlg-open body>*:not(#dlg){display:none!important}#dlg{position:static!important;inset:auto;transform:none!important;margin:0!important;padding:0!important;width:auto!important;max-width:none!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0;box-shadow:none}#dlg::backdrop{display:none}.dlgx,#dlgForm .flex{display:none}@page{size:A4 portrait}}
 
 .slip input[type=text]{width:96px;text-align:right;font:inherit;padding:2px 4px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#111}
 .slip textarea{font:inherit;font-size:12px}
@@ -515,6 +515,27 @@ details.more.flat>summary{display:none}
 .bk-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
 @media (max-width:700px){.top-inner #backupBtn{width:36px;padding:0}.top-inner #backupBtn .lbl{display:none}}
 @media (max-width:430px){.top-inner .brand{font-size:0;gap:0}.top-inner .brand .appicon{font-size:14px}}
+/* Seite drucken (ohne offenes Fenster) */
+@media print{
+  html:not(.dlg-open) header.top,html:not(.dlg-open) #subnav,html:not(.dlg-open) .tabmenu,html:not(.dlg-open) #toast,html:not(.dlg-open) .cu-banner,html:not(.dlg-open) .cu-done,html:not(.dlg-open) .sf-hint,html:not(.dlg-open) .infobtn,html:not(.dlg-open) #dlg{display:none!important}
+  html:not(.dlg-open) main{padding:0!important;max-width:none!important}
+  html:not(.dlg-open) .card{break-inside:avoid;box-shadow:none!important}
+  html:not(.dlg-open) details.more>*{display:block}
+  html.privacy-on .pv{filter:none!important}
+}
+/* Datenschutz-Modus */
+html.privacy-on :is(.tile .val,.tile .delta,td.num,.num,.st-grid b,.rv-k b,.rv-k>span,.rv-n,.mchips b,.entry input[data-f=amt],.addrow input[data-new=amt],.recentlist .amt,.ins-b p,.ins-b h3,.bn-b small,#mInfoSum b,.cathead .s,.st-note,.closelist small,canvas,.rv-plain li,.ovins-h+div .ins-b p,#ovNote,#ovRecent .desc,.mchips button b){filter:blur(7px);transition:filter .15s}
+html.privacy-on canvas{filter:blur(10px)}
+#pvBadge{display:none}
+html.privacy-on #pvBadge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;background:#fff3e0;color:#8a4b0f;border:1px solid #f0c48a;cursor:pointer;flex-shrink:0;margin-left:auto}html.privacy-on .top-inner #backupBtn{margin-left:0}
+:root[data-theme="dark"] html.privacy-on #pvBadge,html.privacy-on[data-theme="dark"] #pvBadge{background:#3a2a12;color:#f3c27f;border-color:#6b4a1d}
+/* Safari-Hinweis */
+.sf-hint{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:10px 24px 0;padding:9px 14px;border:1px solid #ecd2ad;border-radius:12px;background:#fff8ef;color:#6b4513;font-size:13px;line-height:1.4}
+.sf-hint button{flex:none;border:1px solid #d4ac7d;border-radius:9px;background:#fff;color:#87501a;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer}
+@media(max-width:600px){.sf-hint{margin:8px 12px 0;flex-direction:column;align-items:stretch}}
+/* Druckersymbol */
+.btn .pi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.merge-sum{margin:10px 0 0;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:13px;line-height:1.5}
 
 </style>
 </head>
@@ -528,6 +549,7 @@ details.more.flat>summary{display:none}
     <button data-g="pay" data-s="Gehalt"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Gehalt & Steuer</span></button>
     <button data-g="wealth" data-s="Vermögen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Vermögen</span></button>
   </nav>
+  <button type="button" id="pvBadge" title="Beträge sind verborgen – antippen zum Anzeigen" aria-label="Datenschutz-Modus beenden"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.3 7.6C4.2 9.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 3.9-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg></button>
   <button class="btn sm" id="backupBtn" title="Backup speichern oder wiederherstellen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="lbl">Backup</span></button>
   <button class="btn sm" id="importBtn" title="Kontoauszug, CSV, PayPal- oder Amazon-Liste importieren – oder Datei einfach ins Fenster ziehen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">Import</span></button>
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
@@ -536,6 +558,7 @@ details.more.flat>summary{display:none}
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
   <button type="button" data-v="data">💾 Daten & Sicherung</button>
+  <button type="button" id="setPv">👁 Datenschutz-Modus</button>
   <button type="button" id="themeBtn">◐ Hell / Dunkel</button>
   <button type="button" id="setNews">✨ Was ist neu?</button>
   <button type="button" id="setUpd">↻ Nach Updates suchen</button>
@@ -972,7 +995,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 61; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 62; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1998,13 +2021,39 @@ function downloadCsv(rows,name){
 $('#dExport').onclick=()=>openBackup();
 $('#dXlsx').onclick=()=>exportExcel().catch(e=>{console.error(e);toast('Excel-Export fehlgeschlagen')});
 $('#dCsv').onclick=()=>downloadCsv(S.tx.slice().sort((a,b)=>a.ym.localeCompare(b.ym)),'Finanz-Manager alle Posten.csv');
-function applyLoaded(d){if(S&&S.tx&&S.tx.length){try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:Date.now(),data:S}))}catch(e){}}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
-async function importFile(f){if(!f)return;
+
+// ---------- Abgleich zwischen Geräten (Gerätewert, reist nicht im Backup mit) ----------
+const SYNC_KEY='finanz-manager-lastsync';
+function markSync(){try{localStorage.setItem(SYNC_KEY,String(Date.now()))}catch(e){}}
+function lastSync(){try{return +localStorage.getItem(SYNC_KEY)||0}catch(e){return 0}}
+function ownChanges(){const t0=lastSync();if(!S||!t0)return null;return S.tx.filter(x=>x.at&&x.at>t0)}
+function mergeInto(d){
+  const t0=lastSync(), mine=S.tx.filter(x=>x.at&&x.at>t0), key=x=>x.ym+'|'+(x.d||'')+'|'+normKey(x.desc||'')+'|'+x.amt;
+  const have=new Set(d.tx.map(key)); let maxId=d.tx.reduce((a,x)=>Math.max(a,x.id),0), ids=new Set(d.tx.map(x=>x.id)), n={tx:0,slip:0,snap:0,car:0,power:0,rules:0};
+  for(const x of mine){if(have.has(key(x)))continue;const c={...x};if(ids.has(c.id))c.id=++maxId;ids.add(c.id);d.tx.push(c);d.months[c.ym]=d.months[c.ym]||{salary:null,extra:0,interest:null,note:''};n.tx++}
+  for(const [k,v] of Object.entries(S.payslips||{})) if(!(d.payslips||{})[k]){d.payslips=d.payslips||{};d.payslips[k]=v;n.slip++}
+  const sd=new Set(((d.wealth||{}).snaps||[]).map(s=>s.date)); for(const s of (S.wealth.snaps||[])) if(!sd.has(s.date)&&(d.wealth.accounts||[]).length===S.wealth.accounts.length){d.wealth.snaps.push(s);n.snap++}
+  for(const k of ['car','power']){const ys=new Set((d[k]||[]).map(r=>r.ym));for(const r of (S[k]||[]))if(!ys.has(r.ym)){(d[k]=d[k]||[]).push(r);n[k]++}}
+  const rk=new Set((d.rules||[]).map(r=>r.k)); for(const r of S.rules) if(!rk.has(r.k)){(d.rules=d.rules||[]).push(r);n.rules++}
+  for(const [ym,m] of Object.entries(S.months)){const o=d.months[ym]=d.months[ym]||{salary:null,extra:0,interest:null,note:''};for(const f of ['salary','interest'])if(o[f]==null&&m[f]!=null)o[f]=m[f]}
+  return n;
+}
+function applyLoaded(d){if(S&&S.tx&&S.tx.length){try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:Date.now(),data:S}))}catch(e){}}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;S.settings.lastBackupAt=Date.now();markSync();fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
+async function importFile(f,force){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
-  if(S&&S.tx&&S.tx.length&&d.rules&&d.rules.length){
-    openDlg(`<h2>Datei laden</h2><p>Sollen alle Daten ersetzt werden – oder nur die gelernten Händler‑Zuordnungen (${fnum(d.rules.length)}) aus der Datei übernommen werden?</p>`,
-      [['Nur Zuordnungen','',()=>{const have=new Set(S.rules.map(x=>x.k));let n=0;for(const x of d.rules)if(!have.has(x.k)){S.rules.push(x);n++}S.settings.ownNames=[...new Set([...(S.settings.ownNames||[]),...((d.settings||{}).ownNames||[])])];save();render();toast(n+' Zuordnungen übernommen')}],['Alles ersetzen','primary',()=>{applyLoaded(d);toast('Daten geladen')}]]);
-  } else {applyLoaded(d);toast('Daten geladen')}
+  const sv=(d.settings||{}).savedWith;
+  if(!force&&sv&&sv>VERSION_FALLBACK){openDlg(`<h2>Backup aus einer neueren Version</h2><p>Dieses Backup wurde mit Version ${verLabel(sv)} gespeichert, die App hier ist Version ${verLabel(VERSION_FALLBACK)}. Bitte die App zuerst aktualisieren, damit nichts verloren geht.</p>`,
+    [['Trotzdem laden','',()=>importFile(f,true)],['Jetzt aktualisieren','primary',()=>$('#appIcon').click()]]);return}
+  if(!(S&&S.tx&&S.tx.length)){applyLoaded(d);toast('Backup geladen');return}
+  const mine=ownChanges(), lb=(d.settings||{}).lastBackup;
+  const newer=((d.settings||{}).lastBackupAt||0)>=lastSync()-5000;
+  if(mine&&!mine.length&&newer){applyLoaded(d);toast('Backup geladen'+(lb?' (Stand '+lb.slice(8)+'.'+lb.slice(5,7)+'.)':'')+' – „Rückgängig“ im Backup-Fenster');return}
+  const sum=mine&&mine.length?`<div class="merge-sum"><b>Auf diesem Gerät seit dem letzten Abgleich neu: ${mine.length} Posten</b><br>${mine.slice(-6).reverse().map(x=>`${esc(x.desc||'–')} ${fmt(x.amt)} <span class="muted">(${ymLabel(x.ym)})</span>`).join('<br>')}${mine.length>6?'<br>…':''}</div>`:'';
+  openDlg(`<h2>Backup laden</h2><p class="desc" style="padding-right:36px;text-align:left">${mine&&mine.length?'<b>Zusammenführen</b> übernimmt das Backup und behält, was du hier seitdem eingetragen hast. <b>Ersetzen</b> übernimmt nur das Backup.':(mine&&!newer?'Dieses Backup ist <b>älter</b> als der letzte Abgleich auf diesem Gerät. ':'Auf diesem Gerät ist noch kein Abgleich bekannt. ')+'<b>Ersetzen</b> übernimmt das Backup vollständig, <b>Zusammenführen</b> ergänzt es um Posten, die nur hier stehen.'} Der bisherige Stand lässt sich im Backup-Fenster mit „Rückgängig“ zurückholen.</p>${sum}`,
+    [['Nur Zuordnungen','',()=>{const have=new Set(S.rules.map(x=>x.k));let n=0;for(const x of d.rules||[])if(!have.has(x.k)){S.rules.push(x);n++}save();render();toast(n+' Zuordnungen übernommen')}],
+     ['Ersetzen',mine&&mine.length?'':'primary',()=>{applyLoaded(d);toast('Backup geladen')}],
+     ['Zusammenführen',mine&&mine.length?'primary':'',()=>{const n=mergeInto(d);applyLoaded(d);toast(`Zusammengeführt: ${n.tx} eigene Posten behalten`+(n.slip?`, ${n.slip} Gehaltsmitteilungen`:'')+(n.snap?`, ${n.snap} Kontostände`:''))}]]);
+  $('#dlg').style.maxWidth='620px';
 }
 $('#dImport').onchange=e=>{importFile(e.target.files[0]);e.target.value=''};
 $('#wImport').onchange=e=>{importFile(e.target.files[0]);e.target.value=''};
@@ -2149,6 +2198,7 @@ async function decryptObj(P,pw){const key=await pwKey(pw,b64d(P.salt),P.iter,'de
 const today=()=>new Date().toISOString().slice(0,10);
 const todayDe=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 async function backupHtml(pw){
+  S.settings.savedWith=VERSION_FALLBACK;S.settings.lastBackupAt=Date.now();
   const created=todayDe()+', '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
   const payload=pw?{...await encryptObj(S,pw),created}:{enc:false,created,data:S};
   const html=VIEWER.replace('__DATE__',()=>todayDe()).replace('__PAYLOAD__',()=>JSON.stringify(payload).replace(/<\//g,'<\\/'));
@@ -2287,7 +2337,7 @@ async function readBackupFile(f){
 function openDlg(html,buttons,onClose){
   const d=$('#dlg'),f=$('#dlgForm'); d.style.maxWidth='';
   const btns=buttons.filter(b=>!/^(Abbrechen|Zurück)$/.test(b[0])&&!(/^(Schließen|Fertig|OK)$/.test(b[0])&&!b[2]));
-  f.innerHTML=`<button type="button" class="dlgx" data-x title="Schließen">✕</button>`+html+(btns.length?`<div class="flex" style="margin-top:16px;justify-content:flex-end">${btns.map((b,i)=>`<button type="button" class="btn ${b[1]||''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`:'');
+  f.innerHTML=`<button type="button" class="dlgx" data-x title="Schließen">✕</button>`+html+(btns.length?`<div class="flex" style="margin-top:16px;justify-content:flex-end"><button type="submit" hidden></button>${btns.map((b,i)=>b[0]==='Drucken'?`<button type="button" class="btn ${b[1]||''}" data-i="${i}" title="Drucken (⌘P)" aria-label="Drucken"><svg class="pi" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg></button>`:`<button type="button" class="btn ${b[1]||''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`:'');
   let done=false;
   f.onclick=e=>{if(e.target.closest('[data-x]')){done=true;d.close();onClose&&onClose();return}const b=e.target.closest('[data-i]');if(!b)return;done=true;const fn=btns[+b.dataset.i][2];const els=f.elements;d.close();fn&&fn(els)};
   f.onsubmit=e=>{e.preventDefault();const p=btns.find(b=>b[1]==='primary');if(p){done=true;const els=f.elements;d.close();p[2]&&p[2](els)}};
@@ -2752,6 +2802,31 @@ function backupFlash(){const b=$('#backupBtn'),l=b.querySelector('.lbl');b.class
 function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=due?backupDue()+' – jetzt sichern':lastBackupText()}
 $('#backupBtn').onclick=openBackup;
 
+
+// ---------- Datenschutz-Modus (Beträge unkenntlich) ----------
+const PV_KEY='finanz-manager-privacy';
+function setPrivacy(on){document.documentElement.classList.toggle('privacy-on',on);try{localStorage.setItem(PV_KEY,on?'1':'')}catch(e){}$('#setPv').textContent=on?'👁 Datenschutz-Modus beenden':'👁 Datenschutz-Modus';}
+try{setPrivacy(localStorage.getItem(PV_KEY)==='1')}catch(e){}
+$('#setPv').addEventListener('click',()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')});
+$('#pvBadge').onclick=()=>{setPrivacy(false);toast('Beträge wieder sichtbar')};
+
+// ---------- Tastenkürzel: ⌘S / Strg+S = sofort sichern, ⌘P / Strg+P = aktuelle Seite drucken ----------
+async function quickBackup(){if(!S)return;try{await backupHtml(null);backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}
+document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;const k=e.key.toLowerCase();
+  if(k==='s'){e.preventDefault();quickBackup()}
+  else if(k==='p'&&!$('#dlg').open){e.preventDefault();$$('details.more').forEach(d=>{d.dataset.pw=d.open?'1':'';d.open=true});setTimeout(()=>{window.print();$$('details.more').forEach(d=>{if(!d.classList.contains('flat'))d.open=d.dataset.pw==='1'})},250)}});
+
+// ---------- Safari-Hinweis (einmalig) ----------
+(()=>{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const safari=/Safari\//.test(navigator.userAgent)&&!/Chrome|Chromium|CriOS|FxiOS|Edg\//.test(navigator.userAgent);
+  let seen=false;try{seen=!!localStorage.getItem('finanz-manager-safari-hint')}catch(e){}
+  if(!safari||standalone||!/^https?:$/.test(location.protocol)||seen||!S||!S.tx||!S.tx.length)return;
+  const bar=document.createElement('div');bar.className='sf-hint';bar.setAttribute('role','status');
+  bar.innerHTML='<span><b>Tipp:</b> Safari kann die Daten löschen, wenn die App 7 Tage nicht geöffnet wird. Füge sie zum Home-Bildschirm (iPhone/iPad: Teilen → „Zum Home-Bildschirm“) bzw. zum Dock hinzu (Mac: Ablage → „Zum Dock hinzufügen“) – oder sichere regelmäßig.</span><button type="button">Verstanden</button>';
+  bar.querySelector('button').onclick=()=>{try{localStorage.setItem('finanz-manager-safari-hint','1')}catch(e){}bar.remove()};
+  $('main').before(bar);
+})();
+
 // ---------- Glocke: Mitteilungen sammeln ----------
 function nRead(id){return !!((S.settings.nread||{})[id])}
 function nMark(id){S.settings.nread=S.settings.nread||{};S.settings.nread[id]=true;save()}
@@ -2807,6 +2882,7 @@ function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
   const st=S.settings||{}, lb=st.lastBackup;
   if(st.importSinceBackup) return 'Seit dem letzten Import wurde keine Sicherung erstellt.';
+  if(st.lastBackupAt&&Date.now()-st.lastBackupAt>3*3600e3){const n=S.tx.filter(x=>x.at&&x.at>st.lastBackupAt).length;if(n>=20)return `Seit dem letzten Backup ${n} neue Posten.`}
   if(!lb) return 'Aus dieser App wurde noch keine Sicherung erstellt.';
   const days=Math.floor((Date.now()-new Date(lb+'T12:00:00'))/864e5);
   if(days>=30) return `Die letzte Sicherung ist ${days} Tage alt.`;
@@ -2822,7 +2898,7 @@ function rBackupBanner(){
   $('#bkNow').onclick=()=>backupDialog();
   $('#bkLater').onclick=()=>{try{sessionStorage.setItem('finanz-manager-backup-later',msg)}catch(e){}el.remove()};
 }
-function backupDone(){S.settings.lastBackup=today();S.settings.importSinceBackup=false;save();if(VIEW==='data')rData();if(VIEW==='overview')rClosing();rBackupBanner()}
+function backupDone(){S.settings.lastBackup=today();S.settings.lastBackupAt=Date.now();markSync();S.settings.importSinceBackup=false;save();if(VIEW==='data')rData();if(VIEW==='overview')rClosing();rBackupBanner()}
 
 // ---------- Monatsabschluss ----------
 function closingMonth(){return prevYm(NOW_YM)}
@@ -2847,7 +2923,7 @@ function closingState(ym){
       detail:`Zinserträge für ${ymLong(nx)}`},
     {k:'power',label:'Stromzähler eingetragen',auto:(S.power||[]).some(r=>r.ym===ym&&r.reading!=null),man:!!C.power,go:()=>{show('carpower');cpDialog('power')},detail:`Zählerstand zum Monatswechsel (${ymLong(ym)})`},
     {k:'car',label:'Kilometerstand eingetragen',auto:(S.car||[]).some(r=>r.ym===ym&&r.reading!=null),man:!!C.car,go:()=>{show('carpower');cpDialog('car')},detail:`Tacho zum Monatswechsel (${ymLong(ym)})`},
-    {k:'backup',label:'Sicherung erstellt',auto:bkOk,man:!!C.backup,go:()=>openBackup(),detail:st.importSinceBackup?'nach dem letzten Import noch nicht gesichert':'nach Monatsende noch nicht gesichert'}
+    {k:'backup',label:'Backup erstellt',auto:bkOk,man:!!C.backup,go:()=>openBackup(),detail:st.importSinceBackup?'nach dem letzten Import noch nicht gesichert':'nach Monatsende noch nicht gesichert'}
   ];
 }
 function rClosing(){
@@ -3118,6 +3194,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.62','Mehr aus dem Classroom-Manager','Datenschutz-Modus (⚙︎-Menü): Beträge werden unkenntlich, ein Hinweis oben beendet ihn. Tastenkürzel ⌘S/Strg+S sichert sofort, ⌘P/Strg+P druckt die aktuelle Seite. Das Backup ist auch nach 20 neuen Posten fällig. Einmaliger Safari-Tipp gegen Datenverlust. Backups aus einer neueren Version melden sich vor dem Laden. Beim Laden eines Backups erkennt die App, was du auf diesem Gerät seit dem letzten Abgleich eingetragen hast, und bietet „Zusammenführen“ an – ohne eigene Änderungen wird direkt geladen. Drucken-Knöpfe als Druckersymbol, Enter speichert in kleinen Fenstern.'],
   ['0.61','Backup-Knopf','Oben rechts gibt es jetzt einen Backup-Knopf wie im Classroom-Manager: Speichern (optional mit Passwort) und Wiederherstellen in einem Fenster, mit „Letztes Backup: …“. Ein Punkt am Knopf zeigt, wenn ein Backup fällig ist; nach dem Speichern steht kurz „Gesichert ✓“. Vor jedem Wiederherstellen merkt sich die App den alten Stand – „Rückgängig“ holt ihn zurück. Eine Backup-Datei kann man auch einfach ins Fenster ziehen.'],
   ['0.60','Glocke für Mitteilungen','Oben rechts sammelt eine Glocke alle Meldungen: Monats- und Jahresrückblicke (auch frühere zum Nachlesen), offener Monatsabschluss, fällige Sicherung und neue Hinweise aus deinen Zahlen. Die Zahl an der Glocke zeigt, was neu ist. Das gelbe Sicherungs-Banner und die Rückblick-Karte in der Übersicht entfallen dafür.'],
   ['0.59','ETF-Depot im Jahresrückblick','Der Jahresrückblick zeigt jetzt auch, wie sich das ETF-Depot (Trade Republic Portfolio) in jedem Jahr entwickelt hat – Wert am Jahresanfang und -ende, Veränderung in € und %.'],
