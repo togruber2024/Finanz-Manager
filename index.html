@@ -388,6 +388,69 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .ins-ic{font-size:24px;line-height:1;flex-shrink:0;width:32px;text-align:center}
 .ins-b h3{font-size:15px;margin:0 0 4px}
 .ins-b p{margin:0 0 8px;font-size:14px;line-height:1.55;text-align:left}
+/* ===== Vereinfachtes Layout (0.51) ===== */
+nav.tabs .ti{display:none}
+nav.tabs{overflow:visible}
+#importBtn.on{background:var(--surface-2)}
+.setmenu{min-width:220px}
+.subnav{position:sticky;top:var(--hdr-h,57px);z-index:20;background:var(--page);border-bottom:1px solid var(--grid)}
+.subnav-in{max-width:1400px;margin:0 auto;padding:8px 24px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.subnav button{border:1px solid var(--ctl-border,var(--border));background:var(--surface);color:var(--ink-2);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.subnav button.active{background:var(--ink);border-color:var(--ink);color:var(--page)}
+section.sheet{position:relative}
+.sheetx{position:absolute;top:0;right:0;width:36px;height:36px;border-radius:50%;border:1px solid var(--ctl-border,var(--border));background:var(--surface);color:var(--ink-2);font-size:16px;cursor:pointer}
+.sheetx:hover{color:var(--ink)}
+.dropall{position:fixed;inset:0;z-index:200;background:rgba(37,125,224,.12);border:3px dashed var(--accent);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.dropall[hidden]{display:none}
+.dropall div{background:var(--surface);padding:16px 24px;border-radius:12px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.hideinfo{display:none}.hideinfo.show{display:block}
+.infobtn{border:0;background:none;color:var(--ink-3);cursor:pointer;font-size:14px;margin-left:6px;padding:0 2px;vertical-align:middle;font-weight:400}
+.infobtn:hover,.infobtn.on{color:var(--accent)}
+details.more{margin:0 0 24px}
+details.more>summary{cursor:pointer;list-style:none;padding:12px 16px;border:1px solid var(--grid);border-radius:12px;background:var(--surface);font-weight:600;font-size:14px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::before{content:'▸';display:inline-block;width:16px;color:var(--ink-3)}
+details.more[open]>summary::before{content:'▾'}
+details.more[open]>summary{margin-bottom:16px}
+.ovins-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.ovins-h h2{font-size:17px;margin:0}
+/* Monatsliste */
+.mbar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;margin-bottom:10px}
+.mbar button{border:0;padding:0;cursor:pointer;min-width:3px;opacity:.9}
+.mbar button.on,.mbar button:hover{opacity:1;outline:2px solid var(--ink);outline-offset:-2px}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.mchips button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--grid);background:var(--surface);border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.mchips button b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.mchips button i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.mchips button.on{border-color:var(--ink);background:var(--surface-2);color:var(--ink)}
+.addrow.addrow2{grid-template-columns:170px minmax(0,1fr) 46px 84px 40px;margin:0 0 8px;padding-bottom:10px;border-bottom:1px solid var(--grid)}
+.addrow2 select{height:32px;min-height:32px;border-radius:8px}
+.mlist-scroll{max-height:min(62vh,640px)}
+.mlist-foot{margin-top:8px}
+@media (max-width:700px){
+  .addrow.addrow2{grid-template-columns:1fr 46px 84px 40px}
+  .addrow2 select{grid-column:1/-1}
+  .subnav-in{padding:8px 12px}
+  #importBtn .lbl{display:none}
+  /* Leiste unten wie in iPhone-Apps */
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0!important;z-index:60;background:var(--surface);border-top:1px solid var(--grid);display:flex;justify-content:space-around;gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));order:0;flex:none}
+  nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:10.5px;border-radius:8px;background:none!important}
+  nav.tabs button.active{color:var(--accent)}
+  nav.tabs .ti{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  .cu-done{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+}
+@media (max-width:700px){
+  nav.tabs button span{display:none}
+  nav.tabs button::after{content:attr(data-s)}
+  #quickAdd .lbl{display:none}
+  #quickAdd{width:40px;padding:0;font-size:20px}
+  .top-inner .brand{font-size:16px;white-space:nowrap;overflow:hidden}
+  #mKpis{grid-template-columns:1fr 1fr;gap:10px}
+  #mKpis .val{font-size:20px}#mKpis .tile{padding:12px}
+  #v-month #mTitle{display:none}
+}
+@media (max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom));max-width:86vw;text-align:center}}
+.ins-b .up-good,.ins-b .down-bad{white-space:nowrap}
 
 </style>
 </head>
@@ -395,22 +458,24 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 <header class="top"><div class="top-inner">
   <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png" alt=""></button>Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div>
   <nav class="tabs" id="tabs">
-    <button data-v="overview" class="active">Übersicht</button>
-    <button data-v="insights">Einblicke</button>
-    <button data-v="month">Monat erfassen</button>
-    <button data-v="import">Import</button>
-    <button data-v="pay">Gehalt</button>
-    <button data-v="analysis">Analysen</button>
-    <button data-v="search">Suche</button>
-    <button data-v="fixed">Fixkosten</button>
-    <button data-v="wealth">Vermögen</button>
-    <button data-v="carpower">Auto & Strom</button>
-    <button data-v="budget">Budget & Prognose</button>
-    <button data-v="data">Daten</button>
+    <button data-g="overview" data-s="Übersicht" class="active"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Übersicht</span></button>
+    <button data-g="book" data-s="Buchungen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Buchungen</span></button>
+    <button data-g="ana" data-s="Analysen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Auswertungen</span></button>
+    <button data-g="pay" data-s="Gehalt"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Gehalt & Steuer</span></button>
+    <button data-g="wealth" data-s="Vermögen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Vermögen</span></button>
   </nav>
-  <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)">+ Ausgabe</button>
-  <button class="iconbtn" id="themeBtn" title="Hell/Dunkel umschalten">◐</button>
+  <button class="btn sm" id="importBtn" title="Kontoauszug, CSV, PayPal- oder Amazon-Liste importieren – oder Datei einfach ins Fenster ziehen">⤓<span class="lbl"> Import</span></button>
+  <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)">+<span class="lbl"> Ausgabe</span></button>
+  <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu">⚙︎</button>
 </div></header>
+<div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
+  <button type="button" data-v="data">💾 Daten & Sicherung</button>
+  <button type="button" id="themeBtn">◐ Hell / Dunkel</button>
+  <button type="button" id="setNews">✨ Was ist neu?</button>
+  <button type="button" id="setUpd">↻ Nach Updates suchen</button>
+</div>
+<div class="subnav" id="subnav" hidden></div>
+<div class="dropall" id="dropAll" hidden><div>Datei loslassen zum Importieren</div></div>
 
 <main>
 <!-- ÜBERSICHT -->
@@ -420,6 +485,8 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <div id="ovSpendTop"></div>
   <div class="ovpair"><div id="ovGiro"></div><div id="ovRecent"></div></div>
   <div id="ovClose"></div>
+  <div id="ovIns"></div>
+  <details class="more" id="ovMore"><summary>Weitere Diagramme <span class="muted small">Ausgaben & Einnahmen · Ersparnis · Wohin das Geld fließt · Auffälligkeiten</span></summary>
   <div class="grid g2 mb">
     <div class="card"><div class="head"><div><h2>Ausgaben & Einnahmen</h2><p class="desc">Gestapelte Monatsausgaben, Linie = Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe)</p></div></div>
       <div class="legend" id="lgSer"></div><div class="chart tall"><canvas id="cOvStack"></canvas></div></div>
@@ -431,6 +498,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
     <div class="card"><div class="head"><div><h2>Wohin das Geld fließt</h2><p class="desc">Alle Gruppen im gewählten Zeitraum, sortiert nach Betrag</p></div></div><div id="ovShare"></div></div>
     <div class="card"><div class="head"><div><h2>Auffälligkeiten</h2><p class="desc">Automatisch erkannt im gewählten Zeitraum</p></div></div><ul class="insights" id="ovInsights"></ul></div>
   </div>
+</details>
 </section>
 
 <!-- EINBLICKE -->
@@ -472,19 +540,20 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
       </div>
     </div>
   </div>
-  <div class="grid g1 mb">
+  <div id="mCats" class="mb"></div>
+  <details class="more mb" id="mCmpMore"><summary>Monat im Vergleich <span class="muted small">gegenüber dem Ø der 12 Monate davor</span></summary>
+  <div class="grid g1">
     <div class="card">
-      <h2>Monat im Vergleich</h2>
-      <p class="desc">Dieser Monat gegenüber dem Durchschnitt der 12 Monate davor</p>
       <div class="chart" style="height:300px"><canvas id="cMonthCmp"></canvas></div>
       <div class="flex" style="margin-top:8px"><button class="btn sm" id="mCopyFix">Fixkosten aus Vormonat übernehmen</button><span class="muted small" id="mCopyInfo"></span></div>
     </div>
   </div>
-  <div class="catgrid" id="mCats"></div>
+  </details>
 </section>
 
 <!-- IMPORT -->
-<section class="view" id="v-import">
+<section class="view sheet" id="v-import">
+  <button type="button" class="sheetx" data-close title="Schließen">✕</button>
   <h1>Kontoauszug importieren</h1>
   <p class="sub">DKB-Kontoauszug (PDF) oder CSV-Export hineinziehen – die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor. Du prüfst, korrigierst und übernimmst.</p>
   <label class="drop" id="iDrop"><input type="file" id="iFile" accept=".pdf,.csv,.CSV,application/pdf,text/csv" multiple hidden>
@@ -545,7 +614,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <div class="grid g3 mb">
     <div class="card"><h2>Online gekauft</h2><p class="desc">Anteil der Ausgaben mit Merkmal „online“ pro Jahr</p><div class="chart short"><canvas id="cOnline"></canvas></div></div>
     <div class="card"><h2>Verkaufserlöse</h2><p class="desc">eBay, Vinted, Kleinanzeigen … pro Jahr</p><div class="chart short"><canvas id="cSales"></canvas></div></div>
-    <div class="card"><h2>Werbungskosten</h2><p class="desc">Posten mit Merkmal „W“ + Steuer‑Notizen, pro Jahr</p><div class="chart short"><canvas id="cWerb"></canvas></div><details class="tblview"><summary>Posten anzeigen</summary><div class="scroll" id="aWerbList"></div></details></div>
+    <div class="card"><h2>Werbungskosten</h2><p class="desc">Posten mit Merkmal „W“, pro Jahr</p><div class="chart short"><canvas id="cWerb"></canvas></div><details class="tblview"><summary>Posten anzeigen</summary><div class="scroll" id="aWerbList"></div></details></div>
   </div>
   <div class="grid g2">
     <div class="card"><div class="head"><div><h2>Top‑Händler & häufigste Posten</h2><p class="desc">Gruppiert nach Beschreibung</p></div><div class="flex"><select id="aTopCat"></select><select id="aTopYear"></select></div></div><div id="aTop"></div></div>
@@ -643,7 +712,8 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 </section>
 
 <!-- DATEN -->
-<section class="view" id="v-data">
+<section class="view sheet" id="v-data">
+  <button type="button" class="sheetx" data-close title="Schließen">✕</button>
   <h1>Daten</h1>
   <p class="sub">Speichern, sichern, wiederherstellen.</p>
   <div class="grid g2 mb">
@@ -834,7 +904,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 50; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 51; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -997,30 +1067,38 @@ const stackStyle={borderRadius:0,borderWidth:{top:1},borderColor:()=>css('--surf
 
 // ---------- Navigation ----------
 let VIEW='overview';
-// Reiterleiste: was nicht passt, wandert ins „…“-Menü (wie im Classroom-Manager)
-$('#tabs').insertAdjacentHTML('beforeend','<button type="button" id="tabMore" class="tabmore" title="Weitere Bereiche" aria-haspopup="menu" hidden>…</button>');
-document.body.insertAdjacentHTML('beforeend','<div class="tabmenu" id="tabMenu" role="menu" hidden></div>');
-function fitTabs(){
-  const nav=$('#tabs'),more=$('#tabMore'),bs=$$('#tabs button[data-v]');
-  bs.forEach(b=>b.hidden=false);more.hidden=true;
-  if(nav.scrollWidth<=nav.clientWidth+1)return;
-  more.hidden=false;
-  for(let i=bs.length-1;i>=0&&nav.scrollWidth>nav.clientWidth+1;i--){if(!bs[i].classList.contains('active'))bs[i].hidden=true}
-  more.classList.toggle('active',false);
-}
-function closeTabMenu(){$('#tabMenu').hidden=true}
-function openTabMenu(){
-  const m=$('#tabMenu'),r=$('#tabMore').getBoundingClientRect();
-  m.innerHTML=$$('#tabs button[data-v]').filter(b=>b.hidden).map(b=>`<button type="button" role="menuitem" data-v="${b.dataset.v}">${b.innerHTML}</button>`).join('');
-  m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
-}
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='tabMore'){$('#tabMenu').hidden?openTabMenu():closeTabMenu();return}show(b.dataset.v)});
-$('#tabMenu').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;closeTabMenu();show(b.dataset.v)});
-document.addEventListener('click',e=>{if(!e.target.closest('#tabMenu,#tabMore'))closeTabMenu()});
+// Fünf Bereiche; Unterpunkte als Leiste unter dem Kopf
+const GROUPS={overview:['overview'],book:['month','search'],ana:['insights','analysis','budget','fixed','carpower'],pay:['pay'],wealth:['wealth']};
+const SUBN={month:'Monat',search:'Suche',insights:'Einblicke',analysis:'Analysen',budget:'Budget & Prognose',fixed:'Fixkosten',carpower:'Auto & Strom'};
+const LASTSUB={}; let PREV_VIEW='overview';
+const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
+function fitTabs(){}
+function closeTabMenu(){$('#setMenu').hidden=true}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;show(LASTSUB[g]||GROUPS[g][0])});
+$('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
+$('#setBtn').onclick=e=>{e.stopPropagation();const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
+$('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);else if(b.id==='setNews')$('#appVer').click();else if(b.id==='setUpd')$('#appIcon').click()});
+document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))closeTabMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
-addEventListener('resize',()=>{closeTabMenu();fitTabs()});
-function show(v){VIEW=v;$$('#tabs button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));fitTabs();render()}
-function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
+addEventListener('resize',closeTabMenu);
+$('#importBtn').onclick=()=>show('import');
+function show(v){
+  if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
+  $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
+  $('#importBtn').classList.toggle('on',v==='import');
+  const sub=g?GROUPS[g]:[]; const sn=$('#subnav'); sn.hidden=sub.length<2;
+  sn.innerHTML=sub.length<2?'':`<div class="subnav-in">${sub.map(x=>`<button type="button" data-v="${x}" class="${x===v?'active':''}">${SUBN[x]}</button>`).join('')}</div>`;
+  {const a=sn.querySelector('.active'),w=sn.querySelector('.subnav-in');if(a&&w)w.scrollLeft=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2}
+  $$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
+  scrollTo(0,0); render();
+}
+const syncHdr=()=>document.documentElement.style.setProperty('--hdr-h',$('header.top').offsetHeight+'px');addEventListener('resize',syncHdr);setTimeout(syncHdr,0);
+function closeSheet(){show(PREV_VIEW||'overview')}
+function rOvIns(){const el=$('#ovIns');if(!el)return;const D=insightData();if(!D){el.innerHTML='';return}
+  const pick=[...D.R,...D.T].slice(0,2);
+  el.innerHTML=`<div class="ovins-h"><h2>Hinweise</h2><button type="button" class="btn sm" data-insall>Alle Einblicke ›</button></div><div class="grid g2 mb">${pick.map(insCard).join('')}</div>`;
+  insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
+function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1141,16 +1219,26 @@ function rMonth(){
   $('#mCopyFix').parentElement.style.display=fixLive(CUR_M)?'none':'';
   $('#mCopyFix').disabled=!pvFix.length; $('#mCopyInfo').textContent=pvFix.length?`${pvFix.length} Posten · ${fmt(sum(pvFix.map(t=>t.amt)))}`:'';
   if($('#mCatLegend'))$('#mCatLegend').innerHTML=ALLCATS.map(c=>`<span class="lg"><i style="background:${catColor(c.k)}"></i>${c.n}</span>`).join(' ');
-  $('#mCats').innerHTML=ALLCATS.map(c=>{
-    const items=S.tx.filter(t=>t.ym===CUR_M&&t.cat===c.k);
-    const a=avg(prev12.map(x=>x.cats[c.k]));
-    return `<div class="card" data-cat="${c.k}">
-      <div class="cathead"><div class="t"><i class="sw" style="background:${catColor(c.k)}"></i>${c.n}</div><div class="s">${fmt(sum(items.map(t=>t.amt)))}</div></div>
-      <div class="cmp">${items.length} Posten · Ø 12 Monate ${fmt(a)}${c.k==='verkauf'?' · zählt als Einnahme':''}</div>
-      <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="Gruppe ändern" style="background:${catColor(t.cat)}"></button><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
-      <div class="addrow"><input type="text" placeholder="Beschreibung" data-new="desc"><input type="text" class="dt" placeholder="Tag" title="Datum wählen" data-new="d" readonly><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="${c.k}">+</button></div>
-    </div>`}).join('');
+  // Eine Liste statt Gruppen-Karten; oben ein gestapelter Balken als Filter
+  const all=S.tx.filter(t=>t.ym===CUR_M);
+  if(MFILT&&!all.some(t=>t.cat===MFILT))MFILT=null;
+  const segs=ALLCATS.map(c=>({c,s:sum(all.filter(t=>t.cat===c.k).map(t=>t.amt)),n:all.filter(t=>t.cat===c.k).length})).filter(x=>x.n);
+  const pos=segs.filter(x=>x.s>0&&x.c.k!=='verkauf'), tot=sum(pos.map(x=>x.s))||1;
+  const items=all.filter(t=>!MFILT||t.cat===MFILT).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.id-a.id);
+  const row=t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="${CATN[t.cat]||''} – Gruppe ändern" style="background:${catColor(t.cat)}"></button><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`;
+  $('#mCats').innerHTML=`<div class="card mlist" data-cat="${MFILT||'sonstiges'}">
+    ${pos.length?`<div class="mbar" title="Verteilung der Ausgaben – antippen zum Filtern">${pos.map(x=>`<button type="button" data-mf="${x.c.k}" class="${MFILT===x.c.k?'on':''}" style="flex:${x.s/tot};background:${catColor(x.c.k)}" title="${x.c.n}: ${fmt(x.s)}"></button>`).join('')}</div>`:''}
+    <div class="mchips"><button type="button" data-mf="" class="${MFILT?'':'on'}">Alle <b>${all.length}</b></button>${segs.sort((a,b)=>b.s-a.s).map(x=>`<button type="button" data-mf="${x.c.k}" class="${MFILT===x.c.k?'on':''}"><i style="background:${catColor(x.c.k)}"></i>${x.c.n} <b>${fmt0(x.s)}</b></button>`).join('')}</div>
+    <div class="addrow addrow2"><select data-new="cat">${ALLCATS.map(c=>`<option value="${c.k}" ${c.k===(MFILT||'lebensmittel')?'selected':''}>${c.n}</option>`).join('')}</select><input type="text" placeholder="Neuer Posten: Beschreibung" data-new="desc"><input type="text" class="dt" placeholder="Tag" title="Datum wählen" data-new="d" readonly><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="1">+</button></div>
+    <div class="list-scroll mlist-scroll">${items.map(row).join('')||'<div class="muted small" style="padding:10px 0">Noch keine Posten in diesem Monat</div>'}</div>
+    ${MFILT?`<div class="small muted mlist-foot">${items.length} Posten · ${CATN[MFILT]} · Ø 12 Monate ${fmt(avg(prev12.map(x=>x.cats[MFILT]||0)))}</div>`:''}
+  </div>`;
+  if($('#mCmpMore').open===false) $('#mCmpMore').dataset.dirty='1';
 }
+let MFILT=null;
+$('#mCats').addEventListener('click',e=>{const b=e.target.closest('[data-mf]');if(!b)return;MFILT=b.dataset.mf||null;rMonth()});
+$('#mCmpMore').addEventListener('toggle',()=>{if($('#mCmpMore').open)rMonth()});
+$('#ovMore').addEventListener('toggle',()=>{if($('#ovMore').open)render()});
 function setMonthField(f,v){S.months[CUR_M]=S.months[CUR_M]||{};S.months[CUR_M][f]=v===''?(f==='note'?'':null):(f==='note'?v:parseFloat(v));save();rMonth()}
 $('#mInfoEdit').onclick=()=>{const f=$('#mInfoForm');f.hidden=!f.hidden;$('#mInfoEdit').textContent=f.hidden?'Bearbeiten':'Fertig';if(!f.hidden)$('#mSal').focus()};
 $('#mInfoHelp').onclick=()=>{const l=$('#mInfoLegend');l.hidden=!l.hidden;$('#mInfoHelp').classList.toggle('on',!l.hidden)};
@@ -1186,10 +1274,11 @@ function addFromRow(card){
   const d=card.querySelector('[data-new=desc]').value.trim(); const v=parseFloat(String(card.querySelector('[data-new=amt]').value).replace(',','.'));
   if(isNaN(v)){card.querySelector('[data-new=amt]').focus();return}
   S.months[CUR_M]=S.months[CUR_M]||{};
-  const t={id:newId(),ym:CUR_M,cat:card.dataset.cat,desc:d,amt:r2(v)}; if(card.dataset.cat==='steuer')t.wk=true;
+  const cat=card.querySelector('[data-new=cat]')?.value||card.dataset.cat;
+  const t={id:newId(),ym:CUR_M,cat,desc:d,amt:r2(v)};
   {const dd=card.querySelector('[data-new=d]').dataset.iso;if(dd){t.d=dd;t.ym=dd.slice(0,7);S.months[t.ym]=S.months[t.ym]||{salary:null,extra:0,interest:null,note:''}}}
   S.tx.push(t);save();rMonth();
-  const c=document.querySelector(`#mCats .card[data-cat="${card.dataset.cat}"] [data-new=desc]`); c&&c.focus();
+  const c=document.querySelector('#mCats [data-new=desc]'); c&&c.focus(); toast(`„${t.desc||'Posten'}“ → ${CATN[t.cat]}`);
 }
 
 // ---------- IMPORT ----------
@@ -1391,6 +1480,17 @@ const drop=$('#iDrop');
 ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',e=>readFiles([...e.dataTransfer.files]));
 $('#iFile').onchange=e=>{readFiles([...e.target.files]);e.target.value=''};
+// Dateien überall ins Fenster ziehen → Import (außer auf eigenen Ablageflächen)
+(()=>{let n=0;const ov=$('#dropAll');const has=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+  addEventListener('dragenter',e=>{if(!has(e)||e.target.closest?.('.drop'))return;n++;ov.hidden=false});
+  addEventListener('dragleave',e=>{if(!has(e))return;n=Math.max(0,n-1);if(!n)ov.hidden=true});
+  addEventListener('dragover',e=>{if(has(e))e.preventDefault()});
+  addEventListener('drop',e=>{n=0;ov.hidden=true;if(!has(e)||e.target.closest?.('.drop'))return;e.preventDefault();const f=[...e.dataTransfer.files];if(!f.length)return;
+    const pdfs=f.filter(x=>/\.pdf$/i.test(x.name));
+    if(VIEW==='pay'&&pdfs.length===f.length){$('#pFile').files=e.dataTransfer.files;$('#pFile').dispatchEvent(new Event('change'));return}
+    show('import');readFiles(f)});
+})();
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet()});
 $('#iFilter').onclick=e=>{const b=e.target.closest('.chip');if(b){IMP_F=b.dataset.k;rImport()}};
 $('#iCancel').onclick=()=>{IMP=null;rImport()};
 $('#iFixNote').addEventListener('click',e=>{if(!e.target.closest('#iCopyFix'))return;const months=[...new Set(IMP.filter(r=>r.act&&r.kind!=='salary').map(r=>r.ym))].sort();let n=0;for(const ym of months)if(!S.tx.some(t=>t.ym===ym&&t.fix))n+=copyFix(ym);save();IMP=dedupeRows(IMP.map(r=>classifyBooking(r.b)));rImport();toast(n+' Fixkosten übernommen')});
@@ -2386,9 +2486,9 @@ addEventListener('scroll',closeCatMenu,{passive:true});
 
 
 // ---------- EINBLICKE: Trends & Hinweise ----------
-function rInsights(){
-  const el=$('#insList'); const A=agg(); const L=A.list.filter(o=>o.complete);
-  if(L.length<6){el.innerHTML='<p class="muted">Für Einblicke braucht die App mindestens 6 abgeschlossene Monate.</p>';return}
+function insightData(){
+  const A=agg(); const L=A.list.filter(o=>o.complete);
+  if(L.length<6) return null;
   const last=L[L.length-1], l3=L.slice(-3), l6=L.slice(-6), p12=L.slice(-15,-3), l12=L.slice(-12), y12=L.slice(-24,-12);
   const av=(arr,f)=>arr.length?avg(arr.map(f)):0, pc=(a,b)=>b?(a-b)/Math.abs(b):0;
   const arrow=(d,goodDown=true)=>`<span class="${(d<=0)===goodDown?'up-good':'down-bad'}">${d>=0?'▲':'▼'} ${pct(Math.abs(d),0)}</span>`;
@@ -2437,13 +2537,27 @@ function rInsights(){
   // 11 Lebensmittel (Preisentwicklung im Alltag)
   {const a=av(l6,o=>o.cats.lebensmittel||0), b=av(L.slice(-18,-6),o=>o.cats.lebensmittel||0);
    if(a&&b) T.push({ic:'🧺',h:`Lebensmittel & Drogerie: ${fmt0(a)} pro Monat`,t:`Ein Jahr vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['search','lebensmittel']});}
-  const card=x=>`<div class="card ins"><div class="ins-ic">${x.ic}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>Ansehen ›</button>`:''}</div></div>`;
-  el.innerHTML=`<h2 class="ins-h">Trends</h2><div class="grid g2 mb">${T.map(card).join('')}</div>`+(R.length?`<h2 class="ins-h">Hinweise</h2><div class="grid g2 mb">${R.map(card).join('')}</div>`:'')+`<p class="small muted">Stand: abgeschlossene Monate bis ${ymLong(last.ym)}. Die Hinweise sind Beobachtungen aus deinen Zahlen, keine Finanzberatung.</p>`;
-  el.querySelectorAll('[data-insgo]').forEach(b=>b.onclick=()=>{const [v,a]=JSON.parse(b.dataset.insgo);
+  return {T,R,last};
+}
+const insCard=x=>`<div class="card ins"><div class="ins-ic">${x.ic}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>Ansehen ›</button>`:''}</div></div>`;
+function rInsights(){
+  const el=$('#insList'); const D=insightData();
+  if(!D){el.innerHTML='<p class="muted">Für Einblicke braucht die App mindestens 6 abgeschlossene Monate.</p>';return}
+  el.innerHTML=`<h2 class="ins-h">Trends</h2><div class="grid g2 mb">${D.T.map(insCard).join('')}</div>`+(D.R.length?`<h2 class="ins-h">Hinweise</h2><div class="grid g2 mb">${D.R.map(insCard).join('')}</div>`:'')+`<p class="small muted">Stand: abgeschlossene Monate bis ${ymLong(D.last.ym)}. Die Hinweise sind Beobachtungen aus deinen Zahlen, keine Finanzberatung.</p>`;
+  insGo(el);
+}
+function insGo(el){el.querySelectorAll('[data-insgo]').forEach(b=>b.onclick=()=>{const [v,a]=JSON.parse(b.dataset.insgo);
     if(v==='search'){show('search');$('#sQ').value='';$('#sFlag').value='';$('#sCat').value=a||'';rSearch()}
     else if(v==='searchflag'){show('search');$('#sQ').value='';$('#sCat').value='';$('#sFlag').value=a;rSearch()}
     else show(v)});
 }
+
+// ---------- Erklärtexte hinter ⓘ ----------
+(()=>{
+  const btn=p=>{const b=document.createElement('button');b.type='button';b.className='infobtn';b.title='Erklärung';b.textContent='ⓘ';b.onclick=e=>{e.stopPropagation();p.classList.toggle('show');b.classList.toggle('on')};return b};
+  $$('section.view > p.sub, section.view > .flex p.sub').forEach(p=>{const h=p.parentElement.querySelector('h1');if(!h||p.id)return;p.classList.add('hideinfo');h.append(btn(p))});
+  $$('.card p.desc').forEach(p=>{if(p.id||p.closest('#dlg'))return;const h=p.previousElementSibling;if(!h||!/^H2$/.test(h.tagName))return;p.classList.add('hideinfo');h.append(btn(p))});
+})();
 
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
@@ -2755,6 +2869,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.51','Einfacheres Layout','Fünf Bereiche statt vieler Reiter: Übersicht, Buchungen (Monat & Suche), Auswertungen (Einblicke, Analysen, Budget, Fixkosten, Auto & Strom), Gehalt & Steuer, Vermögen. Import über den Knopf „⤓ Import“ oben oder Datei einfach ins Fenster ziehen. Daten, Hell/Dunkel und Updates im ⚙︎-Menü. „Monat“ zeigt alle Posten als eine Liste mit Farbbalken zum Filtern. Erklärtexte stecken hinter ⓘ, selten gebrauchte Diagramme sind zugeklappt. Auf dem iPhone gibt es unten eine Leiste.'],
   ['0.50','Urlaub netto','Die Erstattung „von Sandra“ vom Juli 2026 zählt jetzt zu „Urlaub & Reisen“ statt zu „Sonstiges“.'],
   ['0.49','Excel-Altlasten aufgeräumt','Die beiden Kreditkarten-Abrechnungen vom Juli 2026 zählen jetzt zu „Urlaub & Reisen“. Die Gruppe „Steuer-Notizen“ ist aufgelöst: Klassenfahrten & Co. stehen mit Merkmal „W“ unter „Sonstiges“, die Vorabpauschalen als Notiz beim Monat (sie waren kein Geldabfluss). Die automatischen Platzhalter „Einmalige größere Ausgabe/Einnahme (Analyseblatt)“ und der Knopf „+ Neuer Monat“ sind weg, die Daten sind etwas kleiner.'],
   ['0.48','Einblicke & klarere Suche','Neuer Reiter „Einblicke“: Trends (Ausgaben, Sparquote, Jahresvergleich, steigende und sinkende Gruppen, Verträge & Abos, Online-Anteil, Tanken, große Einzelausgaben, Vermögen, Girokonto-Puffer, Lebensmittel) und Hinweise, wo sich ein Blick lohnt. In der Suche heißt es jetzt „Ausgaben“ statt „Summe“; Verkäufe und Steuer-Notizen zählen dort nicht mit.'],
