@@ -340,6 +340,9 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .ovpair .recent .rc{width:14px;padding-right:0}
 .ovpair .recent td{padding-top:7px;padding-bottom:7px}
 @media (max-width:1100px){.ovpair{grid-template-columns:1fr}.ovpair .recent .rc .cn{display:inline}.ovpair .recent .rc{width:auto}}
+.entry{grid-template-columns:minmax(0,1fr) 46px 74px auto 18px;gap:4px}.addrow{grid-template-columns:minmax(0,1fr) 46px 84px 40px}
+.entry input.dt,.addrow input.dt{width:46px;font-size:13px;text-align:center;padding-left:4px!important;padding-right:4px!important;font-variant-numeric:tabular-nums}
+.entry input.dt::placeholder,.addrow input.dt::placeholder{color:var(--ink-3)}
 
 </style>
 </head>
@@ -766,7 +769,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 33; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 34; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1035,6 +1038,15 @@ function rOverview(){
 // ---------- MONAT ----------
 let CUR_M=null;
 function allYms(){return agg().list.map(o=>o.ym)}
+const dmy=d=>d?d.slice(8)+'.'+d.slice(5,7)+'.':'';
+function parseDay(s,ym){ // „7“, „7.12.“, „07.12.2026“ → ISO; ohne Monat = Monat des Postens
+  s=String(s||'').trim(); if(!s) return '';
+  const m=s.match(/^(\d{1,2})(?:\.(\d{1,2})\.?(?:(\d{2,4}))?)?$/); if(!m) return null;
+  const y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):(m[2]&&+m[2]>+ym.slice(5)+6?String(+ym.slice(0,4)-1):ym.slice(0,4));
+  const mo=m[2]?String(+m[2]).padStart(2,'0'):ym.slice(5), d=String(+m[1]).padStart(2,'0');
+  const dt=new Date(`${y}-${mo}-${d}T12:00:00`); if(isNaN(dt)||dt.getDate()!==+d) return null;
+  return `${y}-${mo}-${d}`;
+}
 function flagChips(t){return `<span class="flags">${FLAGS.map(([f,l,n])=>`<button type="button" class="fl ${t[f]?'on':''}" data-flag="${f}" title="${n}">${l}</button>`).join('')}</span>`}
 function rMonth(){
   const yms=allYms();
@@ -1063,8 +1075,8 @@ function rMonth(){
     return `<div class="card" data-cat="${c.k}">
       <div class="cathead"><div class="t"><i class="sw" style="background:${catColor(c.k)}"></i>${c.n}</div><div class="s">${fmt(sum(items.map(t=>t.amt)))}</div></div>
       <div class="cmp">${items.length} Posten · Ø 12 Monate ${fmt(a)}${c.k==='steuer'?' · nicht in Summe':c.k==='verkauf'?' · zählt als Einnahme':''}</div>
-      <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
-      <div class="addrow"><input type="text" placeholder="Beschreibung" data-new="desc"><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="${c.k}">+</button></div>
+      <div class="list-scroll">${items.map(t=>`<div class="entry" data-id="${t.id}"><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum (optional), z. B. 7 oder 7.12." data-f="d" inputmode="decimal"><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`).join('')||'<div class="muted small" style="padding:6px 0">Noch keine Posten</div>'}</div>
+      <div class="addrow"><input type="text" placeholder="Beschreibung" data-new="desc"><input type="text" class="dt" placeholder="Tag" data-new="d" inputmode="decimal"><input type="number" step="0.01" placeholder="€" data-new="amt"><button title="Hinzufügen" data-addcat="${c.k}">+</button></div>
     </div>`}).join('');
 }
 function setMonthField(f,v){S.months[CUR_M]=S.months[CUR_M]||{};S.months[CUR_M][f]=v===''?(f==='note'?'':null):(f==='note'?v:parseFloat(v));save();rMonth()}
@@ -1084,7 +1096,10 @@ $('#mCopyFix').onclick=()=>{const n=copyFix(CUR_M);save();rMonth();toast(n+' Fix
 $('#mCats').addEventListener('change',e=>{
   const inp=e.target; const row=inp.closest('.entry'); if(!row) return;
   const t=S.tx.find(x=>x.id==row.dataset.id); if(!t) return;
-  if(inp.dataset.f==='amt'){const v=parseFloat(inp.value);if(isNaN(v))return;t.amt=r2(v)} else t.desc=inp.value.trim();
+  if(inp.dataset.f==='amt'){const v=parseFloat(inp.value);if(isNaN(v))return;t.amt=r2(v)}
+  else if(inp.dataset.f==='d'){const d=parseDay(inp.value,t.ym);if(d===null){toast('Datum nicht erkannt – z. B. 7 oder 7.12.');inp.value=dmy(t.d);return}
+    if(d){t.d=d;if(d.slice(0,7)!==t.ym){t.ym=d.slice(0,7);S.months[t.ym]=S.months[t.ym]||{salary:null,extra:0,interest:null,note:''};toast(`Posten nach ${ymLong(t.ym)} verschoben`)}}else delete t.d}
+  else t.desc=inp.value.trim();
   save();rMonth();
 });
 $('#mCats').addEventListener('click',e=>{
@@ -1098,6 +1113,7 @@ function addFromRow(card){
   if(isNaN(v)){card.querySelector('[data-new=amt]').focus();return}
   S.months[CUR_M]=S.months[CUR_M]||{};
   const t={id:newId(),ym:CUR_M,cat:card.dataset.cat,desc:d,amt:r2(v)}; if(card.dataset.cat==='steuer')t.wk=true;
+  {const dd=parseDay(card.querySelector('[data-new=d]').value,CUR_M);if(dd){t.d=dd;t.ym=dd.slice(0,7)}}
   S.tx.push(t);save();rMonth();
   const c=document.querySelector(`#mCats .card[data-cat="${card.dataset.cat}"] [data-new=desc]`); c&&c.focus();
 }
@@ -1176,8 +1192,8 @@ async function readFiles(files){
   if(!uniq.length){if(ppN==null&&amN==null)toast('Keine Buchungen gefunden');return}
   const gNew=giroUpdate(anchors);
   const rows=uniq.map(classifyBooking); const sNew=spendUpdate(anchors,rows);
-  IMP=dedupeRows(rows); IMP_BAL=monthEndBalances(anchors); IMP_F='all'; rImport();
-  if(gNew||sNew) toast(`Tagesverlauf ergänzt: ${fnum(Math.max(gNew,sNew))} Tage`);
+  IMP=dedupeRows(rows); const nBack=backfillDates(IMP); IMP_BAL=monthEndBalances(anchors); IMP_F='all'; rImport();
+  if(gNew||sNew||nBack) toast([gNew||sNew?`Tagesverlauf ergänzt: ${fnum(Math.max(gNew,sNew))} Tage`:'',nBack?`Datum bei ${fnum(nBack)} Posten ergänzt`:''].filter(Boolean).join(' · '));
 }
 function readText(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{let t=r.result;if(/Ã¤|Ã¶|Ã¼/.test(t)){const r2=new FileReader();r2.onload=()=>res(r2.result);r2.readAsText(f,'ISO-8859-1');}else res(t)};r.onerror=rej;r.readAsText(f,'UTF-8')})}
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Laden fehlgeschlagen: '+src));document.head.appendChild(s)})}
@@ -1313,7 +1329,7 @@ $('#iCommit').onclick=()=>{
     for(const r of take){
       S.months[r.ym]=S.months[r.ym]||{salary:null,extra:0,interest:null,note:''};
       if(r.kind==='salary'){S.months[r.ym].salary=r.amt;sal++}
-      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt};for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);newTx.push(t);if(r.key&&r.key!=='?')Object.defineProperty(t,'ruleKey',{value:r.key,enumerable:false});n++}
+      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt};{const ed=effDate(r.b);if(ed.slice(0,7)===r.ym)t.d=ed}for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);newTx.push(t);if(r.key&&r.key!=='?')Object.defineProperty(t,'ruleKey',{value:r.key,enumerable:false});n++}
       S.imported.push(r.b.date+'|'+r.b.amt.toFixed(2));
       if(r.kind!=='salary'&&r.kind!=='transfer'&&r.kind!=='cash'&&r.cat!=='verkauf'&&r.key&&r.key!=='?') learn(r);
     }
@@ -1849,7 +1865,7 @@ $('#quickAdd').onclick=()=>{
   if(!S) return;
   const last=JSON.parse((()=>{try{return localStorage.getItem('finanz-manager-quick')||'{}'}catch(e){return '{}'}})());
   openDlg(`<h2>Ausgabe erfassen</h2><p class="desc mb">z. B. eine Barzahlung – wird sofort im Monat gespeichert.</p>
-    <div class="formrow"><label>Monat</label><input type="month" name="ym" value="${NOW_YM}"></div>
+    <div class="formrow"><label>Datum</label><input type="date" name="d" value="${isoDay(new Date())}"></div>
     <div class="formrow"><label>Betrag €</label><input type="number" step="0.01" name="amt" placeholder="0,00" autofocus></div>
     <div class="formrow"><label>Beschreibung</label><input type="text" name="desc" placeholder="z. B. Bäckerei, Döner, Flohmarkt"></div>
     <div class="formrow"><label>Gruppe</label><select name="cat">${CATS.map(c=>`<option value="${c.k}" ${c.k===(last.cat||'lebensmittel')?'selected':''}>${c.n}</option>`).join('')}</select></div>
@@ -1857,11 +1873,11 @@ $('#quickAdd').onclick=()=>{
     [['Speichern','primary',f=>{
       const v=parseFloat(f.amt.value);
       if(isNaN(v)){toast('Bitte einen Betrag eingeben');setTimeout(()=>$('#quickAdd').click(),50);return}
-      const ym=f.ym.value||NOW_YM; S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
-      const t={id:newId(),ym,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
+      const dd=f.d.value||isoDay(new Date()); const ym=dd.slice(0,7); S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
+      const t={id:newId(),ym,d:dd,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
       S.tx.push(t);save();render();
       try{localStorage.setItem('finanz-manager-quick',JSON.stringify({cat:t.cat}))}catch(e){}
-      toast(`${fmt(t.amt)} · ${CATN[t.cat]} · ${ymLong(ym)} gespeichert`);
+      toast(`${fmt(t.amt)} · ${CATN[t.cat]} · ${dmy(dd)}${dd.slice(0,4)} gespeichert`);
     }]]);
 };
 
@@ -2166,7 +2182,7 @@ function rRecent(){
   const anyAt=L.some(t=>t.at);
   const when=t=>t.at?new Date(t.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
   el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Zuletzt erfasst</h2><p class="desc">Die neuesten Posten – von Hand, per „+ Ausgabe“ oder aus dem Import. Antippen öffnet den Monat.</p></div></div>
-    <div class="scroll"><table class="recent">${L.map(t=>`<tr data-rid="${t.id}">${anyAt?`<td class="small muted rw">${when(t)}</td>`:''}<td class="rm">${ymLabel(t.ym)}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}</td><td class="num ${t.amt<0?'up-good':''}">${fmt(t.amt)}</td></tr>`).join('')}</table></div>
+    <div class="scroll"><table class="recent">${L.map(t=>`<tr data-rid="${t.id}" ${t.at?`title="erfasst ${when(t)}"`:''}><td class="rm">${t.d?dmy(t.d)+t.d.slice(2,4):ymLabel(t.ym)}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}</td><td class="num ${t.amt<0?'up-good':''}">${fmt(t.amt)}</td></tr>`).join('')}</table></div>
     <div class="flex" style="margin-top:8px">${RECENT_N<40?'<button type="button" class="btn sm" id="recMore">Mehr anzeigen</button>':''}${RECENT_N>8?'<button type="button" class="btn sm" id="recLess">Weniger</button>':''}</div></div>`;
   if($('#recMore'))$('#recMore').onclick=()=>{RECENT_N=RECENT_N<20?20:40;rRecent()};
   if($('#recLess'))$('#recLess').onclick=()=>{RECENT_N=8;rRecent()};
@@ -2176,6 +2192,25 @@ function openTx(id){
   const t=S.tx.find(x=>x.id===id); if(!t) return;
   CUR_M=t.ym; show('month');
   setTimeout(()=>{const e=document.querySelector(`.entry[data-id="${id}"]`);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),2200)}},120);
+}
+
+
+// Datum bei schon erfassten Posten aus dem Kontoauszug ergänzen (beim Import, auch wenn man danach „Verwerfen“ wählt)
+function backfillDates(rows){
+  let n=0; const used=new Set();
+  for(const r of rows){
+    if(!['done','dupe','fix'].includes(r.kind)) continue;
+    const ed=effDate(r.b);
+    let tx=r.dupe&&!r.dupe.d?r.dupe:null;
+    if(!tx){
+      const c=S.tx.filter(t=>!t.d&&!used.has(t.id)&&t.ym===ed.slice(0,7)&&Math.abs(Math.abs(t.amt)-Math.abs(r.amt))<0.005);
+      const want=r.desc||r.rule?.desc;
+      tx=c.find(t=>want&&normKey(t.desc)===normKey(want))||c.find(t=>t.cat===r.cat)||(c.length===1?c[0]:null);
+    }
+    if(tx&&tx.ym===ed.slice(0,7)&&!tx.d){tx.d=ed;used.add(tx.id);n++}
+  }
+  if(n) save();
+  return n;
 }
 
 // ---------- Sicherungs-Erinnerung ----------
@@ -2488,6 +2523,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.34','Datum pro Posten','Posten können jetzt ein Datum haben: in „Monat erfassen“ im kleinen Feld „Tag“ (z. B. 7 oder 7.12.), bei „+ Ausgabe“ mit heute vorausgefüllt, beim Import automatisch aus dem Kontoauszug (Kartenzahlungen: Kauftag). Bei schon erfassten Posten ergänzt ein erneuter Import das Datum. „Zuletzt erfasst“ zeigt das Datum.'],
   ['0.33','Nebeneinander','Auf dem Mac stehen „Ausgaben im Monat“ und „Zuletzt erfasst“ jetzt nebeneinander.'],
   ['0.32','Zuletzt erfasst','Die Liste „Zuletzt erfasst“ erscheint nur noch bei „Aktueller Monat“.'],
   ['0.31','Ausgaben-Verlauf zuverlässiger','Importierte Kontoauszüge und CSV-Dateien ergänzen sich jetzt im Ausgaben-Verlauf, statt sich gegenseitig zu überschreiben: Fehlt in einer neuen CSV eine Buchung (z. B. die Debeka), bleibt sie aus dem früheren Import erhalten. Kartenzahlungen zählen am Kauftag statt am (späteren) Buchungstag.'],
