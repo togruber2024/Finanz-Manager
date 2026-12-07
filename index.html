@@ -622,8 +622,8 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
   
   <input type="file" id="anyFile" multiple hidden accept=".pdf,.csv,.CSV,.html,.htm,.json,.xlsx,application/pdf,text/csv,text/html,application/json,image/*">
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
-  <button class="iconbtn" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="iconbtn" id="bellBtn" title="Mitteilungen" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN" hidden></span></button>
+  <button class="iconbtn" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <span class="updown" role="group" aria-label="Backup und Dateien">
     <button class="btn sm" id="backupBtn" title="Backup speichern (⌘S) – gedrückt halten für Optionen" aria-label="Backup speichern"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg></button>
     <button class="btn sm" id="importBtn" title="Dateien öffnen: Backup, Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung" aria-label="Dateien öffnen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg></button>
@@ -631,17 +631,17 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
   <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
-  <button type="button" id="setBk">💾 Backup … (Passwort, Rückgängig)</button>
-  <button type="button" id="setImp">⤓ Import & Zuordnungen</button>
-  <button type="button" data-v="data">🗂 Daten & Export</button>
-  <button type="button" id="setCheck">🔍 Daten prüfen</button>
-  <button type="button" id="setPrint">🖨 Drucken … (⌘P)</button>
-  <button type="button" id="setSetup">🧩 App einrichten</button>
-  <button type="button" id="setHelp">❓ Hilfe</button>
-  <button type="button" id="setPv">👁 Datenschutz-Modus</button>
-  <button type="button" id="themeBtn">◐ Hell / Dunkel</button>
-  <button type="button" id="setNews">✨ Was ist neu?</button>
-  <button type="button" id="setUpd">↻ Nach Updates suchen</button>
+  <button type="button" id="setBk">Backup … (Passwort, Rückgängig)</button>
+  <button type="button" id="setImp">Import & Zuordnungen</button>
+  <button type="button" data-v="data">Daten & Export</button>
+  <button type="button" id="setCheck">Daten prüfen</button>
+  <button type="button" id="setPrint">Drucken … (⌘P)</button>
+  <button type="button" id="setSetup">App einrichten</button>
+  <button type="button" id="setHelp">Hilfe</button>
+  <button type="button" id="setPv">Datenschutz-Modus</button>
+  <button type="button" id="themeBtn">Hell / Dunkel</button>
+  <button type="button" id="setNews">Was ist neu?</button>
+  <button type="button" id="setUpd">Nach Updates suchen</button>
 </div>
 <div class="tabmenu bellmenu" id="bellMenu" role="menu" hidden></div>
 <div class="subnav" id="subnav" hidden></div>
@@ -741,7 +741,7 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
     <div class="card"><div class="scroll" style="max-height:none"><table id="iTbl" class="itbl"></table></div></div>
   </div>
   <div id="iInfo">
-  <div class="flex mb"><button type="button" class="btn primary" id="iOpen">⬆ Dateien öffnen …</button><span class="small muted" id="iPP2"></span></div>
+  <div class="flex mb"><button type="button" class="btn primary" id="iOpen">Dateien öffnen …</button><span class="small muted" id="iPP2"></span></div>
   <div class="grid g2">
     <div class="card"><h2>So funktioniert die Zuordnung</h2>
       <ul class="small" style="margin:8px 0 0;padding-left:18px;color:var(--ink-2)">
@@ -1079,7 +1079,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 67; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 68; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1256,7 +1256,7 @@ function fitTabs(){}
 function closeTabMenu(){$('#setMenu').hidden=true}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
-$('#setBtn').onclick=e=>{e.stopPropagation();$('#setNews').textContent='✨ Was ist neu? · Version '+($('#appVer').textContent||'');const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
+$('#setBtn').onclick=e=>{e.stopPropagation();$('#setNews').textContent='Was ist neu? · Version '+($('#appVer').textContent||'');const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
 $('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);else if(b.id==='setNews')$('#appVer').click();else if(b.id==='setUpd')$('#appIcon').click()});
 document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))closeTabMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
@@ -2930,7 +2930,7 @@ async function routeFiles(files){
 
 // ---------- Datenschutz-Modus (Beträge unkenntlich) ----------
 const PV_KEY='finanz-manager-privacy';
-function setPrivacy(on){document.documentElement.classList.toggle('privacy-on',on);try{localStorage.setItem(PV_KEY,on?'1':'')}catch(e){}$('#setPv').textContent=on?'👁 Datenschutz-Modus beenden':'👁 Datenschutz-Modus';}
+function setPrivacy(on){document.documentElement.classList.toggle('privacy-on',on);try{localStorage.setItem(PV_KEY,on?'1':'')}catch(e){}$('#setPv').textContent=on?'Datenschutz-Modus beenden':'Datenschutz-Modus';}
 try{setPrivacy(localStorage.getItem(PV_KEY)==='1')}catch(e){}
 $('#setPv').addEventListener('click',()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')});
 $('#pvBadge').onclick=()=>{setPrivacy(false);toast('Beträge wieder sichtbar')};
@@ -3045,7 +3045,7 @@ const HELP=[
  ['Daten in Safari','Safari kann Daten löschen, wenn die App 7 Tage nicht geöffnet wird. Lege sie auf den Home-Bildschirm bzw. ins Dock und sichere regelmäßig mit ⬇.','safari daten verloren homebildschirm dock']];
 function showHelp(q){
   openDlg(`<h2>Hilfe</h2><input type="search" id="helpQ" class="help-q" placeholder="Suchen – z. B. PayPal, Backup, Steuer …" value="${esc(q||'')}"><div id="helpList" class="helplist"></div>
-    <div class="flex" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn sm" id="helpNews">✨ Was ist neu?</button><button type="button" class="btn sm" id="helpSetup">🧩 App einrichten</button><button type="button" class="btn sm" id="helpCheck">🔍 Daten prüfen</button></div>`,[]);
+    <div class="flex" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn sm" id="helpNews">Was ist neu?</button><button type="button" class="btn sm" id="helpSetup">App einrichten</button><button type="button" class="btn sm" id="helpCheck">Daten prüfen</button></div>`,[]);
   $('#dlg').style.maxWidth='680px';
   const fill=()=>{const w=$('#helpQ').value.toLowerCase().trim().split(/\s+/).filter(Boolean);const L=HELP.filter(h=>w.every(x=>(h[0]+' '+h[1]+' '+h[2]).toLowerCase().includes(x)));
     $('#helpList').innerHTML=L.length?L.map(h=>`<details ${w.length?'open':''}><summary>${h[0]}</summary><p>${h[1]}</p></details>`).join(''):'<p class="muted">Nichts gefunden.</p>'};
@@ -3460,6 +3460,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.68','Ruhigeres Menü','Das ⚙︎-Menü kommt ohne Symbole aus; ↶ Rückgängig sitzt rechts neben der Glocke.'],
   ['0.67','Mehr Platz','Die großen Ablageflächen bei Import und Gehalt sind weg – Dateien öffnest du mit ⬆ oder ziehst sie ins Fenster. Erklärungen und gelernte Zuordnungen stehen gebündelt unter ⚙︎ → „Import & Zuordnungen“.'],
   ['0.66','Diagramm-Korrektur','Die Kurve „Ausgaben im Monat“ ragte auf dem iPad teils über ihre Karte in die Posten-Liste hinein – behoben.'],
   ['0.65','Noch mehr aus dem Classroom-Manager','↶ Rückgängig oben (⌘Z) für die letzten Änderungen. ← → blättern in „Monat“. Die App öffnet dort, wo du aufgehört hast. Hilfe mit Suche, „App einrichten“ (Bereiche ausblenden) und „Daten prüfen“ (Doppelbuchungen, Ausreißer, Lücken) im ⚙︎-Menü. Einmalige Tipps beim ersten Mal. Automatische Sicherung in einen Ordner (Mac/PC mit Chrome oder Edge); ⬆ lange drücken lädt das neueste Backup daraus. ⌘P öffnet ein Druckmenü: Seite, Monats-, Jahresrückblick oder Steuerjahr. Das ✕ sitzt app-weit einheitlich oben rechts. Die Kurve „Ausgaben im Monat“ ist grün, solange sie unter dem Durchschnitt liegt, und rot darüber.'],
