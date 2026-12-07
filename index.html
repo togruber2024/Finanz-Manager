@@ -932,6 +932,7 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
 #appIcon img.icon-hop{animation:iconHop .9s both;transform-origin:50% 100%;will-change:transform}
 #appIcon{overflow:visible}
 @media (prefers-reduced-motion:reduce){#appIcon img.icon-hop{animation:none}}
+@media print{html:not(.dlg-open) .chart canvas{max-width:100%!important}}
 
 </style>
 </head>
@@ -1421,7 +1422,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 103; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 104; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4151,8 +4152,10 @@ applyPalette(curPalette());
   const after=()=>{if(!printing)return;printing=false;const d=document.documentElement;Chart.defaults.animation=window.__anim;
     if(d.classList.contains('print-light')){d.classList.remove('print-light');if(prevTheme==null)delete d.dataset.theme;else d.dataset.theme=prevTheme;try{render()}catch(e){}}
     $('#printHead')?.remove();setTimeout(()=>Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}}),50)};
-  addEventListener('beforeprint',before);addEventListener('afterprint',after);
-  matchMedia('print').addEventListener?.('change',e=>{e.matches?before():after()});}
+  // Diagramme auf die Breite im Druck bringen: sobald das Druck-Layout gilt, neu vermessen
+  const fit=()=>Object.values(CH).forEach(c=>{try{const p=c.canvas.parentNode;if(p&&p.clientWidth)c.resize(p.clientWidth,p.clientHeight||undefined);c.update('none')}catch(e){}});
+  addEventListener('beforeprint',()=>{before();fit()});addEventListener('afterprint',after);
+  matchMedia('print').addEventListener?.('change',e=>{if(e.matches){before();fit();requestAnimationFrame(fit)}else after()});}
 
 
 // ---------- Doppelklick aufs App-Symbol: kleiner Hüpfer (wie im Classroom-Manager, etwas weicher) ----------
@@ -4163,6 +4166,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.04','Diagramme im Druck in voller Breite','Im Druck nutzen die Diagramme jetzt die ganze Breite (vorher blieb rechts ein weißer Streifen).'],
   ['1.03','Diagramme im Druck','Beim Drucken fehlten die Diagramme (die Kurve war leer), weil sie gerade erst ins Bild „animiert“ wurden. Jetzt werden sie für den Druck sofort fertig gezeichnet.'],
   ['1.02','Hüpfer','Doppelklick aufs App-Symbol lässt es kurz hüpfen – wie im Classroom-Manager, nur etwas weicher. Ein einfacher Klick öffnet weiter die Farbgestaltung.'],
   ['1.01','Druck der Übersicht','„Diese Seite“ druckt jetzt genau das, was zu sehen ist: unter den vier Kacheln das Ausgaben-Diagramm in voller Breite, darunter die Liste der Posten. Eingeklappte Bereiche werden nicht mitgedruckt, lange Listen dürfen auf die nächste Seite umbrechen.'],
