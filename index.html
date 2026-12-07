@@ -755,7 +755,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <div id="mInfoLegend" hidden>
       <div class="small muted mlegend" style="margin:10px 0 0;padding-top:10px;border-top:1px solid var(--grid)">
         <div><b>Je Posten:</b> <span class="catbtn demo" style="background:var(--s2)"></span> Gruppe und Merkmale – antippen zum Ändern · <span class="flagdemo">Tag</span> Datum – öffnet den Kalender</div>
-        <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken – stehen nur da, wo sie gesetzt sind; ändern über den Farbpunkt</div>
+        <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken · <span class="flagdemo on">A</span> Auslage · <span class="flagdemo on">↔</span> mit Erstattung verknüpft · <span class="flagdemo on">#</span> Projekt – stehen nur da, wo gesetzt; ändern über den Farbpunkt</div>
         <div><b>Gruppen:</b> <span id="mCatLegend"></span></div>
       </div>
     </div>
@@ -1131,7 +1131,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 83; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 84; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3129,7 +3129,7 @@ function setupDialog(){
 // ---------- Einmalige Tipps ----------
 const TIPS=[
   {id:'updown',view:null,sel:'.updown',t:'⬇ speichert sofort ein Backup, ⬆ öffnet Dateien – Kontoauszug, CSV, PayPal, Amazon, Gehaltsmitteilung oder Backup. Gedrückt halten öffnet mehr.'},
-  {id:'mlist',view:'month',sel:'#mCats .mchips',t:'Antippen einer Gruppe filtert die Liste. Der Farbpunkt vor einem Posten ändert seine Gruppe, F/O/W/T sind Merkmale.'},
+  {id:'mlist',view:'month',sel:'#mCats .mchips',t:'Antippen einer Gruppe filtert die Liste. Der Farbpunkt vor einem Posten öffnet ein Menü: Gruppe, Merkmale, Projekt/Reise und Erstattung. Kürzel wie F oder W stehen nur da, wo ein Merkmal gesetzt ist.'},
   {id:'insights',view:'insights',sel:'#insList .review',t:'Hier stehen immer der letzte Monats- und Jahresrückblick – neue Rückblicke meldet auch die Glocke.'},
   {id:'bell',view:'overview',sel:'#bellBtn',t:'Die Glocke sammelt Rückblicke, offenen Monatsabschluss, fällige Backups und Hinweise.'}];
 function tipSeen(id){try{return (JSON.parse(localStorage.getItem('finanz-manager-tips')||'[]')).includes(id)}catch(e){return true}}
@@ -3764,6 +3764,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.84','Tipp aktualisiert','Der Hinweis in der Monatsliste beschreibt jetzt das neue Farbpunkt-Menü.'],
   ['0.83','Alles hängt zusammen','Trade Republic: Einzahlungen vom Girokonto und echter Wertzuwachs getrennt (Jahresrückblick). Erstattungen mit ihrer Ausgabe verknüpfen (Farbpunkt → „Mit Erstattung verknüpfen …“), Merkmal A = Auslage, die Glocke erinnert an offene Erstattungen; Rücksendungen werden automatisch zugeordnet. Neu unter Auswertungen: Projekte & Reisen mit Gesamtkosten und Kosten pro Tag. Einblicke: Auto-Vollkosten pro km. Auto & Strom: Strom-Verbrauch mit Kosten pro kWh und Hinweis auf Nach- oder Rückzahlung. Steuerjahr: Erstattung mit dem Kontoauszug abgeglichen.'],
   ['0.82','Antippen führt weiter','Kacheln, „Wohin das Geld fließt“, Heatmap, Top-Händler, größte Ausgaben, Fixkosten und Werbungskosten führen per Tipp zu den Posten. Händler- und Vertragsprofil mit Verlauf, Preisentwicklung und Abbuchungstag; die Glocke meldet teurer gewordene Verträge.'],
   ['0.81','Kleines Fenster schließt','Öffnen sich die Monatsdetails, verschwindet das kleine Fenster im Diagramm jetzt zuverlässig – auch auf dem iPad.'],
