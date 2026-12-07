@@ -770,7 +770,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 35; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 36; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2202,7 +2202,12 @@ function backfillDates(rows){
   for(const r of rows){
     if(!['done','dupe','fix'].includes(r.kind)) continue;
     const ed=effDate(r.b);
-    let tx=r.dupe&&!r.dupe.d?r.dupe:null;
+    let tx=null;
+    // Vertrag aus der Fixkosten-Vorlage: über die gelernte Beschreibung zuordnen – auch wenn du einen anderen (z. B. anteiligen) Betrag führst
+    if(r.rule&&r.rule.fix&&r.rule.desc){
+      tx=S.tx.find(t=>!t.d&&!used.has(t.id)&&t.fix&&t.ym===ed.slice(0,7)&&normKey(t.desc)===normKey(r.rule.desc))||null;
+    }
+    if(!tx&&r.dupe&&!r.dupe.d) tx=r.dupe;
     if(!tx){
       const c=S.tx.filter(t=>!t.d&&!used.has(t.id)&&t.ym===ed.slice(0,7)&&Math.abs(Math.abs(t.amt)-Math.abs(r.amt))<0.005);
       const want=r.desc||r.rule?.desc;
@@ -2551,6 +2556,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.36','Datum auch für Verträge','Beim Import bekommen jetzt auch Verträge aus der Fixkosten-Vorlage das Abbuchungsdatum – auch wenn du dort einen anderen Betrag führst (z. B. o2 29,99 statt 29,51).'],
   ['0.35','Kalender beim Datum','Ein Klick auf „Tag“ öffnet jetzt den Kalender – wie im Classroom-Manager. Leeren lässt sich das Datum im Kalender über „Löschen“ bzw. im Feld mit der Rücktaste.'],
   ['0.34','Datum pro Posten','Posten können jetzt ein Datum haben: in „Monat erfassen“ im kleinen Feld „Tag“ (z. B. 7 oder 7.12.), bei „+ Ausgabe“ mit heute vorausgefüllt, beim Import automatisch aus dem Kontoauszug (Kartenzahlungen: Kauftag). Bei schon erfassten Posten ergänzt ein erneuter Import das Datum. „Zuletzt erfasst“ zeigt das Datum.'],
   ['0.33','Nebeneinander','Auf dem Mac stehen „Ausgaben im Monat“ und „Zuletzt erfasst“ jetzt nebeneinander.'],
