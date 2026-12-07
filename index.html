@@ -909,6 +909,18 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
 @media print{html:not(.dlg-open) .msearch{display:none!important}}
 @media (min-width:701px) and (max-width:900px){nav.tabs button{padding:0 6px!important;font-size:12px!important}.hdr-tools .ht{min-width:28px;padding:0 4px}.hdr-tools .ht-sep{margin:0 2px}.top-inner{gap:6px!important}}
 .bkmenu .pr-note{padding:4px 10px 2px;font-size:11.5px;color:#8a97aa}
+@media print{
+  html:not(.dlg-open) .ovpair{grid-template-columns:1fr!important}
+  html:not(.dlg-open) details.more:not([open])>*:not(summary){display:none!important}
+  html:not(.dlg-open) details.more:not([open]){display:none!important}
+  html:not(.dlg-open) .card{break-inside:auto;page-break-inside:auto}
+  html:not(.dlg-open) .card:has(canvas),html:not(.dlg-open) .tile,html:not(.dlg-open) .ci{break-inside:avoid;page-break-inside:avoid}
+  html:not(.dlg-open) tr{break-inside:avoid}
+}
+@media print{
+  html:not(.dlg-open) #ovGiro .chart{height:300px!important}
+  html:not(.dlg-open) .card:has(.closelist){break-inside:avoid;page-break-inside:avoid}
+}
 
 </style>
 </head>
@@ -1398,7 +1410,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 100; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 101; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3528,7 +3540,7 @@ function printMenu(anchor){
   m.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{m.hidden=true;run(b.dataset.pk)});
   const a=anchor||$('#printBtn');m.hidden=false;const r=a.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px';m.querySelector('button').focus({preventScroll:true});
 }
-function printPage(){$$('details.more').forEach(d=>{d.dataset.pw=d.open?'1':'';d.open=true});setTimeout(()=>{window.print();$$('details.more').forEach(d=>{if(!d.classList.contains('flat'))d.open=d.dataset.pw==='1'})},250)}
+function printPage(){window.print()}
 
 // ---------- Automatische Sicherung in einen Ordner (Chrome/Edge) ----------
 const FS_OK='showDirectoryPicker' in window;
@@ -4123,17 +4135,18 @@ applyPalette(curPalette());
     let h=$('#printHead');if(!h){h=document.createElement('div');h.id='printHead';$('main').before(h)}
     const ic=$('#appIcon img')?.getAttribute('src')||'';
     h.innerHTML=`<div class="ph-l">${ic?`<img src="${ic}" alt="">`:''}<div><b>${esc(viewTitle())}</b><span>${esc(period())}</span></div></div><div class="ph-r">Finanz-Manager<br>${new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}</div>`;
-    $$('details.more').forEach(d=>{d.dataset.pw2=d.open?'1':'';d.open=true});try{render()}catch(e){}
+    try{render()}catch(e){}
     Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}})};
   const after=()=>{if(!printing)return;printing=false;const d=document.documentElement;
     if(d.classList.contains('print-light')){d.classList.remove('print-light');if(prevTheme==null)delete d.dataset.theme;else d.dataset.theme=prevTheme;try{render()}catch(e){}}
-    $$('details.more').forEach(d=>{if(d.dataset.pw2!=null&&!d.classList.contains('flat'))d.open=d.dataset.pw2==='1';delete d.dataset.pw2});$('#printHead')?.remove();setTimeout(()=>Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}}),50)};
+    $('#printHead')?.remove();setTimeout(()=>Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}}),50)};
   addEventListener('beforeprint',before);addEventListener('afterprint',after);
   matchMedia('print').addEventListener?.('change',e=>{e.matches?before():after()});}
 
 const NEWS = [
+  ['1.01','Druck der Übersicht','„Diese Seite“ druckt jetzt genau das, was zu sehen ist: unter den vier Kacheln das Ausgaben-Diagramm in voller Breite, darunter die Liste der Posten. Eingeklappte Bereiche werden nicht mitgedruckt, lange Listen dürfen auf die nächste Seite umbrechen.'],
   ['1.00','Druckmenü am Symbol','Das Druckersymbol öffnet jetzt ein kleines Menü direkt darunter – wie „Backup ⌄“ im Classroom-Manager: Diese Seite, Monatsrückblick, Jahresrückblick, Steuerjahre.'],
-  ['0.99','Besseres Drucklayout, Drucker statt Zahnrad','„Drucken → Diese Seite“ sieht jetzt aus wie am Bildschirm: Kopf mit App-Symbol, Seitentitel, Zeitraum und Datum, die Kacheln nebeneinander, Diagramme in voller Breite (auch die eingeklappten), ohne Knöpfe, Zeitraum-Leiste und Eingabefelder. Im Dunkelmodus wird hell gedruckt. Das Druckersymbol sitzt jetzt in der Werkzeugleiste oben (⌘P), das Zahnrad ist entfallen – Backup, Import & Export erreichst du über „Backup ⌄ → Alle Backup-Optionen …“. Hilfe und Datenschutz-Modus stehen jetzt auch am Handy direkt in der Leiste.'],
+  ['0.99','Besseres Drucklayout, Drucker statt Zahnrad','„Drucken → Diese Seite“ sieht jetzt aus wie am Bildschirm: Kopf mit App-Symbol, Seitentitel, Zeitraum und Datum, die Kacheln nebeneinander, Diagramme in voller Breite ohne Knöpfe, Zeitraum-Leiste und Eingabefelder. Im Dunkelmodus wird hell gedruckt. Das Druckersymbol sitzt jetzt in der Werkzeugleiste oben (⌘P), das Zahnrad ist entfallen – Backup, Import & Export erreichst du über „Backup ⌄ → Alle Backup-Optionen …“. Hilfe und Datenschutz-Modus stehen jetzt auch am Handy direkt in der Leiste.'],
   ['0.98','Alles rund um Daten in einem Fenster','„Backup ⌄ → Alle Backup-Optionen …“ (oder ⚙︎ → „Backup, Import & Export …“) enthält jetzt alles: Backup mit Passwort, Speicherort und automatischer Sicherung, dazu Import & Zuordnungen, Daten prüfen, Excel- und CSV-Export, die Übersicht über deine Daten und „Alle Daten löschen“. Die eigene Ansicht „Daten, Import & Export“ ist entfallen.'],
   ['0.97','Farbgestaltung wie im Classroom-Manager','Ein Tipp aufs App-Symbol oben links öffnet die Farbgestaltung: Erscheinungsbild Hell · Automatisch · Dunkel (neu: „Automatisch“ folgt der Systemeinstellung) und neun Farben – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Dasselbe steht in der Hilfe unter „App einrichten“, dort auch „Bereiche ein- und ausblenden“. Im ⚙︎-Menü sind „App einrichten“ und „Hell / Dunkel“ deshalb entfallen. „Nach Updates suchen“ steht jetzt unten in der Farbgestaltung.'],
   ['0.96','Update-Leiste wie im Classroom-Manager','Der Hinweis „Neue Version verfügbar“ ist jetzt eine Karte unter der Kopfzeile – Text links, „Jetzt aktualisieren“ (dunkelblau) und „Später“ rechts, mit denselben Maßen und Farben wie im Classroom-Manager. Auch die grüne Meldung „Aktualisiert auf Version …“ ist angeglichen.'],
