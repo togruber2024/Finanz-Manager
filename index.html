@@ -367,6 +367,13 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .mlegend .catbtn.demo{display:inline-block;vertical-align:-1px;cursor:default}
 .mlegend .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
 .mlegend .lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.minfo{padding-top:14px;padding-bottom:14px}
+.minfo-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.minfo-sum{font-size:14px;min-width:0}
+.minfo-edit{margin-top:12px;padding-top:12px;border-top:1px solid var(--grid);max-width:640px}
+.iconbtn-sm{min-width:30px;padding:0 8px!important}
+.iconbtn-sm.on{background:var(--accent);color:#fff;border-color:transparent}
+.grid.g1{grid-template-columns:1fr}
 
 </style>
 </head>
@@ -422,20 +429,29 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
     <button class="btn" id="mNew">+ Neuer Monat</button>
   </div>
   <div class="grid g4 kpis" id="mKpis"></div>
-  <div class="grid g2 mb">
-    <div class="card">
-      <h2>Einnahmen & Monatsangaben</h2>
-      <p class="desc mb">Verkaufserlöse werden unten als eigene Posten erfasst.</p>
+  <div class="card mb minfo">
+    <div class="minfo-row">
+      <div class="minfo-sum" id="mInfoSum"></div>
+      <div class="spacer"></div>
+      <button type="button" class="btn sm" id="mInfoEdit">Bearbeiten</button>
+      <button type="button" class="btn sm iconbtn-sm" id="mInfoHelp" title="Erklärung der Symbole">ⓘ</button>
+    </div>
+    <div class="minfo-edit" id="mInfoForm" hidden>
+      <p class="desc mb">Gehalt kommt beim Import automatisch aus der Buchung „BEZUEGE …“. Verkaufserlöse werden unten als eigene Posten erfasst.</p>
       <div class="formrow"><label>Gehalt (netto)</label><input type="number" step="0.01" id="mSal"></div>
       <div class="formrow"><label>Sonstige Einnahmen</label><input type="number" step="0.01" id="mExtra"></div>
       <div class="formrow"><label>Zinserträge</label><input type="number" step="0.01" id="mInt"></div>
       <div class="formrow"><label>Notiz</label><input type="text" id="mNote"></div>
-      <div class="small muted mlegend" style="margin:10px 0 0">
+    </div>
+    <div id="mInfoLegend" hidden>
+      <div class="small muted mlegend" style="margin:10px 0 0;padding-top:10px;border-top:1px solid var(--grid)">
         <div><b>Je Posten:</b> <span class="catbtn demo" style="background:var(--s2)"></span> Gruppe – antippen zum Ändern · <span class="flagdemo">Tag</span> Datum – öffnet den Kalender</div>
         <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken – antippen zum An/Aus</div>
         <div><b>Gruppen:</b> <span id="mCatLegend"></span></div>
       </div>
     </div>
+  </div>
+  <div class="grid g1 mb">
     <div class="card">
       <h2>Monat im Vergleich</h2>
       <p class="desc">Dieser Monat gegenüber dem Durchschnitt der 12 Monate davor</p>
@@ -797,7 +813,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 43; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 44; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1086,6 +1102,8 @@ function rMonth(){
   $('#mTitle').textContent=ymLong(CUR_M);
   const o=agg().months[CUR_M]; const m=S.months[CUR_M]||{};
   $('#mSal').value=m.salary??''; $('#mExtra').value=m.extra||''; $('#mInt').value=m.interest??''; $('#mNote').value=m.note||'';
+  {const sales=sum(S.tx.filter(t=>t.ym===CUR_M&&t.cat==='verkauf').map(t=>t.amt));const parts=[`Gehalt <b>${m.salary!=null?fmt(m.salary):'–'}</b>`];if(m.extra)parts.push(`Sonstige <b>${fmt(m.extra)}</b>`);if(m.interest)parts.push(`Zinsen <b>${fmt(m.interest)}</b>`);if(sales)parts.push(`Verkäufe <b>${fmt(sales)}</b>`);
+   $('#mInfoSum').innerHTML=`<span class="muted">Einnahmen:</span> ${parts.join(' · ')}${m.note?` <span class="muted">· Notiz:</span> ${esc(m.note)}`:''}`}
   const idx=yms.indexOf(CUR_M); const prev12=agg().list.slice(Math.max(0,idx-12),idx).filter(x=>x.complete);
   const aExp=avg(prev12.map(x=>x.exp));
   $('#mKpis').innerHTML=kpi('Einnahmen',fmt(o.inc),`Gehalt ${fmt(o.salary)}${o.extra?' · Sonstiges '+fmt(o.extra):''}${o.sales?' · Verkäufe '+fmt(o.sales):''} · Zinsen ${fmt(o.interest)}`)+
@@ -1113,6 +1131,8 @@ function rMonth(){
     </div>`}).join('');
 }
 function setMonthField(f,v){S.months[CUR_M]=S.months[CUR_M]||{};S.months[CUR_M][f]=v===''?(f==='note'?'':null):(f==='note'?v:parseFloat(v));save();rMonth()}
+$('#mInfoEdit').onclick=()=>{const f=$('#mInfoForm');f.hidden=!f.hidden;$('#mInfoEdit').textContent=f.hidden?'Bearbeiten':'Fertig';if(!f.hidden)$('#mSal').focus()};
+$('#mInfoHelp').onclick=()=>{const l=$('#mInfoLegend');l.hidden=!l.hidden;$('#mInfoHelp').classList.toggle('on',!l.hidden)};
 [['#mSal','salary'],['#mExtra','extra'],['#mInt','interest'],['#mNote','note']].forEach(([s,f])=>$(s).addEventListener('change',e=>setMonthField(f,e.target.value)));
 $('#mSel').onchange=e=>{CUR_M=e.target.value;rMonth()};
 $('#mPrev').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i>0){CUR_M=y[i-1];rMonth()}};
@@ -2629,6 +2649,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.44','Monat erfassen aufgeräumt','Gehalt, sonstige Einnahmen, Zinsen und Notiz stehen jetzt in einer schmalen Zeile über dem Vergleich – „Bearbeiten“ öffnet die Felder, ⓘ die Erklärung der Symbole.'],
   ['0.43','Legende in „Monat erfassen“','Die Erklärung unter „Einnahmen & Monatsangaben“ zeigt jetzt auch Gruppen-Punkt, Datum und alle Gruppen mit ihren Farben.'],
   ['0.42','Gruppe direkt ändern','In „Monat erfassen“ steht vor jedem Posten ein farbiger Punkt: antippen und eine andere Gruppe wählen – der Posten wandert dorthin. Bei importierten Posten merkt sich die App die neue Gruppe auch für künftige Importe.'],
   ['0.41','Neue Händler besser erkannt','Bei neuen Händlern ohne gelernte Zuordnung erkennt die App die Gruppe jetzt an eindeutigen Stichwörtern – z. B. „Apotheke“ → Gesundheit & Pflege, Tankstellen → Mobilität, Supermärkte → Lebensmittel. Vorher wurde z. B. eine neue Apotheke nach einer anderen Apotheke einsortiert.'],
