@@ -571,6 +571,35 @@ html.privacy-on .top-inner #quickAdd{margin-left:0}
   #dlg .formrow{grid-template-columns:1fr;gap:4px;margin-bottom:10px}
   #dlg .formrow .seg{width:100%;display:flex}#dlg .formrow .seg>label{flex:1;display:flex}#dlg .formrow .seg span{flex:1;display:flex;align-items:center;justify-content:center;text-align:center}
 }
+/* ✕ app-weit einheitlich: in Fenstern fest in der Ecke, auf Seiten in der Überschriftenzeile */
+#dlgForm{position:static}
+#dlg .dlgx{position:absolute;top:12px;right:12px;width:34px;height:34px;z-index:5}
+#dlgForm>h2:first-of-type{margin-right:40px}
+section.sheet>h1{display:flex;align-items:center;min-height:36px;padding-right:48px;box-sizing:border-box}
+section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-index:5}
+.dlgx,.sheetx{display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:15px;line-height:1;border:1px solid var(--ctl-border,var(--border));background:var(--surface);color:var(--ink-2);border-radius:50%;cursor:pointer}
+.dlgx:hover,.sheetx:hover{color:var(--ink);background:var(--surface-2)}
+.setup-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:12px}
+.setup-list label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
+.chklist{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:60vh;overflow:auto}
+.chk{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:13.5px}
+.chk small{display:block;color:var(--ink-2);margin-top:2px}
+.help-q{width:100%;margin-top:4px}
+.helplist{margin-top:12px;max-height:55vh;overflow:auto}
+.helplist details{border-bottom:1px solid var(--grid);padding:10px 2px}
+.helplist summary{cursor:pointer;font-weight:600;font-size:14px}
+.helplist p{margin:8px 0 2px;font-size:13.5px;color:var(--ink-2);text-align:left!important}
+.printlist{display:flex;flex-direction:column;gap:8px;margin-top:12px}.printlist .btn{justify-content:flex-start;height:auto;min-height:44px}
+.bk-auto{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--surface-2)}
+.bk-auto:empty{display:none}
+.tipb{position:absolute;z-index:150;width:300px;max-width:calc(100vw - 16px);background:var(--ink);color:var(--page);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.tipb>div{align-self:stretch}
+.tipb::before{content:"";position:absolute;top:-6px;left:calc(var(--ax,50%) - 6px);width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}
+#undoBtn{height:36px;min-height:36px;width:36px;min-width:36px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);flex-shrink:0}
+#undoBtn .hi{stroke-width:1.8;color:var(--ink-2)}#undoBtn:disabled{opacity:.4;cursor:default}
+:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:430px){.top-inner{gap:6px}}
 
 </style>
 </head>
@@ -588,6 +617,7 @@ html.privacy-on .top-inner #quickAdd{margin-left:0}
   
   <input type="file" id="anyFile" multiple hidden accept=".pdf,.csv,.CSV,.html,.htm,.json,.xlsx,application/pdf,text/csv,text/html,application/json,image/*">
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
+  <button class="iconbtn" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="iconbtn" id="bellBtn" title="Mitteilungen" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN" hidden></span></button>
   <span class="updown" role="group" aria-label="Backup und Dateien">
     <button class="btn sm" id="backupBtn" title="Backup speichern (⌘S) – gedrückt halten für Optionen" aria-label="Backup speichern"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg></button>
@@ -598,6 +628,10 @@ html.privacy-on .top-inner #quickAdd{margin-left:0}
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
   <button type="button" id="setBk">💾 Backup … (Passwort, Rückgängig)</button>
   <button type="button" data-v="data">🗂 Daten & Export</button>
+  <button type="button" id="setCheck">🔍 Daten prüfen</button>
+  <button type="button" id="setPrint">🖨 Drucken … (⌘P)</button>
+  <button type="button" id="setSetup">🧩 App einrichten</button>
+  <button type="button" id="setHelp">❓ Hilfe</button>
   <button type="button" id="setPv">👁 Datenschutz-Modus</button>
   <button type="button" id="themeBtn">◐ Hell / Dunkel</button>
   <button type="button" id="setNews">✨ Was ist neu?</button>
@@ -1035,7 +1069,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 64; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 65; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1126,10 +1160,15 @@ function stampNew(){
   if(st.stampFrom==null) return;
   const now=Date.now(); for(const t of S.tx) if(t.id>st.stampFrom&&!t.at) t.at=now;
 }
+let UNDO=[], LAST_STR=null, LAST_CORE=null, UNDO_SKIP=false;
+const coreStr=()=>JSON.stringify(S,function(k,v){return k==='settings'&&this===S?undefined:v});
 function save(){
   stampNew();
-  try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){toast('Speichern im Browser nicht möglich – bitte Sicherung herunterladen')}
-  invalidate();
+  const str=JSON.stringify(S), core=coreStr();
+  if(LAST_CORE!=null&&core!==LAST_CORE){if(!UNDO_SKIP){UNDO.push(LAST_STR);if(UNDO.length>15)UNDO.shift()}if(typeof autoBackupSoon==='function')autoBackupSoon()}
+  LAST_STR=str; LAST_CORE=core;
+  try{localStorage.setItem(STORE,str)}catch(e){toast('Speichern im Browser nicht möglich – bitte Backup herunterladen')}
+  invalidate(); if(typeof rUndo==='function')rUndo();
 }
 let AGG=null;
 function invalidate(){AGG=null}
@@ -1205,7 +1244,7 @@ const LASTSUB={}; let PREV_VIEW='overview';
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
 function fitTabs(){}
 function closeTabMenu(){$('#setMenu').hidden=true}
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;show(LASTSUB[g]||GROUPS[g][0])});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
 $('#setBtn').onclick=e=>{e.stopPropagation();$('#setNews').textContent='✨ Was ist neu? · Version '+($('#appVer').textContent||'');const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
 $('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);else if(b.id==='setNews')$('#appVer').click();else if(b.id==='setUpd')$('#appIcon').click()});
@@ -1217,13 +1256,15 @@ function show(v){
   if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
   $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
   $('#importBtn').classList.toggle('on',v==='import');
-  const sub=g?GROUPS[g]:[]; const sn=$('#subnav'); sn.hidden=sub.length<2;
+  const sub=g?GROUPS[g].filter(x=>!isHidden(x)):[]; const sn=$('#subnav'); sn.hidden=sub.length<2;
   sn.innerHTML=sub.length<2?'':`<div class="subnav-in">${sub.map(x=>`<button type="button" data-v="${x}" class="${x===v?'active':''}">${SUBN[x]}</button>`).join('')}</div>`;
   {const a=sn.querySelector('.active'),w=sn.querySelector('.subnav-in');if(a&&w)w.scrollLeft=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2}
   $$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
-  scrollTo(0,0); render();
+  scrollTo(0,0); render(); alignSheetX(); savePos(); $('#tipBubble')?.remove(); setTimeout(showTip,600);
 }
 const syncHdr=()=>document.documentElement.style.setProperty('--hdr-h',$('header.top').offsetHeight+'px');addEventListener('resize',syncHdr);setTimeout(syncHdr,0);
+function alignSheetX(){$$('section.sheet.active').forEach(s=>{const h=s.querySelector(':scope>h1');if(h)s.style.setProperty('--sx-top',(h.offsetTop+(h.offsetHeight-34)/2)+'px')})}
+addEventListener('resize',alignSheetX);
 function closeSheet(){show(PREV_VIEW||'overview')}
 function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.innerHTML='';return}const D=insightData();if(!D){el.innerHTML='';return}
   const pick=[...D.R,...D.T].slice(0,2);
@@ -1376,9 +1417,9 @@ function setMonthField(f,v){S.months[CUR_M]=S.months[CUR_M]||{};S.months[CUR_M][
 $('#mInfoEdit').onclick=()=>{const f=$('#mInfoForm');f.hidden=!f.hidden;$('#mInfoEdit').textContent=f.hidden?'Bearbeiten':'Fertig';if(!f.hidden)$('#mSal').focus()};
 $('#mInfoHelp').onclick=()=>{const l=$('#mInfoLegend');l.hidden=!l.hidden;$('#mInfoHelp').classList.toggle('on',!l.hidden)};
 [['#mSal','salary'],['#mExtra','extra'],['#mInt','interest'],['#mNote','note']].forEach(([s,f])=>$(s).addEventListener('change',e=>setMonthField(f,e.target.value)));
-$('#mSel').onchange=e=>{CUR_M=e.target.value;rMonth()};
-$('#mPrev').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i>0){CUR_M=y[i-1];rMonth()}};
-$('#mNext').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i<y.length-1){CUR_M=y[i+1];rMonth()}};
+$('#mSel').onchange=e=>{CUR_M=e.target.value;rMonth();savePos()};
+$('#mPrev').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i>0){CUR_M=y[i-1];rMonth();savePos()}};
+$('#mNext').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i<y.length-1){CUR_M=y[i+1];rMonth();savePos()}};
 if($('#mNew'))$('#mNew').onclick=()=>{const y=allYms();const n=y.length?nextYm(y[y.length-1]):NOW_YM;S.months[n]={salary:null,extra:0,interest:null,note:''};save();CUR_M=n;rMonth();toast(ymLong(n)+' angelegt')};
 function copyFix(ym){
   const src=S.tx.filter(t=>t.ym===prevYm(ym)&&t.fix);
@@ -2076,7 +2117,7 @@ function mergeInto(d){
   for(const [ym,m] of Object.entries(S.months)){const o=d.months[ym]=d.months[ym]||{salary:null,extra:0,interest:null,note:''};for(const f of ['salary','interest'])if(o[f]==null&&m[f]!=null)o[f]=m[f]}
   return n;
 }
-function applyLoaded(d){if(S&&S.tx&&S.tx.length){try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:Date.now(),data:S}))}catch(e){}}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;S.settings.lastBackupAt=Date.now();markSync();fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
+function applyLoaded(d){setTimeout(()=>{applyHidden();rUndo()},0);if(S&&S.tx&&S.tx.length){try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:Date.now(),data:S}))}catch(e){}}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;S.settings.lastBackupAt=Date.now();markSync();fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
 async function importFile(f,force){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
   const sv=(d.settings||{}).savedWith;
@@ -2236,12 +2277,15 @@ async function decryptObj(P,pw){const key=await pwKey(pw,b64d(P.salt),P.iter,'de
 const today=()=>new Date().toISOString().slice(0,10);
 const todayDe=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 async function backupHtml(pw){
+  const html=await backupString(pw);
+  download('Finanz-Manager Sicherung '+today()+'.html',html,'text/html;charset=utf-8');
+  backupDone();
+}
+async function backupString(pw){
   S.settings.savedWith=VERSION_FALLBACK;S.settings.lastBackupAt=Date.now();
   const created=todayDe()+', '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
   const payload=pw?{...await encryptObj(S,pw),created}:{enc:false,created,data:S};
-  const html=VIEWER.replace('__DATE__',()=>todayDe()).replace('__PAYLOAD__',()=>JSON.stringify(payload).replace(/<\//g,'<\\/'));
-  download('Finanz-Manager Sicherung '+today()+'.html',html,'text/html;charset=utf-8');
-  backupDone();
+  return VIEWER.replace('__DATE__',()=>todayDe()).replace('__PAYLOAD__',()=>JSON.stringify(payload).replace(/<\//g,'<\\/'));
 }
 function backupDialog(){
   openDlg(`<h2>Sicherung herunterladen</h2><p class="desc mb">Die Sicherung ist eine HTML-Datei: Im Browser geöffnet zeigt sie eine Übersicht aller Daten, und die App kann sie unter „Sicherung laden“ vollständig wiederherstellen.</p>
@@ -2544,7 +2588,7 @@ function rGiro(){
     <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>Ø ${prev.length} Monate</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
     <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>
     ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(now-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
-    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:var(--accent)"></i>${mName}</span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
+    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter Ø, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div>
     <p class="small muted" style="margin:8px 0 0">Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen; Erstattungen und von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) werden abgezogen. Stand: letzter Buchungstag im Import (${day}.${last.slice(5,7)}.). Üblicher Bereich = mittlere Hälfte der Vormonate.</p></div>`;
   {const b=$('#stRecon');if(b)b.onclick=()=>showRecon(cur,last)}
@@ -2552,7 +2596,9 @@ function rGiro(){
     {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
     {label:'Ø '+prev.length+' Monate',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
-    {label:mName,data:curve,borderColor:css('--accent'),borderWidth:2.5,pointRadius:0,stepped:true,order:0}]},
+    {label:mName,data:curve,borderColor:css('--accent'),borderWidth:2.5,pointRadius:0,stepped:true,order:0,
+      // Farbe je Abschnitt: grün unter dem Ø, rot darüber, blau fast genau darauf (±2 %)
+      segment:avgC?{borderColor:c=>{const i=c.p1DataIndex,v=curve[i],a=avgC[i];if(v==null||a==null)return css('--accent');const tol=Math.max(15,Math.abs(a)*0.02);return v<a-tol?css('--good-ink'):v>a+tol?css('--bad-ink'):css('--accent')}}:undefined}]},
     options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>'bis zum '+it[0].label+'.',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
 }
 
@@ -2834,10 +2880,11 @@ function openBackup(){
       <div class="formrow"><label>Wiederholen</label><input type="password" name="pw2" autocomplete="new-password"></div>
       <p class="small muted">AES‑256. Ohne das Passwort lässt sich die Datei weder ansehen noch wiederherstellen.</p></details>
     ${u?`<div class="bk-undo"><span>Stand vor dem letzten Wiederherstellen (${new Date(u.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} Uhr)</span><button type="button" class="btn sm" id="bkUndo">Rückgängig</button></div>`:''}
+    <div class="bk-auto small" id="bkAuto"></div>
     <p class="small muted" id="bkStatus" style="min-height:1em;margin:8px 0 0"></p>`,
     [['Wiederherstellen','',()=>$('#dImport').click()],['Speichern','primary',async f=>{const a=f.pw.value,b=f.pw2.value;if(a!==b){toast('Die Passwörter stimmen nicht überein');setTimeout(openBackup,50);return}
       try{await backupHtml(a||null);backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
-  $('#dlg').style.maxWidth='560px';
+  $('#dlg').style.maxWidth='560px'; autoDirUi();
   const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();try{localStorage.removeItem(UNDO_KEY)}catch(e){}S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
 }
 function backupFlash(){const b=$('#backupBtn'),ic=b.innerHTML;b.classList.add('ok');b.innerHTML='<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';toast('Backup gespeichert ✓');setTimeout(()=>{b.classList.remove('ok');b.innerHTML=ic},2200)}
@@ -2848,9 +2895,13 @@ function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
   b.addEventListener('click',e=>{if(fired){fired=false;return}quickBackup()});
   b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);openBackup()});}
-$('#importBtn').onclick=()=>$('#anyFile').click();
+{const b=$('#importBtn');let tm=0,fired=false;
+  b.addEventListener('pointerdown',()=>{fired=false;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate?.(10)}catch(e){}quickRestore()},550)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
+  b.addEventListener('click',()=>{if(fired){fired=false;return}$('#anyFile').click()});
+  b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);quickRestore()});}
 $('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
-$('#setBk').onclick=()=>openBackup();
+$('#setBk').onclick=()=>openBackup();$('#setHelp').onclick=()=>showHelp();$('#setSetup').onclick=()=>setupDialog();$('#setCheck').onclick=()=>showDataCheck();$('#setPrint').onclick=()=>printMenu();
 // Dateien nach Art verteilen: Backup → laden, Gehaltsmitteilung → Gehalt, Kontoauszug/CSV → Import
 async function pdfKind(f){try{const pages=await pdfPages(f);const tx=pages.slice(0,2).map(p=>p.items.map(i=>i.s).join(' ')).join(' ');
   if(tx.replace(/\s/g,'').length<40)return 'slip';
@@ -2877,7 +2928,7 @@ $('#pvBadge').onclick=()=>{setPrivacy(false);toast('Beträge wieder sichtbar')};
 async function quickBackup(){if(!S)return;try{await backupHtml(null);backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}
 document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;const k=e.key.toLowerCase();
   if(k==='s'){e.preventDefault();quickBackup()}
-  else if(k==='p'&&!$('#dlg').open){e.preventDefault();$$('details.more').forEach(d=>{d.dataset.pw=d.open?'1':'';d.open=true});setTimeout(()=>{window.print();$$('details.more').forEach(d=>{if(!d.classList.contains('flat'))d.open=d.dataset.pw==='1'})},250)}});
+  else if(k==='p'&&!$('#dlg').open){e.preventDefault();printMenu()}});
 
 // ---------- Safari-Hinweis (einmalig) ----------
 (()=>{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -2890,6 +2941,147 @@ document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.
   $('main').before(bar);
 })();
 
+
+// ---------- Rückgängig ----------
+function rUndo(){const b=$('#undoBtn');if(!b)return;b.disabled=!UNDO.length;b.title=UNDO.length?`Letzte Änderung rückgängig machen (⌘Z) – noch ${UNDO.length} Schritt${UNDO.length>1?'e':''}`:'Nichts rückgängig zu machen'}
+function doUndo(){if(!UNDO.length){toast('Nichts rückgängig zu machen');return}const prev=UNDO.pop();S=ensure(JSON.parse(prev));UNDO_SKIP=true;save();UNDO_SKIP=false;render();rUndo();toast('Rückgängig gemacht')}
+$('#undoBtn').onclick=doUndo;
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select')&&!$('#dlg').open){e.preventDefault();doUndo()}});
+
+// ---------- Pfeiltasten blättern die Monate ----------
+document.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.closest('input,textarea,select,[contenteditable]')||$('#dlg').open)return;
+  if(VIEW==='month'){e.preventDefault();$(e.key==='ArrowLeft'?'#mPrev':'#mNext').click()}});
+
+// ---------- Dort öffnen, wo man aufgehört hat ----------
+const POS_KEY='finanz-manager-pos';
+function savePos(){try{localStorage.setItem(POS_KEY,JSON.stringify({v:VIEW,m:CUR_M}))}catch(e){}}
+function restorePos(){try{const p=JSON.parse(localStorage.getItem(POS_KEY)||'null');if(!p||!S)return;if(p.m&&allYms().includes(p.m))CUR_M=p.m;if(p.v&&p.v!=='import'&&p.v!=='data'&&groupOf(p.v)&&!isHidden(p.v))show(p.v)}catch(e){}}
+
+// ---------- App einrichten: Bereiche ausblenden ----------
+const HIDEABLE=[['insights','Einblicke'],['analysis','Analysen'],['budget','Budget & Prognose'],['fixed','Fixkosten'],['carpower','Auto & Strom'],['search','Suche'],['pay','Gehalt & Steuer'],['wealth','Vermögen']];
+const isHidden=v=>!!(S&&(S.settings.hide||[]).includes(v));
+function applyHidden(){$$('#tabs button[data-g]').forEach(b=>{b.hidden=GROUPS[b.dataset.g].every(isHidden)});}
+function setupDialog(){
+  openDlg(`<h2>App einrichten</h2><p class="desc" style="text-align:left">Bereiche, die du nicht brauchst, blendest du hier aus – die App wird dadurch schlanker. Deine Daten bleiben erhalten, und du kannst alles jederzeit wieder einblenden.</p>
+    <div class="setup-list">${HIDEABLE.map(([k,n])=>`<label><input type="checkbox" name="h_${k}" ${isHidden(k)?'':'checked'}> ${n}</label>`).join('')}</div>`,
+    [['Speichern','primary',f=>{S.settings.hide=HIDEABLE.filter(([k])=>!f['h_'+k].checked).map(([k])=>k);save();applyHidden();if(isHidden(VIEW))show('overview');else show(VIEW);toast('Gespeichert')}]]);
+}
+
+// ---------- Einmalige Tipps ----------
+const TIPS=[
+  {id:'updown',view:null,sel:'.updown',t:'⬇ speichert sofort ein Backup, ⬆ öffnet Dateien – Kontoauszug, CSV, PayPal, Amazon, Gehaltsmitteilung oder Backup. Gedrückt halten öffnet mehr.'},
+  {id:'mlist',view:'month',sel:'#mCats .mchips',t:'Antippen einer Gruppe filtert die Liste. Der Farbpunkt vor einem Posten ändert seine Gruppe, F/O/W/T sind Merkmale.'},
+  {id:'insights',view:'insights',sel:'#insList .review',t:'Hier stehen immer der letzte Monats- und Jahresrückblick – neue Rückblicke meldet auch die Glocke.'},
+  {id:'bell',view:'overview',sel:'#bellBtn',t:'Die Glocke sammelt Rückblicke, offenen Monatsabschluss, fällige Backups und Hinweise.'}];
+function tipSeen(id){try{return (JSON.parse(localStorage.getItem('finanz-manager-tips')||'[]')).includes(id)}catch(e){return true}}
+function tipMark(id){try{const a=JSON.parse(localStorage.getItem('finanz-manager-tips')||'[]');a.push(id);localStorage.setItem('finanz-manager-tips',JSON.stringify(a))}catch(e){}}
+function showTip(){
+  if(!S||!S.tx||!S.tx.length||$('#tipBubble')||$('#dlg').open)return;
+  const tip=TIPS.find(x=>(!x.view||x.view===VIEW)&&!tipSeen(x.id)&&$(x.sel)&&$(x.sel).offsetParent);if(!tip)return;
+  const el=$(tip.sel),r=el.getBoundingClientRect(),b=document.createElement('div');b.id='tipBubble';b.className='tipb';
+  b.innerHTML=`<div>${tip.t}</div><button type="button" class="btn sm primary">Verstanden</button>`;document.body.append(b);
+  const w=b.offsetWidth,left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8));b.style.left=left+'px';b.style.top=(r.bottom+10+scrollY)+'px';b.style.setProperty('--ax',(r.left+r.width/2-left)+'px');
+  b.querySelector('button').onclick=()=>{tipMark(tip.id);b.remove();setTimeout(showTip,400)};
+}
+
+// ---------- Daten prüfen ----------
+function dataCheck(){
+  const F=[], from=S.settings.fixFrom||'2026-12', A=agg();
+  // mögliche Doppelbuchungen
+  const g=new Map();for(const t of S.tx){if(!t.d)continue;const k=t.d+'|'+t.amt+'|'+normKey(t.desc||'');(g.get(k)||g.set(k,[]).get(k)).push(t)}
+  for(const l of g.values())if(l.length>1)F.push({k:'dup',t:l[l.length-1],h:`Doppelt? ${esc(l[0].desc||'–')} ${fmt(l[0].amt)} am ${dmy(l[0].d)}${l[0].d.slice(0,4)}`,n:l.length});
+  // Ausreißer je Gruppe
+  // nur Gruppen mit typischerweise kleinen Beträgen – dort deutet ein sehr hoher Betrag eher auf eine falsche Gruppe hin
+  const recent=prevYm(NOW_YM).slice(0,4)-2+NOW_YM.slice(4);
+  for(const c of CATS.filter(c=>['lebensmittel','freizeit','gesundheit','abos','kleidung'].includes(c.k))){const v=S.tx.filter(t=>t.cat===c.k&&t.amt>0&&!t.fix).map(t=>t.amt).sort((a,b)=>a-b);if(v.length<20)continue;const p95=v[Math.floor(v.length*.95)],med=v[Math.floor(v.length/2)];
+    for(const t of S.tx.filter(t=>t.cat===c.k&&!t.fix&&t.ym>=recent&&t.amt>Math.max(300,p95*3)).sort((a,b)=>b.amt-a.amt).slice(0,3))F.push({k:'out',t,h:`Ungewöhnlich hoch für ${c.n}: ${esc(t.desc||'–')} ${fmt(t.amt)} (${ymLabel(t.ym)}) – üblich sind etwa ${fmt0(med)}. Richtige Gruppe?`})}
+  // Posten ohne Datum (seit Bankimport)
+  const nd=S.tx.filter(t=>t.ym>=from&&!t.d);if(nd.length)F.push({k:'nodate',ym:nd[0].ym,h:`${nd.length} Posten seit ${ymLong(from)} ohne Datum`,sub:nd.slice(0,5).map(t=>esc(t.desc||'–')).join(', ')});
+  // Monate ohne Gehalt
+  const ns=A.list.filter(o=>o.complete).slice(-24).filter(o=>!o.salary);for(const o of ns)F.push({k:'nosal',ym:o.ym,h:`${ymLong(o.ym)}: kein Gehalt eingetragen`});
+  return F;
+}
+function showDataCheck(){
+  const F=dataCheck();
+  const row=(f,i)=>`<div class="chk"><div><b>${f.h}</b>${f.sub?`<small>${f.sub}</small>`:''}</div><div class="flex">${f.k==='dup'?`<button type="button" class="btn sm" data-chkdel="${i}">Einen löschen</button>`:''}<button type="button" class="btn sm" data-chkgo="${i}">Öffnen</button></div></div>`;
+  openDlg(`<h2>Daten prüfen</h2><p class="desc" style="text-align:left">${F.length?`${F.length} Auffälligkeit${F.length>1?'en':''} – nicht alles ist ein Fehler, ein Blick lohnt sich aber.`:'Alles in Ordnung – keine Doppelbuchungen, Ausreißer oder Lücken gefunden. ✓'}</p><div class="chklist">${F.map(row).join('')}</div>`,[]);
+  $('#dlg').style.maxWidth='720px';
+  $('#dlgForm').querySelectorAll('[data-chkgo]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.chkgo];$('#dlg').close();CUR_M=f.t?f.t.ym:f.ym;MFILT=f.t&&f.k==='out'?f.t.cat:null;show('month');if(f.t)setTimeout(()=>{const r=document.querySelector(`#mCats .entry[data-id="${f.t.id}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('flash')}},120)});
+  $('#dlgForm').querySelectorAll('[data-chkdel]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.chkdel];S.tx=S.tx.filter(t=>t!==f.t);save();render();toast('Gelöscht – ↶ macht es rückgängig');showDataCheck()});
+}
+
+// ---------- Hilfe mit Suche ----------
+const HELP=[
+ ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV über ⬆ öffnen oder ins Fenster ziehen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
+ ['Dateien öffnen (⬆)','⬆ öffnet beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört. Lange drücken lädt das neueste Backup aus dem Backup-Ordner.','import upload öffnen pdf csv'],
+ ['Backup (⬇)','⬇ speichert sofort ein Backup als HTML-Datei (⌘S / Strg+S). Gedrückt halten oder Rechtsklick öffnet das Backup-Fenster: Passwort, Wiederherstellen, Rückgängig und automatische Sicherung in einen Ordner. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
+ ['Mac, iPad und iPhone abgleichen','Auf einem Gerät ⬇ sichern, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit ⬆ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
+ ['PayPal und Amazon','PayPal: Aktivitätsbericht als CSV herunterladen. Amazon: „Deine Daten anfordern“ → Order History.csv. Beide zusammen mit dem Kontoauszug öffnen – die App ergänzt Händler und Artikel.','paypal amazon artikel bestellung'],
+ ['Ausgabe von Hand erfassen','„+ Ausgabe“ oben rechts – z. B. Barzahlungen. „Gutschrift / Geld zurück“ für Geld, das du zurückbekommst (z. B. bar von den Eltern); es wird auch in „Ausgaben im Monat“ abgezogen.','bar gutschrift manuell erfassen'],
+ ['Gruppe eines Postens ändern','In „Buchungen → Monat“ auf den Farbpunkt vor dem Posten tippen. Die App merkt sich die Zuordnung für künftige Importe.','kategorie gruppe ändern farbpunkt'],
+ ['Merkmale F, O, W, T','F = Fixkosten/Vertrag, O = online gekauft, W = Werbungskosten (Steuer), T = Tanken. Antippen schaltet sie an oder aus.','merkmal fixkosten online werbungskosten tanken steuer'],
+ ['Monatsabschluss','Ab dem 1. zeigt die Übersicht, was für den Vormonat noch fehlt: Kontoauszug, Gehaltsmitteilung, Vermögensstand, Zinsen, Strom, Kilometer, Backup. Erledigtes hakt sich selbst ab.','monatsabschluss checkliste zinsen strom kilometer'],
+ ['Rückblicke und Glocke','Die Glocke sammelt Monats- und Jahresrückblicke, offenen Monatsabschluss, fällige Backups und Hinweise. Frühere Rückblicke findest du dort und unter Auswertungen → Einblicke.','glocke rückblick jahresrückblick mitteilung'],
+ ['Gehalt und Steuer','Gehaltsmitteilungen (gescannte PDF) öffnen – die App liest und prüft die Werte. „Steuerjahr“ fasst Arbeitslohn, Lohnsteuer, Werbungskosten, Versicherungen und Gesundheit für die Steuererklärung zusammen.','gehalt lohn steuer steuerjahr werbungskosten'],
+ ['Vermögen','Girokonto kommt automatisch aus dem Kontoauszug, Trade Republic trägst du zum Monatsende ein. Der Jahresrückblick zeigt die Entwicklung des ETF-Depots.','vermögen depot etf trade republic'],
+ ['Rückgängig (↶)','Der Pfeil ↶ oben (⌘Z / Strg+Z) macht die letzten Änderungen rückgängig – z. B. einen gelöschten Posten oder einen übernommenen Import. Vor dem Wiederherstellen eines Backups merkt sich die App außerdem den alten Stand.','rückgängig undo löschen'],
+ ['Daten prüfen','⚙︎ → „Daten prüfen“ findet mögliche Doppelbuchungen, ungewöhnlich hohe Beträge, Posten ohne Datum und Monate ohne Gehalt.','prüfen doppelt fehler ausreißer'],
+ ['Datenschutz-Modus','⚙︎ → „Datenschutz-Modus“ macht alle Beträge unkenntlich, z. B. wenn jemand daneben sitzt. Das orange Auge oben beendet ihn.','datenschutz verbergen privat'],
+ ['Drucken','⌘P / Strg+P öffnet das Druckmenü: aktuelle Seite, Monatsrückblick, Jahresrückblick oder Steuerjahr – immer im Hochformat.','drucken pdf ausdruck'],
+ ['Tastenkürzel','⌘S sichern · ⌘P drucken · ⌘Z rückgängig · ← → blättern in „Monat“ die Monate · Esc schließt Fenster.','tastatur kürzel shortcut'],
+ ['App einrichten','⚙︎ → „App einrichten“ blendet Bereiche aus, die du nicht brauchst (z. B. Auto & Strom, Budget).','einrichten ausblenden bereiche'],
+ ['Updates','Ein Klick auf das App-Symbol oben links sucht nach einer neuen Version. Die Versionsnummer daneben zeigt, was neu ist.','update version neu'],
+ ['Daten in Safari','Safari kann Daten löschen, wenn die App 7 Tage nicht geöffnet wird. Lege sie auf den Home-Bildschirm bzw. ins Dock und sichere regelmäßig mit ⬇.','safari daten verloren homebildschirm dock']];
+function showHelp(q){
+  openDlg(`<h2>Hilfe</h2><input type="search" id="helpQ" class="help-q" placeholder="Suchen – z. B. PayPal, Backup, Steuer …" value="${esc(q||'')}"><div id="helpList" class="helplist"></div>
+    <div class="flex" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn sm" id="helpNews">✨ Was ist neu?</button><button type="button" class="btn sm" id="helpSetup">🧩 App einrichten</button><button type="button" class="btn sm" id="helpCheck">🔍 Daten prüfen</button></div>`,[]);
+  $('#dlg').style.maxWidth='680px';
+  const fill=()=>{const w=$('#helpQ').value.toLowerCase().trim().split(/\s+/).filter(Boolean);const L=HELP.filter(h=>w.every(x=>(h[0]+' '+h[1]+' '+h[2]).toLowerCase().includes(x)));
+    $('#helpList').innerHTML=L.length?L.map(h=>`<details ${w.length?'open':''}><summary>${h[0]}</summary><p>${h[1]}</p></details>`).join(''):'<p class="muted">Nichts gefunden.</p>'};
+  $('#helpQ').oninput=fill;fill();setTimeout(()=>$('#helpQ').focus(),50);
+  $('#helpNews').onclick=()=>{$('#dlg').close();showNews()};$('#helpSetup').onclick=()=>{$('#dlg').close();setupDialog()};$('#helpCheck').onclick=()=>{$('#dlg').close();showDataCheck()};
+}
+
+// ---------- Druckmenü ----------
+function printMenu(){
+  const lm=lastComplete(), y=new Date().getFullYear(), ly=[y-1,y-2].map(String).find(x=>reviewYear(x));
+  const opts=[['page','📄 Diese Seite'],...(lm&&reviewMonth(lm)?[['rm','📅 Monatsrückblick '+ymLong(lm)]]:[]),...(ly?[['ry','🎆 Jahresrückblick '+ly]]:[]),['tax','🧾 Steuerjahr '+(y-1)],['tax0','🧾 Steuerjahr '+y+' (bisher)']];
+  openDlg(`<h2>Drucken</h2><p class="desc" style="text-align:left">Immer im Hochformat.</p><div class="printlist">${opts.map(([k,n])=>`<button type="button" class="btn" data-pk="${k}">${n}</button>`).join('')}</div>`,[]);
+  $('#dlgForm').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const k=b.dataset.pk;$('#dlg').close();
+    if(k==='page')setTimeout(printPage,150);else if(k==='rm'){showReviewMonth(lm);setTimeout(()=>window.print(),300)}else if(k==='ry'){showReviewYear(ly);setTimeout(()=>window.print(),300)}else{showTax(String(k==='tax'?y-1:y));setTimeout(()=>window.print(),300)}});
+}
+function printPage(){$$('details.more').forEach(d=>{d.dataset.pw=d.open?'1':'';d.open=true});setTimeout(()=>{window.print();$$('details.more').forEach(d=>{if(!d.classList.contains('flat'))d.open=d.dataset.pw==='1'})},250)}
+
+// ---------- Automatische Sicherung in einen Ordner (Chrome/Edge) ----------
+const FS_OK='showDirectoryPicker' in window;
+function deviceName(){try{let d=localStorage.getItem('finanz-manager-device');if(!d){const ua=navigator.userAgent;const k=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'iPad':/Mac/.test(ua)?'Mac':/Windows/.test(ua)?'PC':'Gerät';d=k+'-'+Math.random().toString(36).slice(2,6).toUpperCase();localStorage.setItem('finanz-manager-device',d)}return d}catch(e){return 'Gerät'}}
+const fsDb=()=>new Promise((res,rej)=>{const r=indexedDB.open('finanz-manager-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function fsGet(){try{const d=await fsDb();return await new Promise(res=>{const q=d.transaction('h').objectStore('h').get('dir');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+async function fsSet(v){const d=await fsDb();await new Promise(res=>{const tx=d.transaction('h','readwrite');v?tx.objectStore('h').put(v,'dir'):tx.objectStore('h').delete('dir');tx.oncomplete=res;tx.onerror=res})}
+let AUTO_T=0, NEED_PERM=false;
+function autoBackupSoon(){if(!FS_OK||!(S&&S.settings.autoDir))return;clearTimeout(AUTO_T);AUTO_T=setTimeout(autoBackupNow,60000)}
+async function autoBackupNow(interactive){
+  const h=await fsGet();if(!h)return false;
+  let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&interactive)p=await h.requestPermission({mode:'readwrite'});
+  if(p!=='granted'){NEED_PERM=true;return false}
+  try{const fh=await h.getFileHandle('Finanz-Manager '+deviceName()+'.html',{create:true});const w=await fh.createWritable();await w.write(await backupString(null));await w.close();
+    S.settings.lastBackup=today();S.settings.lastBackupAt=Date.now();S.settings.importSinceBackup=false;markSync();UNDO_SKIP=true;save();UNDO_SKIP=false;rBackupBanner();return true}catch(e){console.error(e);return false}
+}
+document.addEventListener('pointerdown',()=>{if(NEED_PERM){NEED_PERM=false;autoBackupNow(true)}},true);
+async function newestFromFolder(){const h=await fsGet();if(!h)return null;let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p!=='granted')return null;
+  let best=null;for await(const [n,e] of h.entries()){if(e.kind!=='file'||!/^Finanz-Manager.*\.html$/i.test(n))continue;const f=await e.getFile();if(!best||f.lastModified>best.lastModified)best=f}return best}
+async function quickRestore(){if(FS_OK&&S&&S.settings.autoDir){const f=await newestFromFolder();if(f){toast('Neuestes Backup: '+f.name);importFile(f);return}}$('#anyFile').click()}
+async function autoDirUi(){
+  const el=$('#bkAuto');if(!el)return;
+  if(!FS_OK){el.innerHTML='<span class="muted">Automatische Sicherung in einen Ordner geht nur am Mac/PC in Chrome oder Edge – in Safari bitte ⬇ nutzen.</span>';return}
+  const h=await fsGet();
+  el.innerHTML=h&&S.settings.autoDir?`<span>Automatisch in Ordner <b>${esc(h.name)}</b> als „Finanz-Manager ${esc(deviceName())}.html“ – etwa 1 Minute nach jeder Änderung.</span><span class="flex"><button type="button" class="btn sm" id="bkAutoNow">Jetzt</button><button type="button" class="btn sm" id="bkAutoOff">Aus</button></span>`
+    :`<span>Automatisch in einen Ordner sichern (z. B. iCloud Drive) – mehrere Geräte im selben Ordner erkennen gegenseitig neuere Backups.</span><button type="button" class="btn sm" id="bkAutoOn">Ordner wählen …</button>`;
+  const on=$('#bkAutoOn');if(on)on.onclick=async()=>{try{const d=await showDirectoryPicker({mode:'readwrite',id:'finanz-backup'});await fsSet(d);S.settings.autoDir=true;save();await autoBackupNow(true);backupFlash();autoDirUi()}catch(e){if(e.name!=='AbortError')toast('Ordner konnte nicht gewählt werden')}};
+  const off=$('#bkAutoOff');if(off)off.onclick=async()=>{await fsSet(null);S.settings.autoDir=false;save();autoDirUi()};
+  const now=$('#bkAutoNow');if(now)now.onclick=async()=>{if(await autoBackupNow(true))backupFlash();else toast('Kein Zugriff auf den Ordner')};
+}
+
 // ---------- Glocke: Mitteilungen sammeln ----------
 function nRead(id){return !!((S.settings.nread||{})[id])}
 function nMark(id){S.settings.nread=S.settings.nread||{};S.settings.nread[id]=true;save()}
@@ -2899,7 +3091,7 @@ function notifs(){
   // Sicherung
   const bk=backupDue(); if(bk) out.push({id:'bk',ic:'💾',h:'Backup fällig',t:bk+' Deine Daten liegen nur in diesem Browser.',sticky:true,act:()=>openBackup()});
   // Monatsabschluss
-  {const it=closingState(pm), open=it.filter(i=>!(i.auto||i.man)); if(open.length) out.push({id:'cl-'+pm,ic:'✅',h:`Monatsabschluss ${ymLong(pm)}`,t:`${open.length} von ${it.length} offen: ${open.map(i=>i.label).join(', ')}`,sticky:true,act:()=>{show('overview');setTimeout(()=>$('#ovClose')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}})}
+  {const it=closingState(pm).filter(i=>!((i.k==='car'||i.k==='power')&&isHidden('carpower'))&&!(i.k==='slip'&&isHidden('pay'))&&!(i.k==='wealth'&&isHidden('wealth'))), open=it.filter(i=>!(i.auto||i.man)); if(open.length) out.push({id:'cl-'+pm,ic:'✅',h:`Monatsabschluss ${ymLong(pm)}`,t:`${open.length} von ${it.length} offen: ${open.map(i=>i.label).join(', ')}`,sticky:true,act:()=>{show('overview');setTimeout(()=>$('#ovClose')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}})}
   // Jahresrückblick (ab 1. Januar) + frühere
   {const y=new Date().getFullYear(); for(const c of [y-1,y-2]){const Y=reviewYear(String(c)); if(!Y) continue; const id='ry-'+c;
     out.push({id,ic:'🎆',h:`Jahresrückblick ${c}`,t:`Ausgaben ${fmt0(Y.exp)} (${+c-1}: ${fmt0(Y.pexp)}) · gespart ${fmt0(Y.save)}`,old:!(c===y-1&&NOW_YM.endsWith('-01'))||nRead(id),act:()=>showReviewYear(String(c))})}}
@@ -2991,7 +3183,7 @@ function closingState(ym){
 }
 function rClosing(){
   const el=$('#ovClose'); if(!el||!S) return;
-  const ym=closingMonth(), items=closingState(ym), done=items.filter(i=>i.auto||i.man).length;
+  const ym=closingMonth(), items=closingState(ym).filter(i=>!((i.k==='car'||i.k==='power')&&isHidden('carpower'))&&!(i.k==='slip'&&isHidden('pay'))&&!(i.k==='wealth'&&isHidden('wealth'))), done=items.filter(i=>i.auto||i.man).length;
   if(done===items.length){el.innerHTML=`<div class="closing-done mb">✓ Monatsabschluss ${ymLong(ym)} erledigt</div>`;return}
   el.innerHTML=`<div class="card mb closing"><div class="head"><div><h2>Monatsabschluss ${ymLong(ym)}</h2><p class="desc">${done} von ${items.length} erledigt – antippen, um direkt dorthin zu gelangen</p></div></div>
     <div class="closelist">${items.map(i=>{const ok=i.auto||i.man;return `<div class="ci ${ok?'ok':''}">
@@ -3247,7 +3439,7 @@ fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
 // Fensterleiste (installierte App) in der Farbe der Kopfzeile statt Blau – wie im Classroom-Manager
 function syncThemeColor(){try{const c=getComputedStyle($('header.top')).backgroundColor;$('#themeColor').setAttribute('content',c)}catch(e){}}
 syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
-if(load()){const nm=fixMigrate();cleanupExcel();if(nm||S.settings.fixFrom){save()}render();if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
+if(load()){const nm=fixMigrate();cleanupExcel();if(nm||S.settings.fixFrom){save()}UNDO=[];rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
 $('#appVer').style.cursor='pointer';$('#appVer').title='Was ist neu?';$('#appVer').onclick=()=>showNews();
@@ -3257,6 +3449,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.65','Noch mehr aus dem Classroom-Manager','↶ Rückgängig oben (⌘Z) für die letzten Änderungen. ← → blättern in „Monat“. Die App öffnet dort, wo du aufgehört hast. Hilfe mit Suche, „App einrichten“ (Bereiche ausblenden) und „Daten prüfen“ (Doppelbuchungen, Ausreißer, Lücken) im ⚙︎-Menü. Einmalige Tipps beim ersten Mal. Automatische Sicherung in einen Ordner (Mac/PC mit Chrome oder Edge); ⬆ lange drücken lädt das neueste Backup daraus. ⌘P öffnet ein Druckmenü: Seite, Monats-, Jahresrückblick oder Steuerjahr. Das ✕ sitzt app-weit einheitlich oben rechts. Die Kurve „Ausgaben im Monat“ ist grün, solange sie unter dem Durchschnitt liegt, und rot darüber.'],
   ['0.64','Fenster wie im Classroom-Manager','⬇ ⬆ sitzen jetzt direkt links vom Zahnrad. Fenster schließen mit ✕, Esc oder einem Klick daneben; die Knöpfe unten sind gleich breit und größer, auf dem iPhone öffnen Fenster als Blatt von unten mit fester Knopfleiste.'],
   ['0.63','⬇ Sichern · ⬆ Öffnen','Backup und Import sind jetzt ein Doppelknopf oben rechts: ⬇ speichert sofort ein Backup (gedrückt halten oder Rechtsklick: Backup-Fenster mit Passwort und Rückgängig), ⬆ öffnet beliebige Dateien – Backup, Kontoauszug (PDF/CSV), PayPal- und Amazon-Liste, Gehaltsmitteilung. Die App erkennt selbst, wohin welche Datei gehört. Das gilt auch beim Hineinziehen ins Fenster.'],
   ['0.62','Mehr aus dem Classroom-Manager','Datenschutz-Modus (⚙︎-Menü): Beträge werden unkenntlich, ein Hinweis oben beendet ihn. Tastenkürzel ⌘S/Strg+S sichert sofort, ⌘P/Strg+P druckt die aktuelle Seite. Das Backup ist auch nach 20 neuen Posten fällig. Einmaliger Safari-Tipp gegen Datenverlust. Backups aus einer neueren Version melden sich vor dem Laden. Beim Laden eines Backups erkennt die App, was du auf diesem Gerät seit dem letzten Abgleich eingetragen hast, und bietet „Zusammenführen“ an – ohne eigene Änderungen wird direkt geladen. Drucken-Knöpfe als Druckersymbol, Enter speichert in kleinen Fenstern.'],
