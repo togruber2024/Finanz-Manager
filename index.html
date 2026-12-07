@@ -374,6 +374,10 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .iconbtn-sm{min-width:30px;padding:0 8px!important}
 .iconbtn-sm.on{background:var(--accent);color:#fff;border-color:transparent}
 .grid.g1{grid-template-columns:1fr}
+.payrow{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+@media (max-width:1100px){.payrow{grid-template-columns:1fr}}
+#pList td,#pList th{white-space:nowrap}
+#pList td.small{white-space:normal;min-width:140px}
 
 </style>
 </head>
@@ -500,7 +504,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <label class="drop" id="pDrop"><input type="file" id="pFile" accept=".pdf,application/pdf,image/*" multiple hidden>
     <div><b>Gehaltsmitteilung hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">Gescannte PDF mit Texterkennung · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div></label>
   <div class="grid g4 kpis" id="pKpis"></div>
-  <div class="grid g2 mb">
+  <div class="grid g2 mb payrow">
     <div class="card"><div class="head"><div><h2>Brutto, Lohnsteuer, Netto</h2><p class="desc">laufender Monat laut Abrechnung (ohne Nachzahlungen)</p></div></div><div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Gesamtbrutto</span><span><i class="sw" style="background:var(--s3)"></i>Netto</span><span><i class="sw" style="background:var(--s8)"></i>Lohnsteuer</span></div><div class="chart"><canvas id="cPay"></canvas></div></div>
     <div class="card"><div class="head"><div><h2>Abrechnungen</h2><p class="desc">✓ = Überweisungsbetrag stimmt mit dem Gehalt im Monat überein</p></div></div><div class="scroll" id="pList"></div></div>
   </div>
@@ -813,7 +817,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 44; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 45; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2649,6 +2653,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.45','Abrechnungen breiter','Im Reiter „Gehalt“ ist die Liste der Abrechnungen breiter, damit alle Werte in eine Zeile passen.'],
   ['0.44','Monat erfassen aufgeräumt','Gehalt, sonstige Einnahmen, Zinsen und Notiz stehen jetzt in einer schmalen Zeile über dem Vergleich – „Bearbeiten“ öffnet die Felder, ⓘ die Erklärung der Symbole.'],
   ['0.43','Legende in „Monat erfassen“','Die Erklärung unter „Einnahmen & Monatsangaben“ zeigt jetzt auch Gruppen-Punkt, Datum und alle Gruppen mit ihren Farben.'],
   ['0.42','Gruppe direkt ändern','In „Monat erfassen“ steht vor jedem Posten ein farbiger Punkt: antippen und eine andere Gruppe wählen – der Posten wandert dorthin. Bei importierten Posten merkt sich die App die neue Gruppe auch für künftige Importe.'],
