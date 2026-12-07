@@ -316,6 +316,15 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 @media (max-width:420px){.spendcard .st-grid b{font-size:19px}.spendcard .st-grid>span+span{padding-left:8px}}
 .ovtop{margin-bottom:16px}
 @media (max-width:700px){.ovtop{flex-direction:column;align-items:flex-start;gap:6px}.ovtop .chips{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;padding-bottom:2px}.ovtop .chips::-webkit-scrollbar{display:none}.ovtop .chip{flex-shrink:0}}
+/* Zuletzt erfasst */
+.recent tr[data-rid]{cursor:pointer}
+.recent tr[data-rid]:hover td{background:var(--surface-2)}
+.recent .rw{white-space:nowrap;width:92px}.recent .rm{white-space:nowrap;width:70px}
+.recent .rc{white-space:nowrap}.recent .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.recent .rd{overflow-wrap:anywhere}
+@media (max-width:600px){.recent .rw,.recent .rc{display:none}}
+.entry.flash{animation:flash 2.2s ease}
+@keyframes flash{0%,40%{background:#fff1b8;box-shadow:0 0 0 2px #e0a400}100%{background:transparent;box-shadow:none}}
 
 </style>
 </head>
@@ -346,6 +355,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <div id="ovSpendTop"></div>
   <div id="ovGiro"></div>
   <div id="ovClose"></div>
+  <div id="ovRecent"></div>
   <div class="grid g4 kpis" id="ovKpis"></div>
   <div class="grid g2 mb">
     <div class="card"><div class="head"><div><h2>Ausgaben & Einnahmen</h2><p class="desc">Gestapelte Monatsausgaben, Linie = Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe)</p></div></div>
@@ -742,7 +752,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 27; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 28; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -823,12 +833,18 @@ function migrate(d){
 }
 
 // ---------- Zustand ----------
-function ensure(d){d.rules=d.rules||[];d.settings=d.settings||{ownNames:[]};d.imported=d.imported||[];d.events=d.events||[];d.budgets=d.budgets||{};d.checks=d.checks||[];d.payslips=d.payslips||{};d.taxes=d.taxes||{};d.car=d.car||[];d.power=d.power||[];d.wealth=d.wealth||{accounts:[],snaps:[]};return d}
+function ensure(d){if(d.settings&&d.settings.stampFrom==null&&Array.isArray(d.tx))d.settings.stampFrom=d.tx.reduce((a,t)=>Math.max(a,t.id),0);d.rules=d.rules||[];d.settings=d.settings||{ownNames:[]};d.imported=d.imported||[];d.events=d.events||[];d.budgets=d.budgets||{};d.checks=d.checks||[];d.payslips=d.payslips||{};d.taxes=d.taxes||{};d.car=d.car||[];d.power=d.power||[];d.wealth=d.wealth||{accounts:[],snaps:[]};return d}
 function load(){
-  try{const raw=localStorage.getItem(STORE); if(raw){const d=JSON.parse(raw);const v=d.version||1;S=ensure(migrate(d));if(v<2){save();setTimeout(()=>toast('Daten auf die neuen Gruppen umgestellt'),400)}return true}}catch(e){console.error(e)}
+  try{const raw=localStorage.getItem(STORE); if(raw){const d=JSON.parse(raw);const v=d.version||1;S=ensure(migrate(d));if(S.settings.stampFrom==null){S.settings.stampFrom=S.tx.reduce((a,t)=>Math.max(a,t.id),0)}if(v<2){save();setTimeout(()=>toast('Daten auf die neuen Gruppen umgestellt'),400)}return true}}catch(e){console.error(e)}
   return false;
 }
+function stampNew(){
+  if(!S||!S.tx) return; const st=S.settings=S.settings||{};
+  if(st.stampFrom==null) return;
+  const now=Date.now(); for(const t of S.tx) if(t.id>st.stampFrom&&!t.at) t.at=now;
+}
 function save(){
+  stampNew();
   try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){toast('Speichern im Browser nicht möglich – bitte Sicherung herunterladen')}
   invalidate();
 }
@@ -920,7 +936,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#tabMenu,#tabMore'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
 addEventListener('resize',()=>{closeTabMenu();fitTabs()});
 function show(v){VIEW=v;$$('#tabs button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));fitTabs();render()}
-function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
+function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -2099,6 +2115,27 @@ function rGiro(){
     options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>'bis zum '+it[0].label+'.',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
 }
 
+
+// ---------- Zuletzt erfasst ----------
+let RECENT_N=8;
+function rRecent(){
+  const el=$('#ovRecent'); if(!el||!S) return;
+  const L=S.tx.slice().sort((a,b)=>b.id-a.id).slice(0,RECENT_N);
+  if(!L.length){el.innerHTML='';return}
+  const when=t=>t.at?new Date(t.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
+  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Zuletzt erfasst</h2><p class="desc">Die neuesten Posten – egal ob von Hand, per „+ Ausgabe“ oder aus dem Import. Antippen öffnet den Monat.</p></div></div>
+    <div class="scroll"><table class="recent">${L.map(t=>`<tr data-rid="${t.id}"><td class="small muted rw">${when(t)}</td><td class="rm">${ymLabel(t.ym)}</td><td class="rc"><span class="dot" style="background:${catColor(t.cat)}"></span>${esc(CATN[t.cat]||t.cat)}</td><td class="rd">${esc(t.desc)}</td><td class="num ${t.amt<0?'up-good':''}">${fmt(t.amt)}</td></tr>`).join('')}</table></div>
+    <div class="flex" style="margin-top:8px">${RECENT_N<40?'<button type="button" class="btn sm" id="recMore">Mehr anzeigen</button>':''}${RECENT_N>8?'<button type="button" class="btn sm" id="recLess">Weniger</button>':''}</div></div>`;
+  if($('#recMore'))$('#recMore').onclick=()=>{RECENT_N=RECENT_N<20?20:40;rRecent()};
+  if($('#recLess'))$('#recLess').onclick=()=>{RECENT_N=8;rRecent()};
+  el.querySelectorAll('tr[data-rid]').forEach(r=>r.onclick=()=>openTx(+r.dataset.rid));
+}
+function openTx(id){
+  const t=S.tx.find(x=>x.id===id); if(!t) return;
+  CUR_M=t.ym; show('month');
+  setTimeout(()=>{const e=document.querySelector(`.entry[data-id="${id}"]`);if(e){e.scrollIntoView({behavior:'smooth',block:'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),2200)}},120);
+}
+
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
@@ -2409,6 +2446,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.28','Zuletzt erfasst','Neu in der Übersicht: die zuletzt erfassten Posten mit Zeitpunkt, Monat, Gruppe und Betrag – antippen öffnet den Monat und hebt den Posten hervor.'],
   ['0.27','Aktueller Monat','Die Zeitraum-Leiste steht jetzt ganz oben in der Übersicht und beginnt mit „Aktueller Monat“: Ausgaben bis heute im Vergleich zum Ø der Vormonate (Werte und Verlauf), dazu Einnahmen, Ausgaben und Gruppen des laufenden Monats. „Letzte 12 Monate“ und die Jahre funktionieren wie bisher.'],
   ['0.26','Kopfzeile','Die Versionsnummer steht jetzt auf einer Linie mit dem App-Namen.'],
   ['0.25','Ausgaben auf einen Blick','Ganz oben in der Übersicht stehen jetzt in einer Zeile: ausgegeben bis heute, Ø der Vormonate bis zum selben Tag und die Bilanz. Tippen springt zum Diagramm.'],
