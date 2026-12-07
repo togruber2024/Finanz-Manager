@@ -182,7 +182,7 @@ dialog{position:fixed}
 .slip textarea{font:inherit;font-size:12px}
 
 .cu-banner{position:sticky;top:57px;z-index:19;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:9px 16px;background:#eaf2fc;color:#173a66;border-bottom:1px solid #c6dbf5;font-size:14px}
-:root[data-theme="dark"] .cu-banner{background:#13243a;color:#cfe2fb;border-color:#24426a}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner{background:#13243a;color:#cfe2fb;border-color:#24426a}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .cu-banner{background:#13243a;color:#cfe2fb;border-color:#24426a}}
 .cu-banner .cu-actions{display:flex;gap:8px}
 .cu-done{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 8px 8px 16px;border:1px solid #9fd3b4;border-radius:14px;background:#f1faf4;color:#1f4d33;box-shadow:0 10px 30px #1c2b4630;transition:opacity .25s,transform .25s}
@@ -192,7 +192,7 @@ dialog{position:fixed}
 
 /* Auswahlfelder: eigener Pfeil mit Abstand zum Rand (wie Classroom-Manager) */
 select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;padding-right:32px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23718096' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:12px 8px}
-:root[data-theme="dark"] select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9b6c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9b6c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a9b6c8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 
 /* ===== Design wie im Classroom-Manager (0.11) ===== */
@@ -234,7 +234,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .tabmenu button:hover{background:var(--surface-2)}
 /* Sicherungs-Erinnerung */
 .bk-banner{position:static;background:#fff7e6;color:#5c3b00;border-bottom-color:#f1d9a6}
-:root[data-theme="dark"] .bk-banner{background:#3a2c10;color:#f6deb0;border-color:#5a4518}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bk-banner{background:#3a2c10;color:#f6deb0;border-color:#5a4518}
 @media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .bk-banner{background:#3a2c10;color:#f6deb0;border-color:#5a4518}}
 /* Monatsabschluss */
 .closelist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -263,7 +263,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 @media print{.no-print{display:none!important}.slip tr.chg td,.slip .chgm{background:none!important}.taxrep{color:#000}.taxrep td,.taxrep th{color:#000}}
 @media print{#dlg div[style*="max-height"],#dlg .scroll{max-height:none!important;overflow:visible!important}}
 #iTbl td input[type=month]{width:132px!important;padding-left:6px;padding-right:4px}#iTbl td select{width:170px}#iTbl td input[type=text]{width:130px}#iTbl{overflow-x:auto}
-.pendrow input{border-color:#e0a400!important;background:#fff8e1!important}:root[data-theme="dark"] .pendrow input{background:#3a2c10!important}
+.pendrow input{border-color:#e0a400!important;background:#fff8e1!important}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .pendrow input{background:#3a2c10!important}
 /* ===== iPhone / schmale Bildschirme ===== */
 .closelist{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ci{min-width:0}.ci-main b{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
@@ -509,7 +509,7 @@ details.more.flat>summary{display:none}
 .top-inner #importBtn{margin-left:0}
 #backupBtn.due::after{content:"";position:absolute;top:-3px;left:-3px;width:9px;height:9px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 2px var(--surface)}
 #backupBtn.ok{color:#2e7d4f;background:#effaf3;border-color:#9fd3b2}
-:root[data-theme="dark"] #backupBtn.ok{background:#16301f;color:#7fd39b;border-color:#2e6b44}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) #backupBtn.ok{background:#16301f;color:#7fd39b;border-color:#2e6b44}
 .bk-last{margin:10px 0 12px;font-size:13px;color:var(--ink-2)}.bk-last.is-due{color:#a56522;font-weight:600}
 .bk-pw summary{cursor:pointer;font-size:13px;color:var(--ink-2);margin-bottom:8px}
 .bk-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
@@ -547,14 +547,14 @@ html.privacy-on canvas{filter:blur(10px)}
 .hdr-tools .ht-text.ok .chev{display:none}
 .hdr-tools .ht-text.due::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 2px #fff}
 .hdr-tools #bellBtn .bell-n{top:-11px;left:calc(50% - 2px);right:auto;box-shadow:0 0 0 2px #fff}
-:root[data-theme="dark"] .hdr-tools{background:var(--surface);border-color:var(--ctl-border);box-shadow:none}
-:root[data-theme="dark"] .hdr-tools :is(.ht,.ht-text){color:#8fb3e6}
-:root[data-theme="dark"] .hdr-tools #undoBtn{color:#e0a060}:root[data-theme="dark"] .hdr-tools #undoBtn:disabled{color:#6b5a48}
-:root[data-theme="dark"] .hdr-tools :is(.ht:hover:not(:disabled),.ht-text:hover){background:var(--surface-2)}
-:root[data-theme="dark"] .hdr-tools .ht-sep{background:var(--ctl-border)}
-:root[data-theme="dark"] .hdr-tools #pvBtn.on{background:#3a2a12;color:#f3c27f}
-:root[data-theme="dark"] .hdr-tools .ht-text.ok{background:#16301f!important;color:#8fdcae!important;box-shadow:inset 0 0 0 1px #2f6b45}
-:root[data-theme="dark"] .hdr-tools :is(.ht-text.due::after,#bellBtn .bell-n){box-shadow:0 0 0 2px var(--surface)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools{background:var(--surface);border-color:var(--ctl-border);box-shadow:none}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools :is(.ht,.ht-text){color:#8fb3e6}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools #undoBtn{color:#e0a060}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools #undoBtn:disabled{color:#6b5a48}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools :is(.ht:hover:not(:disabled),.ht-text:hover){background:var(--surface-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools .ht-sep{background:var(--ctl-border)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools #pvBtn.on{background:#3a2a12;color:#f3c27f}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools .ht-text.ok{background:#16301f!important;color:#8fdcae!important;box-shadow:inset 0 0 0 1px #2f6b45}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools :is(.ht-text.due::after,#bellBtn .bell-n){box-shadow:0 0 0 2px var(--surface)}
 .setmenu .mob-only{display:none}
 @media (max-width:700px){
   .hdr-tools #helpBtn,.hdr-tools #pvBtn,.hdr-tools .ht-sep:first-of-type{display:none}
@@ -568,9 +568,9 @@ html.privacy-on canvas{filter:blur(10px)}
 .bkmenu button:hover,.bkmenu button:focus-visible{background:#eef3fa}
 .bkmenu .hi{width:18px;height:18px;color:#2f5f9b;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bkmenu .bk-sep{flex:none;height:0;border-top:1px solid #edf0f4;margin:4px 6px}
-:root[data-theme="dark"] .tabmenu.bkmenu{background:var(--surface);box-shadow:0 0 0 1px var(--ctl-border),0 12px 30px #0008}
-:root[data-theme="dark"] .bkmenu button{color:var(--ink)}:root[data-theme="dark"] .bkmenu button:hover{background:var(--surface-2)}
-:root[data-theme="dark"] .bkmenu .hi{color:#8fb3e6}:root[data-theme="dark"] .bkmenu .bk-sep{border-color:var(--ctl-border)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tabmenu.bkmenu{background:var(--surface);box-shadow:0 0 0 1px var(--ctl-border),0 12px 30px #0008}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu button{color:var(--ink)}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu button:hover{background:var(--surface-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu .hi{color:#8fb3e6}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu .bk-sep{border-color:var(--ctl-border)}
 /* Speicherort */
 fieldset.bl{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0}
 fieldset.bl legend{font-weight:600;padding:0 6px}
@@ -700,9 +700,37 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .dhub-b span{font-size:13px;color:var(--muted)}
 @media(max-width:700px){.dhub{grid-template-columns:1fr}}
 @media (max-width:1480px) and (min-width:701px){.top-inner #quickAdd .lbl{display:none}.top-inner #quickAdd{padding:0 10px}}
-.top-inner .hdr-tools #bellBtn,.top-inner .hdr-tools #bellBtn .hi{color:#2f5f9b}:root[data-theme="dark"] .top-inner .hdr-tools #bellBtn,:root[data-theme="dark"] .top-inner .hdr-tools #bellBtn .hi{color:#8fb3e6}
+.top-inner .hdr-tools #bellBtn,.top-inner .hdr-tools #bellBtn .hi{color:#2f5f9b}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner .hdr-tools #bellBtn,:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner .hdr-tools #bellBtn .hi{color:#8fb3e6}
 .bkmenu button:focus{outline:none}.bkmenu button:focus-visible{outline:none;background:#eef3fa}
 .chk-extra{border-top:1px solid var(--line);margin-top:14px}
+/* Bereichsumschalter – Werte aus dem Classroom-Manager */
+@media (min-width:701px){
+  nav.tabs{flex:0 1 auto;margin:0 auto;display:flex;align-items:center;gap:0;height:40px;box-sizing:border-box;padding:3px;border-radius:12px;background:#eceef2;overflow:hidden}
+  nav.tabs button{height:34px;min-height:34px;padding:0 14px;border-radius:9px;display:inline-flex;align-items:center;color:#4a5262;background:transparent;box-shadow:none;font-weight:500}
+  nav.tabs button:hover:not(.active){background:#e2e5eb;color:#243247}
+  nav.tabs button.active{background:#2f5f9b;color:#fff;box-shadow:0 1px 2px #2f5f9b55;font-weight:600}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs{background:#262a31}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button{color:#a9b1bf}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button:hover:not(.active){background:#323844;color:#e4e8ef}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{background:#3c6fb3;color:#fff;box-shadow:none}
+}
+@media (min-width:701px) and (max-width:1100px){nav.tabs button{padding:0 9px;font-size:13px}}
+@media (max-width:700px){nav.tabs button.active{color:#2f5f9b}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{color:#8fb3e6}}
+/* + Ausgabe im selben Dunkelblau */
+.top-inner #quickAdd{background:#2f5f9b;border-color:transparent;color:#fff}
+.top-inner #quickAdd:hover{background:#28528a;filter:none}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner #quickAdd{background:#3c6fb3}
+@media (min-width:701px) and (max-width:1280px){.top-inner .brand-text{display:none}}
+@media (min-width:701px) and (max-width:940px){
+  .hdr-tools #helpBtn,.hdr-tools #pvBtn,.hdr-tools .ht-sep:first-of-type{display:none}
+  html.privacy-on .hdr-tools #pvBtn{display:inline-flex}
+  .setmenu .mob-only{display:block}
+  nav.tabs button{padding:0 7px;font-size:12.5px}
+  .top-inner{gap:8px}
+}
+/* Schrift wie im Classroom-Manager */
+.hdr-tools .ht-text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;font-weight:500;letter-spacing:normal}
+@media (min-width:941px){nav.tabs button{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14.72px}}
 
 </style>
 </head>
@@ -1195,7 +1223,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 90; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 91; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3830,6 +3858,7 @@ numDe(document);
 
 // ---------- Start ----------
 try{const t=localStorage.getItem('finanz-manager-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+{const mq=matchMedia('(prefers-color-scheme: dark)'),f=()=>document.documentElement.classList.toggle('os-dark',mq.matches);f();mq.addEventListener?.('change',f)}
 Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",sans-serif';
 fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
 // Fensterleiste (installierte App) in der Farbe der Kopfzeile statt Blau – wie im Classroom-Manager
@@ -3845,6 +3874,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.91','Bereiche wie im Classroom-Manager','Die Bereiche oben (Übersicht, Buchungen …) sitzen jetzt in einer grauen Leiste, der gewählte Bereich ist dunkelblau – wie Sitzplan/Unterricht/Noten im Classroom-Manager. „+“ hat dasselbe Dunkelblau.'],
   ['0.90','Aufgeräumt','Steuererstattungen stehen jetzt unter „Gehalt & Steuer“, Notizen unten in „Buchungen“ (beim Monat), eigene Namen für Umbuchungen bei „Import & Zuordnungen“. „Sonstiges“ nachsortieren findest du in „Daten prüfen“. Der Pfeil ⬆ in der Leiste ist weg – „Backup ⌄ → Wiederherstellen …“ öffnet jetzt jede Datei, auch Kontoauszüge und Gehaltsmitteilungen.'],
   ['0.89','Werkzeugleiste wie im Classroom-Manager','Symbole ohne eigenen Rahmen in einer weißen Leiste, „Backup ⌄“ als schlichter Textknopf, Backup-Menü mit denselben Abständen, Farben und Symbolen wie im Classroom-Manager. Rückgängig ist orange, der Zähler der Glocke sitzt über dem Symbol.'],
   ['0.88','Näher am Classroom-Manager','Kopfleiste als eine Werkzeugleiste: Hilfe · Glocke · Datenschutz · Rückgängig · Dateien öffnen · Backup ⌄. Das Backup-Menü bietet „Jetzt sichern“, „Wiederherstellen …“ und „Alle Backup-Optionen …“; nach dem Sichern steht kurz grün „Gesichert ✓“ im Knopf. Backups heißen jetzt mit Uhrzeit, z. B. Finanz-Manager-2026-12-07-21-03.html. Speicherort wählbar: Downloads, Jedes Mal fragen oder Fester Ordner (dann ohne Download-Leiste). Im ⚙︎-Menü sind Backup, Import, Export und Daten prüfen unter „Daten, Import & Export …“ zusammengefasst.'],
