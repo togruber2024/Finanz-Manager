@@ -504,6 +504,17 @@ details.more.flat>summary{display:none}
 .bn:not(.unread) .bn-b b{font-weight:500;color:var(--ink-2)}
 .bn-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px}
 @media (max-width:430px){.top-inner .brand .ver{display:none}}
+/* Backup-Knopf */
+.top-inner #backupBtn{height:36px;min-height:36px;border-radius:10px;font-size:14px;font-weight:500;padding:0 14px 0 11px;gap:6px;flex-shrink:0;position:relative;margin-left:auto}
+.top-inner #importBtn{margin-left:0}
+#backupBtn.due::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 2px var(--surface)}
+#backupBtn.ok{color:#2e7d4f;background:#effaf3;border-color:#9fd3b2}
+:root[data-theme="dark"] #backupBtn.ok{background:#16301f;color:#7fd39b;border-color:#2e6b44}
+.bk-last{margin:10px 0 12px;font-size:13px;color:var(--ink-2)}.bk-last.is-due{color:#a56522;font-weight:600}
+.bk-pw summary{cursor:pointer;font-size:13px;color:var(--ink-2);margin-bottom:8px}
+.bk-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
+@media (max-width:700px){.top-inner #backupBtn{width:36px;padding:0}.top-inner #backupBtn .lbl{display:none}}
+@media (max-width:430px){.top-inner .brand{font-size:0;gap:0}.top-inner .brand .appicon{font-size:14px}}
 
 </style>
 </head>
@@ -517,6 +528,7 @@ details.more.flat>summary{display:none}
     <button data-g="pay" data-s="Gehalt"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Gehalt & Steuer</span></button>
     <button data-g="wealth" data-s="Vermögen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Vermögen</span></button>
   </nav>
+  <button class="btn sm" id="backupBtn" title="Backup speichern oder wiederherstellen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="lbl">Backup</span></button>
   <button class="btn sm" id="importBtn" title="Kontoauszug, CSV, PayPal- oder Amazon-Liste importieren – oder Datei einfach ins Fenster ziehen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">Import</span></button>
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
   <button class="iconbtn" id="bellBtn" title="Mitteilungen" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN" hidden></span></button>
@@ -960,7 +972,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 60; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 61; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1545,6 +1557,7 @@ $('#iFile').onchange=e=>{readFiles([...e.target.files]);e.target.value=''};
   addEventListener('dragover',e=>{if(has(e))e.preventDefault()});
   addEventListener('drop',e=>{n=0;ov.hidden=true;if(!has(e)||e.target.closest?.('.drop'))return;e.preventDefault();const f=[...e.dataTransfer.files];if(!f.length)return;
     const pdfs=f.filter(x=>/\.pdf$/i.test(x.name));
+    if(f.length===1&&/\.(html?|json)$/i.test(f[0].name)){importFile(f[0]);return}
     if(VIEW==='pay'&&pdfs.length===f.length){$('#pFile').files=e.dataTransfer.files;$('#pFile').dispatchEvent(new Event('change'));return}
     show('import');readFiles(f)});
 })();
@@ -1982,10 +1995,10 @@ function downloadCsv(rows,name){
   const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
   download(name,'﻿Monat;Gruppe;Beschreibung;Betrag;Merkmale\n'+rows.map(t=>[t.ym,q(CATN[t.cat]||t.cat),q(t.desc),String(t.amt).replace('.',','),FLAGS.filter(([f])=>t[f]).map(([,l])=>l).join('')].join(';')).join('\n'),'text/csv;charset=utf-8');
 }
-$('#dExport').onclick=backupDialog;
+$('#dExport').onclick=()=>openBackup();
 $('#dXlsx').onclick=()=>exportExcel().catch(e=>{console.error(e);toast('Excel-Export fehlgeschlagen')});
 $('#dCsv').onclick=()=>downloadCsv(S.tx.slice().sort((a,b)=>a.ym.localeCompare(b.ym)),'Finanz-Manager alle Posten.csv');
-function applyLoaded(d){S=ensure(migrate(d));fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
+function applyLoaded(d){if(S&&S.tx&&S.tx.length){try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:Date.now(),data:S}))}catch(e){}}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
 async function importFile(f){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
   if(S&&S.tx&&S.tx.length&&d.rules&&d.rules.length){
@@ -2715,6 +2728,30 @@ function rReview(){
 }
 
 
+
+// ---------- Backup-Knopf (wie im Classroom-Manager) ----------
+const UNDO_KEY='finanz-manager-undo';
+function lastBackupText(){const lb=S&&S.settings.lastBackup;if(!lb)return 'Noch kein Backup erstellt.';const d=Math.round((new Date(today())-new Date(lb))/864e5);return 'Letztes Backup: '+(d<=0?'heute':d===1?'gestern':'vor '+d+' Tagen')+' ('+lb.slice(8)+'.'+lb.slice(5,7)+'.'+lb.slice(0,4)+')'}
+function undoInfo(){try{const u=JSON.parse(localStorage.getItem(UNDO_KEY)||'null');return u&&u.at?u:null}catch(e){return null}}
+function openBackup(){
+  const due=backupDue(), u=undoInfo();
+  openDlg(`<h2>Backup</h2><p class="desc" style="margin-top:6px;padding-right:36px;text-align:left">Sichert alle Posten, Monate, Gehaltsmitteilungen, Vermögen, Auto & Strom, gelernte Zuordnungen und Einstellungen in einer Datei.</p>
+    <p class="bk-last ${due?'is-due':''}">${lastBackupText()}${S&&S.settings.importSinceBackup?' · seitdem importiert':''}</p>
+    <details class="bk-pw"><summary>Mit Passwort verschlüsseln</summary>
+      <div class="formrow"><label>Passwort</label><input type="password" name="pw" autocomplete="new-password" placeholder="leer = ohne Passwort"></div>
+      <div class="formrow"><label>Wiederholen</label><input type="password" name="pw2" autocomplete="new-password"></div>
+      <p class="small muted">AES‑256. Ohne das Passwort lässt sich die Datei weder ansehen noch wiederherstellen.</p></details>
+    ${u?`<div class="bk-undo"><span>Stand vor dem letzten Wiederherstellen (${new Date(u.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} Uhr)</span><button type="button" class="btn sm" id="bkUndo">Rückgängig</button></div>`:''}
+    <p class="small muted" id="bkStatus" style="min-height:1em;margin:8px 0 0"></p>`,
+    [['Wiederherstellen','',()=>$('#dImport').click()],['Speichern','primary',async f=>{const a=f.pw.value,b=f.pw2.value;if(a!==b){toast('Die Passwörter stimmen nicht überein');setTimeout(openBackup,50);return}
+      try{await backupHtml(a||null);backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
+  $('#dlg').style.maxWidth='560px';
+  const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();try{localStorage.removeItem(UNDO_KEY)}catch(e){}S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
+}
+function backupFlash(){const b=$('#backupBtn'),l=b.querySelector('.lbl');b.classList.add('ok');const t0=l.textContent;l.textContent='Gesichert ✓';setTimeout(()=>{b.classList.remove('ok');l.textContent=t0},2500)}
+function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=due?backupDue()+' – jetzt sichern':lastBackupText()}
+$('#backupBtn').onclick=openBackup;
+
 // ---------- Glocke: Mitteilungen sammeln ----------
 function nRead(id){return !!((S.settings.nread||{})[id])}
 function nMark(id){S.settings.nread=S.settings.nread||{};S.settings.nread[id]=true;save()}
@@ -2722,7 +2759,7 @@ function notifs(){
   if(!S) return [];
   const out=[], pm=prevYm(NOW_YM), A=agg();
   // Sicherung
-  const bk=backupDue(); if(bk) out.push({id:'bk',ic:'💾',h:'Sicherung fällig',t:bk+' Deine Daten liegen nur in diesem Browser.',sticky:true,act:()=>backupDialog()});
+  const bk=backupDue(); if(bk) out.push({id:'bk',ic:'💾',h:'Backup fällig',t:bk+' Deine Daten liegen nur in diesem Browser.',sticky:true,act:()=>openBackup()});
   // Monatsabschluss
   {const it=closingState(pm), open=it.filter(i=>!(i.auto||i.man)); if(open.length) out.push({id:'cl-'+pm,ic:'✅',h:`Monatsabschluss ${ymLong(pm)}`,t:`${open.length} von ${it.length} offen: ${open.map(i=>i.label).join(', ')}`,sticky:true,act:()=>{show('overview');setTimeout(()=>$('#ovClose')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}})}
   // Jahresrückblick (ab 1. Januar) + frühere
@@ -2776,7 +2813,7 @@ function backupDue(){
   return null;
 }
 function rBackupBanner(){
-  {const el=$('#bkBanner');if(el)el.remove();rBell();return}
+  {const el=$('#bkBanner');if(el)el.remove();rBell();rBackupBtn();return}
   let el=$('#bkBanner'); const msg=backupDue();
   let later=null; try{later=sessionStorage.getItem('finanz-manager-backup-later')}catch(e){}
   if(!msg||later===msg){if(el)el.remove();return}
@@ -2810,7 +2847,7 @@ function closingState(ym){
       detail:`Zinserträge für ${ymLong(nx)}`},
     {k:'power',label:'Stromzähler eingetragen',auto:(S.power||[]).some(r=>r.ym===ym&&r.reading!=null),man:!!C.power,go:()=>{show('carpower');cpDialog('power')},detail:`Zählerstand zum Monatswechsel (${ymLong(ym)})`},
     {k:'car',label:'Kilometerstand eingetragen',auto:(S.car||[]).some(r=>r.ym===ym&&r.reading!=null),man:!!C.car,go:()=>{show('carpower');cpDialog('car')},detail:`Tacho zum Monatswechsel (${ymLong(ym)})`},
-    {k:'backup',label:'Sicherung erstellt',auto:bkOk,man:!!C.backup,go:()=>backupDialog(),detail:st.importSinceBackup?'nach dem letzten Import noch nicht gesichert':'nach Monatsende noch nicht gesichert'}
+    {k:'backup',label:'Sicherung erstellt',auto:bkOk,man:!!C.backup,go:()=>openBackup(),detail:st.importSinceBackup?'nach dem letzten Import noch nicht gesichert':'nach Monatsende noch nicht gesichert'}
   ];
 }
 function rClosing(){
@@ -3081,6 +3118,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.61','Backup-Knopf','Oben rechts gibt es jetzt einen Backup-Knopf wie im Classroom-Manager: Speichern (optional mit Passwort) und Wiederherstellen in einem Fenster, mit „Letztes Backup: …“. Ein Punkt am Knopf zeigt, wenn ein Backup fällig ist; nach dem Speichern steht kurz „Gesichert ✓“. Vor jedem Wiederherstellen merkt sich die App den alten Stand – „Rückgängig“ holt ihn zurück. Eine Backup-Datei kann man auch einfach ins Fenster ziehen.'],
   ['0.60','Glocke für Mitteilungen','Oben rechts sammelt eine Glocke alle Meldungen: Monats- und Jahresrückblicke (auch frühere zum Nachlesen), offener Monatsabschluss, fällige Sicherung und neue Hinweise aus deinen Zahlen. Die Zahl an der Glocke zeigt, was neu ist. Das gelbe Sicherungs-Banner und die Rückblick-Karte in der Übersicht entfallen dafür.'],
   ['0.59','ETF-Depot im Jahresrückblick','Der Jahresrückblick zeigt jetzt auch, wie sich das ETF-Depot (Trade Republic Portfolio) in jedem Jahr entwickelt hat – Wert am Jahresanfang und -ende, Veränderung in € und %.'],
   ['0.58','Monats- und Jahresrückblick','In der ersten Monatshälfte zeigt die Übersicht einen Rückblick auf den Vormonat: Einnahmen, Ausgaben und Ersparnis gegenüber dem Ø der 12 Monate davor, wofür besonders viel oder wenig ausgegeben wurde und die größten Einzelausgaben. Am 1. Januar kommt der Jahresvergleich dazu. Beide Rückblicke stehen auch jederzeit unter Auswertungen → Einblicke.'],
