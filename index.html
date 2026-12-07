@@ -628,6 +628,12 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .msearch .hi{width:16px;height:16px;fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;flex-shrink:0}
 .msearch input{border:0!important;background:transparent!important;height:36px!important;min-height:0!important;padding:0!important;width:100%;outline:none;box-shadow:none!important;font:inherit}
 @media (max-width:700px){#v-month>.flex{flex-wrap:wrap;gap:8px}.msearch{order:5;width:100%}}
+.md-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 6px}
+.md-k span{background:var(--surface-2);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}
+.md-k small{color:var(--ink-2);font-size:12px}.md-k b{font-size:18px;font-variant-numeric:tabular-nums}
+.md-h{font-size:13px;color:var(--ink-2);margin:16px 0 4px;font-weight:600}
+.md-t{width:100%;font-size:13.5px}.md-t td{padding:5px 4px;border-bottom:1px solid var(--grid)}.md-t tr.tot td{font-weight:600;border-bottom:0}
+.md-t .sw{width:9px;height:9px;border-radius:3px;display:inline-block}
 
 </style>
 </head>
@@ -1104,7 +1110,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 78; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 79; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1361,12 +1367,12 @@ function rOverview(){
   chart('cOvStack',{type:'bar',data:{labels,datasets:[
     {type:'line',label:'Einnahmen',data:msC.map(o=>o.inc),borderColor:css('--ink'),backgroundColor:css('--ink'),borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.2,order:0},
     ...SERIES.map(s=>({label:s.n,data:msC.map(o=>Math.max(0,o.ser[s.k])),backgroundColor:css(s.c),...stackStyle,stack:'s'}))]},
-    options:stackedOpts(items=>{const o=msC[items[0].dataIndex];const ev=eventsFor(o.ym).map(e=>'• '+e.text+(e.amt!=null?' ('+fmt(e.amt)+')':''));return ['Ausgaben gesamt: '+fmt(o.exp),'Ersparnis: '+fmt(o.save),...ev]})});
+    options:{...stackedOpts(items=>{const o=msC[items[0].dataIndex];const ev=eventsFor(o.ym).map(e=>'• '+e.text+(e.amt!=null?' ('+fmt(e.amt)+')':''));return ['Ausgaben gesamt: '+fmt(o.exp),'Ersparnis: '+fmt(o.save),...ev,'Antippen für Details']}),onClick:(e,els,c)=>{const p=c.getElementsAtEventForMode(e,'index',{intersect:false},false);if(p.length)showMonthDetail(msC[p[0].index].ym)},onHover:(e,els)=>{e.native&&(e.native.target.style.cursor=els.length?'pointer':'')}}});
   const all=agg().list.filter(o=>o.complete); const roll=rolling(all.map(o=>o.save)); const rollMap=Object.fromEntries(all.map((o,i)=>[o.ym,roll[i]]));
   chart('cOvSave',{type:'bar',data:{labels,datasets:[
     {type:'line',label:'Ø 12 Monate',data:msC.map(o=>rollMap[o.ym]),borderColor:css('--ink'),borderWidth:2,pointRadius:0,tension:.25,order:0},
     {label:'Ersparnis',data:msC.map(o=>o.save),backgroundColor:msC.map(o=>o.save>=0?css('--pos'):css('--neg')),...barStyle,borderSkipped:false}]},
-    options:baseOpts({plugins:tipFooter(items=>{const o=msC[items[0].dataIndex];return ['Sparquote: '+pct(o.inc?o.save/o.inc:0),...eventsFor(o.ym).map(e=>'• '+e.text)]})})});
+    options:{...baseOpts({plugins:tipFooter(items=>{const o=msC[items[0].dataIndex];return ['Sparquote: '+pct(o.inc?o.save/o.inc:0),...eventsFor(o.ym).map(e=>'• '+e.text),'Antippen für Details']})}),onClick:(e,els,c)=>{const p=c.getElementsAtEventForMode(e,'index',{intersect:false},false);if(p.length)showMonthDetail(msC[p[0].index].ym)},onHover:(e,els)=>{e.native&&(e.native.target.style.cursor=els.length?'pointer':'')}}});
   const rows=CATS.map(c=>[c,sum(ms.map(o=>o.cats[c.k]))]).sort((a,b)=>b[1]-a[1]);
   const tot=sum(rows.map(r=>r[1])); const mx=Math.max(1,...rows.map(r=>r[1]));
   $('#ovShare').innerHTML='<table>'+rows.map(([c,v])=>`<tr><td style="width:190px">${c.n}</td><td><div class="bar"><div style="width:${Math.max(0,v/mx*100)}%;background:var(--accent)"></div></div></td><td class="num" style="width:56px">${pct(tot?v/tot:0,0)}</td><td class="num" style="width:100px">${fmt0(v)}</td><td class="num muted" style="width:100px">Ø ${fmt0(CUR?avg(last12.map(o=>o.cats[c.k]||0)):(ms.length?v/ms.length:0))}</td></tr>`).join('')+
@@ -3222,6 +3228,27 @@ $('#bellMenu').addEventListener('click',e=>{
 document.addEventListener('click',e=>{if(!e.target.closest('#bellMenu,#bellBtn'))$('#bellMenu').hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bellMenu').hidden=true});
 
+
+// ---------- Monat im Detail (Tipp ins Diagramm) ----------
+function showMonthDetail(ym){
+  const o=agg().months[ym]; if(!o) return; const m=S.months[ym]||{};
+  const sales=S.tx.filter(t=>t.ym===ym&&t.cat==='verkauf'), slip=(S.payslips||{})[ym];
+  const row=(l,v,sub='')=>`<tr><td>${l}${sub?`<div class="small muted">${sub}</div>`:''}</td><td class="num">${fmt(v)}</td></tr>`;
+  const inc=[row('Gehalt (netto)',o.salary||0,slip?'Gehaltsmitteilung vorhanden':''),o.extra?row('Sonstige Einnahmen',o.extra):'',o.interest?row('Zinsen',o.interest):'',
+    ...sales.map(t=>row('Verkauf: '+esc(t.desc||'–'),t.amt,t.d?dmy(t.d):''))].join('');
+  const cats=CATS.map(c=>[c,o.cats[c.k]||0]).filter(x=>Math.abs(x[1])>=0.5).sort((a,b)=>b[1]-a[1]);
+  const big=S.tx.filter(t=>t.ym===ym&&CATS.some(c=>c.k===t.cat)).sort((a,b)=>b.amt-a.amt).slice(0,5);
+  const ev=eventsFor(ym);
+  openDlg(`<h2>${ymLong(ym)}</h2>
+    <div class="md-k"><span><small>Einnahmen</small><b>${fmt0(o.inc)}</b></span><span><small>Ausgaben</small><b>${fmt0(o.exp)}</b></span><span><small>Ersparnis</small><b class="${o.save>=0?'up-good':'down-bad'}">${fmt0(o.save)}</b></span></div>
+    <h3 class="md-h">Einnahmen</h3><table class="md-t">${inc}<tr class="tot"><td>Summe</td><td class="num">${fmt(o.inc)}</td></tr></table>
+    ${m.note?`<p class="small muted" style="margin:6px 0 0">Notiz: ${esc(m.note)}</p>`:''}${ev.length?`<p class="small muted" style="margin:6px 0 0">${ev.map(e=>'• '+esc(e.text)+(e.amt!=null?' ('+fmt(e.amt)+')':'')).join('<br>')}</p>`:''}
+    <h3 class="md-h">Ausgaben nach Gruppe</h3><table class="md-t">${cats.map(([c,v])=>`<tr><td><i class="sw" style="background:${catColor(c.k)}"></i> ${c.n}</td><td class="num">${fmt(v)}</td></tr>`).join('')}</table>
+    <h3 class="md-h">Größte Posten</h3><table class="md-t">${big.map(t=>`<tr><td>${esc(t.desc||'–')} <span class="small muted">${CATN[t.cat]}</span></td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>`,
+    [...(slip?[['Gehaltsmitteilung','',()=>{show('pay');setTimeout(()=>showSlip(ym),150)}]]:[]),['Ganzen Monat ansehen','primary',()=>{CUR_M=ym;show('month')}]]);
+  $('#dlg').style.maxWidth='620px';
+}
+
 // ---------- Erklärtexte hinter ⓘ ----------
 (()=>{
   const btn=p=>{const b=document.createElement('button');b.type='button';b.className='infobtn';b.title='Erklärung';b.textContent='ⓘ';b.onclick=e=>{e.stopPropagation();p.classList.toggle('show');b.classList.toggle('on')};return b};
@@ -3546,6 +3573,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.79','Monat antippen','In „Ausgaben & Einnahmen“ und „Ersparnis pro Monat“ öffnet ein Tipp auf einen Monat die Details: Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe), Ausgaben nach Gruppe und die größten Posten – mit Sprung zur Gehaltsmitteilung oder in den Monat.'],
   ['0.78','Fairer Vergleich im laufenden Monat','„Ausgaben“ im laufenden Monat vergleicht jetzt mit dem Durchschnitt bis zum selben Tag der Vormonate (z. B. bis zum 7.), nicht mehr mit ganzen Monaten.'],
   ['0.77','Suche im Monat','Die Leiste „Monat | Suche“ ist weg. Gesucht wird direkt im Monat über das Suchfeld oben rechts (Enter); in der Suche führt „‹ Monat“ zurück.'],
   ['0.76','Ruhigere Monatsliste','Die grauen Kästchen F/O/W/T sind weg – ein Posten zeigt nur noch die Merkmale, die er hat. Geändert werden sie zusammen mit der Gruppe: Farbpunkt antippen, unten im Menü Fixkosten/Vertrag, online gekauft, Werbungskosten oder Tanken an- und abhaken.'],
