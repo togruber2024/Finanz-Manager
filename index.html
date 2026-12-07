@@ -344,6 +344,11 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .entry input.dt,.addrow input.dt{width:46px;font-size:13px;text-align:center;padding-left:4px!important;padding-right:4px!important;font-variant-numeric:tabular-nums}
 .entry input.dt::placeholder,.addrow input.dt::placeholder{color:var(--ink-3)}
 .entry input.dt,.addrow input.dt{cursor:pointer;caret-color:transparent}
+.recentcard{display:flex;flex-direction:column}
+.recentlist{flex:1 1 auto;overflow-y:auto;min-height:0;max-height:560px;margin-right:-6px;padding-right:6px}
+.ovpair .recentcard .recentlist{max-height:none;height:0}
+@media (max-width:1100px){.ovpair .recentcard .recentlist{height:auto;max-height:420px}}
+.recent .fl.mini{display:inline-flex;width:16px;height:16px;font-size:10px;align-items:center;justify-content:center;border-radius:4px;margin-left:4px;vertical-align:1px}
 
 </style>
 </head>
@@ -770,7 +775,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 37; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 38; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -986,6 +991,7 @@ function rOverview(){
   $('#ovNote').textContent=CUR?(ms[0]?ymLong(ms[0].ym)+(ms[0].complete?'':' – läuft noch'):''):(inc0.length?('Laufend bzw. unvollständig, daher nicht mitgezählt: '+inc0.join(', ')+'.'):'');
   $('#ovGiro').style.display=CUR?'':'none';
   $('#ovRecent').style.display=CUR?'':'none';
+  $('.ovpair').style.display=CUR?'':'none';
   const last12=agg().list.filter(o=>o.complete).slice(-12);
   const inc=sum(ms.map(o=>o.inc)), exp=sum(ms.map(o=>o.exp)), sv=inc-exp;
   const {months}=agg();
@@ -2181,15 +2187,12 @@ function rGiro(){
 let RECENT_N=8;
 function rRecent(){
   const el=$('#ovRecent'); if(!el||!S) return;
-  const L=S.tx.slice().sort((a,b)=>b.id-a.id).slice(0,RECENT_N);
-  if(!L.length){el.innerHTML='';return}
-  const anyAt=L.some(t=>t.at);
+  const c=curMonth(); const ym=c?c.ym:NOW_YM;
+  const L=S.tx.filter(t=>t.ym===ym&&t.cat!=='steuer').sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.id-a.id);
   const when=t=>t.at?new Date(t.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',''):'';
-  el.innerHTML=`<div class="card mb"><div class="head"><div><h2>Zuletzt erfasst</h2><p class="desc">Die neuesten Posten – von Hand, per „+ Ausgabe“ oder aus dem Import. Antippen öffnet den Monat.</p></div></div>
-    <div class="scroll"><table class="recent">${L.map(t=>`<tr data-rid="${t.id}" ${t.at?`title="erfasst ${when(t)}"`:''}><td class="rm">${t.d?dmy(t.d)+t.d.slice(2,4):ymLabel(t.ym)}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}</td><td class="num ${t.amt<0?'up-good':''}">${fmt(t.amt)}</td></tr>`).join('')}</table></div>
-    <div class="flex" style="margin-top:8px">${RECENT_N<40?'<button type="button" class="btn sm" id="recMore">Mehr anzeigen</button>':''}${RECENT_N>8?'<button type="button" class="btn sm" id="recLess">Weniger</button>':''}</div></div>`;
-  if($('#recMore'))$('#recMore').onclick=()=>{RECENT_N=RECENT_N<20?20:40;rRecent()};
-  if($('#recLess'))$('#recLess').onclick=()=>{RECENT_N=8;rRecent()};
+  const out=sum(L.filter(t=>t.cat!=='verkauf').map(t=>t.amt));
+  el.innerHTML=`<div class="card mb recentcard"><div class="head"><div><h2>Alle Posten im ${MNL[+ym.slice(5)-1]}</h2><p class="desc">${L.length} Posten · ${fmt(out)} · neueste zuerst. Antippen öffnet den Posten im Monat.</p></div></div>
+    <div class="recentlist">${L.length?`<table class="recent">${L.map(t=>`<tr data-rid="${t.id}" ${t.at?`title="erfasst ${when(t)}"`:''}><td class="rm">${t.d?dmy(t.d):'–'}</td><td class="rc" title="${esc(CATN[t.cat]||t.cat)}"><span class="dot" style="background:${catColor(t.cat)}"></span><span class="cn">${esc(CATN[t.cat]||t.cat)}</span></td><td class="rd">${esc(t.desc)}${t.fix?' <span class="fl on mini">F</span>':''}</td><td class="num ${t.amt<0||t.cat==='verkauf'?'up-good':''}">${t.cat==='verkauf'?'+'+fmt(t.amt):fmt(t.amt)}</td></tr>`).join('')}</table>`:'<p class="muted small">Noch keine Posten in diesem Monat.</p>'}</div></div>`;
   el.querySelectorAll('tr[data-rid]').forEach(r=>r.onclick=()=>openTx(+r.dataset.rid));
 }
 function openTx(id){
@@ -2570,6 +2573,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.38','Alle Posten des Monats','Rechts neben „Ausgaben im Monat“ stehen jetzt alle Posten des laufenden Monats als scrollbare Liste – nach Datum, neueste zuerst.'],
   ['0.37','Verträge aus dem Kontoauszug','Fixkosten werden nicht mehr vorab aus dem Vormonat übernommen: Ab Dezember 2026 kommen Verträge mit dem tatsächlich abgebuchten Betrag und Datum aus dem Import. Noch nicht abgebuchte Vorlage-Posten im Dezember wurden entfernt. Frühere Monate bleiben unverändert.'],
   ['0.36','Datum auch für Verträge','Beim Import bekommen jetzt auch Verträge aus der Fixkosten-Vorlage das Abbuchungsdatum – auch wenn du dort einen anderen Betrag führst (z. B. o2 29,99 statt 29,51).'],
   ['0.35','Kalender beim Datum','Ein Klick auf „Tag“ öffnet jetzt den Kalender – wie im Classroom-Manager. Leeren lässt sich das Datum im Kalender über „Löschen“ bzw. im Feld mit der Rücktaste.'],
