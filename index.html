@@ -363,6 +363,10 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .catmenu button{display:flex;align-items:center;gap:8px}
 .catmenu button.on{font-weight:600;background:var(--surface-2)}
 .catmenu .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.mlegend>div{margin-top:4px;line-height:1.7}
+.mlegend .catbtn.demo{display:inline-block;vertical-align:-1px;cursor:default}
+.mlegend .lg{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.mlegend .lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
 
 </style>
 </head>
@@ -426,7 +430,11 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
       <div class="formrow"><label>Sonstige Einnahmen</label><input type="number" step="0.01" id="mExtra"></div>
       <div class="formrow"><label>Zinserträge</label><input type="number" step="0.01" id="mInt"></div>
       <div class="formrow"><label>Notiz</label><input type="text" id="mNote"></div>
-      <p class="small muted" style="margin:10px 0 0">Merkmale je Posten: <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken – antippen zum An/Aus.</p>
+      <div class="small muted mlegend" style="margin:10px 0 0">
+        <div><b>Je Posten:</b> <span class="catbtn demo" style="background:var(--s2)"></span> Gruppe – antippen zum Ändern · <span class="flagdemo">Tag</span> Datum – öffnet den Kalender</div>
+        <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken – antippen zum An/Aus</div>
+        <div><b>Gruppen:</b> <span id="mCatLegend"></span></div>
+      </div>
     </div>
     <div class="card">
       <h2>Monat im Vergleich</h2>
@@ -789,7 +797,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 42; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 43; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1093,6 +1101,7 @@ function rMonth(){
   const pv=prevYm(CUR_M); const pvFix=S.tx.filter(t=>t.ym===pv&&t.fix);
   $('#mCopyFix').parentElement.style.display=fixLive(CUR_M)?'none':'';
   $('#mCopyFix').disabled=!pvFix.length; $('#mCopyInfo').textContent=pvFix.length?`${pvFix.length} Posten · ${fmt(sum(pvFix.map(t=>t.amt)))}`:'';
+  if($('#mCatLegend'))$('#mCatLegend').innerHTML=ALLCATS.map(c=>`<span class="lg"><i style="background:${catColor(c.k)}"></i>${c.n}</span>`).join(' ');
   $('#mCats').innerHTML=ALLCATS.map(c=>{
     const items=S.tx.filter(t=>t.ym===CUR_M&&t.cat===c.k);
     const a=avg(prev12.map(x=>x.cats[c.k]));
@@ -2620,6 +2629,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.43','Legende in „Monat erfassen“','Die Erklärung unter „Einnahmen & Monatsangaben“ zeigt jetzt auch Gruppen-Punkt, Datum und alle Gruppen mit ihren Farben.'],
   ['0.42','Gruppe direkt ändern','In „Monat erfassen“ steht vor jedem Posten ein farbiger Punkt: antippen und eine andere Gruppe wählen – der Posten wandert dorthin. Bei importierten Posten merkt sich die App die neue Gruppe auch für künftige Importe.'],
   ['0.41','Neue Händler besser erkannt','Bei neuen Händlern ohne gelernte Zuordnung erkennt die App die Gruppe jetzt an eindeutigen Stichwörtern – z. B. „Apotheke“ → Gesundheit & Pflege, Tankstellen → Mobilität, Supermärkte → Lebensmittel. Vorher wurde z. B. eine neue Apotheke nach einer anderen Apotheke einsortiert.'],
   ['0.40','Farben der Gruppen','Jede Gruppe hat jetzt ihre eigene Farbe (bisher waren sieben Gruppen grau).'],
