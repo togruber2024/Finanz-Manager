@@ -1421,7 +1421,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 102; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 103; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4142,13 +4142,13 @@ applyPalette(curPalette());
   const period=()=>{const on=document.querySelector(`#v-${VIEW} .chips .chip.on`);const note=VIEW==='overview'?($('#ovNote')?.textContent||''):'';return [on&&on.textContent.trim(),note].filter(Boolean).join(' · ')};
   const before=()=>{if(printing||document.documentElement.classList.contains('dlg-open'))return;printing=true;
     const d=document.documentElement;prevTheme=d.dataset.theme??null;const dark=d.dataset.theme==='dark'||(!d.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+    window.__anim=Chart.defaults.animation;Chart.defaults.animation=false;
     if(dark){d.dataset.theme='light';d.classList.add('print-light');try{render()}catch(e){}}
     let h=$('#printHead');if(!h){h=document.createElement('div');h.id='printHead';$('main').before(h)}
     const ic=$('#appIcon img')?.getAttribute('src')||'';
     h.innerHTML=`<div class="ph-l">${ic?`<img src="${ic}" alt="">`:''}<div><b>${esc(viewTitle())}</b><span>${esc(period())}</span></div></div><div class="ph-r">Finanz-Manager<br>${new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}</div>`;
-    try{render()}catch(e){}
-    Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}})};
-  const after=()=>{if(!printing)return;printing=false;const d=document.documentElement;
+    Object.values(CH).forEach(c=>{try{c.options.animation=false;c.resize();c.update('none')}catch(e){}})};
+  const after=()=>{if(!printing)return;printing=false;const d=document.documentElement;Chart.defaults.animation=window.__anim;
     if(d.classList.contains('print-light')){d.classList.remove('print-light');if(prevTheme==null)delete d.dataset.theme;else d.dataset.theme=prevTheme;try{render()}catch(e){}}
     $('#printHead')?.remove();setTimeout(()=>Object.values(CH).forEach(c=>{try{c.resize()}catch(e){}}),50)};
   addEventListener('beforeprint',before);addEventListener('afterprint',after);
@@ -4163,6 +4163,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.03','Diagramme im Druck','Beim Drucken fehlten die Diagramme (die Kurve war leer), weil sie gerade erst ins Bild „animiert“ wurden. Jetzt werden sie für den Druck sofort fertig gezeichnet.'],
   ['1.02','Hüpfer','Doppelklick aufs App-Symbol lässt es kurz hüpfen – wie im Classroom-Manager, nur etwas weicher. Ein einfacher Klick öffnet weiter die Farbgestaltung.'],
   ['1.01','Druck der Übersicht','„Diese Seite“ druckt jetzt genau das, was zu sehen ist: unter den vier Kacheln das Ausgaben-Diagramm in voller Breite, darunter die Liste der Posten. Eingeklappte Bereiche werden nicht mitgedruckt, lange Listen dürfen auf die nächste Seite umbrechen.'],
   ['1.00','Druckmenü am Symbol','Das Druckersymbol öffnet jetzt ein kleines Menü direkt darunter – wie „Backup ⌄“ im Classroom-Manager: Diese Seite, Monatsrückblick, Jahresrückblick, Steuerjahre.'],
