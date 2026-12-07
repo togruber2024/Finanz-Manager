@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Finanz-Manager</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="app-icon-192.png">
@@ -1056,6 +1056,15 @@ html.ph-home:not(.ph-all) #ovGiro:not(:has(.spendcard)){display:none!important}
 }
 @media (max-width:700px){.ph-pill span{flex:none;overflow:visible}}
 @media (max-width:390px){.ph-pill{padding:0 8px;gap:5px}.ph-pill small{padding:0 6px;font-size:12.5px}}
+/* iPhone: nichts darf breiter als der Bildschirm werden (feste Größe) */
+@media (max-width:700px){
+  html,body{overflow-x:clip;max-width:100%}
+  .rv-etf{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .rv-etf table{min-width:0;font-size:12.5px}
+  .rv-etf :is(th,td){padding-left:4px!important;padding-right:4px!important;white-space:nowrap}
+  .rv-e,.rv-e .pvd{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #cpCarYear,.card table{max-width:100%}
+}
 
 </style>
 </head>
@@ -1545,7 +1554,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 117; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 118; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4387,6 +4396,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.18','Feste Größe am iPhone','Die App lässt sich am iPhone nicht mehr verkleinern oder seitlich verschieben (wie der Classroom-Manager). Zu breite Tabellen im Rückblick scrollen jetzt für sich, lange Bezeichnungen werden gekürzt.'],
   ['1.17','Monats-Pille','Am iPhone steht oben neben dem App-Symbol jetzt der aktuelle Monat mit dem bisher ausgegebenen Betrag (z. B. „Dez 206 €“) als graue Pille – wie die Klassen-Pille im Classroom-Manager. Ein Tipp öffnet den Monat. Damit Platz ist, zeigt „Backup“ am iPhone nur noch den Pfeil ⬇.'],
   ['1.15','Kacheln 2 × 2 am iPhone','Am iPhone stehen die Kennzahl-Kacheln jetzt überall – auch bei Vermögen, Gehalt, Buchungen und Auswertungen – zu zweit nebeneinander wie in der Übersicht.'],
   ['1.14','iPhone, iPad und mehr Sicherheit','Am iPhone ist die Übersicht jetzt eine schlanke Startseite für unterwegs: große Knöpfe „Ausgabe“ und „Geld zurück“, Budgets des Monats mit Tagesmarke, Ausgaben im Vergleich und die letzten Posten – Monatsabschluss, Hinweise und Diagramme auf Wunsch. Am iPad (hochkant) bleiben Kacheln und Karten wie am Mac nebeneinander. Die Leiste unten am iPhone hat jetzt Höhe, Abstände und Symbolgröße des Classroom-Managers. Gelöschte Posten lassen sich sofort rückgängig machen, auffällige Beträge (z. B. Tippfehler wie 1.250 statt 12,50 €) fragen nach. Werte aus Kontoauszug und Gehaltsmitteilung verändert die App nie selbst.'],
