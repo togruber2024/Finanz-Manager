@@ -790,6 +790,21 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(.help-new,.help-nav button.help-nav-new){background:#3a2a12;color:#f3c27f;border-color:#6b4a1d}
 .help-content p,.help-card p{text-align:left!important}
 .help-content mark{color:#243247!important}
+/* Update-Leiste wie im Classroom-Manager: Karte unter der Kopfzeile, Text links, Knöpfe rechts */
+.cu-banner{position:static;box-sizing:border-box;width:calc(100% - 40px);max-width:1280px;margin:16px auto 0;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding:10px 14px;border:1px solid #a8bdd8;border-radius:12px;background:#eaf0fa;color:#243247;font-size:.92rem}
+.cu-banner .cu-actions{display:flex;gap:8px;flex:0 0 auto;white-space:nowrap}
+.cu-banner .cu-actions button{box-sizing:border-box;height:36px;min-height:36px;padding:0 14px;border:1px solid #cbd6e5;border-radius:9px;background:#fff;color:#2f5f9b;font:inherit;font-size:.9rem;cursor:pointer;filter:none}
+.cu-banner .cu-actions .cu-now{background:#2f5f9b;border-color:#2f5f9b;color:#fff;font-weight:600}
+.cu-banner .cu-actions .cu-now:hover{background:#28528a}
+.cu-banner button:disabled{opacity:.6;cursor:default}
+.cu-banner+main{padding-top:14px}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner{background:#16243a;color:#dbe6f5;border-color:#2c4a73}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner .cu-actions button{background:var(--surface);border-color:var(--ctl-border);color:#8fb3e6}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner .cu-actions .cu-now{background:#3c6fb3;border-color:#3c6fb3;color:#fff}
+@media (max-width:700px){.cu-banner{width:calc(100% - 20px);margin:8px auto 0;flex-direction:column;align-items:stretch}.cu-banner .cu-actions{justify-content:flex-end}}
+.cu-done{font-size:.95rem;z-index:9900;box-shadow:0 10px 30px #1c2b4630}
+.cu-done button{height:36px;font-size:.9rem}
+.cu-done .cu-x{width:36px;padding:0}
 
 </style>
 </head>
@@ -1280,7 +1295,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 95; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 96; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3961,6 +3976,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.96','Update-Leiste wie im Classroom-Manager','Der Hinweis „Neue Version verfügbar“ ist jetzt eine Karte unter der Kopfzeile – Text links, „Jetzt aktualisieren“ (dunkelblau) und „Später“ rechts, mit denselben Maßen und Farben wie im Classroom-Manager. Auch die grüne Meldung „Aktualisiert auf Version …“ ist angeglichen.'],
   ['0.95','⚙︎-Menü kürzer','„Was ist neu?“ steht jetzt in der Hilfe (erstes Kapitel „Neu“), nach Updates sucht ein Klick auf das App-Symbol oben links. Beide Einträge sind deshalb aus dem ⚙︎-Menü entfernt.'],
   ['0.94','Hilfe wie im Classroom-Manager','Die Hilfe ist jetzt aufgebaut wie im Classroom-Manager: oben die Suche, links die Kapitel, rechts der Inhalt. Erstes Kapitel ist „Neu“ mit den letzten zehn Neuerungen als Karten – orange markiert, solange du sie noch nicht angesehen hast. Die Suche findet auch Neuerungen.'],
   ['0.93','Schrift wie im Classroom-Manager','„Backup ⌄“ und die Bereiche oben haben jetzt exakt die Schriftgröße und -stärke des Classroom-Managers.'],
@@ -4076,7 +4092,7 @@ function showNews(){showHelp('','neu')}
   function show(n){
     if(later(n)) return; let bar=document.querySelector('.cu-upd');
     if(!bar){bar=document.createElement('div');bar.className='cu-banner cu-upd';bar.setAttribute('role','status');
-      bar.innerHTML='<span class="cu-text"></span><span class="cu-actions"><button type="button" class="btn primary sm cu-now">Jetzt aktualisieren</button><button type="button" class="btn sm cu-later">Später</button></span>';
+      bar.innerHTML='<span class="cu-text"></span><span class="cu-actions"><button type="button" class="cu-now">Jetzt aktualisieren</button><button type="button" class="cu-later">Später</button></span>';
       bar.querySelector('.cu-later').onclick=()=>{try{sessionStorage.setItem('finanz-manager-update-later',bar.dataset.version)}catch(e){}bar.remove()};
       bar.querySelector('.cu-now').onclick=update; document.querySelector('header.top').after(bar)}
     bar.dataset.version=String(n); bar.querySelector('.cu-text').innerHTML=`✨ Neue <b>Version ${verLabel(n)}</b> verfügbar (installiert: Version ${verLabel(mine)}). Deine Daten bleiben erhalten.`;
@@ -4093,7 +4109,7 @@ function showNews(){showHelp('','neu')}
     if(checking||document.visibilityState!=='visible'||Date.now()-lastCheck<60000) return; checking=true; lastCheck=Date.now();
     try{const remote=await remoteVersion();if(remote&&remote>mine)show(remote);else document.querySelector('.cu-upd')?.remove()}catch(e){}finally{checking=false}
   }
-  window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()}};
+  window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()},show};
   // Tippen auf die Versionsnummer: sofort nach Updates suchen, sonst „Was ist neu?“
   $('#appIcon').onclick=async()=>{
     const ic=$('#appIcon');ic.classList.add('spin');setTimeout(()=>ic.classList.remove('spin'),900);
