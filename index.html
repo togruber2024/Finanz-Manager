@@ -782,7 +782,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 40; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 41; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1137,7 +1137,7 @@ function addFromRow(card){
 
 // ---------- IMPORT ----------
 const GEN=new Set(['GMBH','SAGT','DANKE','AG','SE','KG','CO','DE','NL','LT','GB','LU','IE','UG','EK','E','K','B','V','S','A','R','L','D','THE','UND','FIL','FILIALE','CIE','ET','SCA','SARL','EUROPE','NIEDERLASSUNG','DEUTSCHLAND','INC','LTD','BV','VISA','DEBITKARTENUMSATZ','GC','RE','RN','NR','REF','RG','VOM']);
-const WEAKFIRST=new Set(['PAYPAL','AMAZON','SPC','TANKSTELLE','BACKEREI','BAECKEREI','RG','DE','MOL','MGP','EBAY','REWE']);
+const WEAKFIRST=new Set(['APOTHEKE','PRAXIS','DR','TANKSTELLE','PAYPAL','AMAZON','SPC','TANKSTELLE','BACKEREI','BAECKEREI','RG','DE','MOL','MGP','EBAY','REWE']);
 function bnorm(s,n){s=String(s).replace(/[^A-Za-zÄÖÜäöüß&+ ]/g,' ').toUpperCase();const w=s.split(/\s+/).filter(x=>x&&!GEN.has(x)&&x.length>1);return w.slice(0,n).join(' ')||'?'}
 function bankKey(text){
   let m=text.match(/Ihr Einkauf bei\s+(.+?)(?:\s+\d|\s+ABBUCHUNG|\s+PP\.|\s+Gläubiger|$)/);
@@ -1148,6 +1148,9 @@ function bankKey(text){
   return bnorm(first,2);
 }
 function effDate(b){const m=b.text.match(/(20\d\d-\d\d-\d\d)T\d\d[:.]\d\d/);if(m)return m[1];const k=b.text.match(/Debitkartenumsatz vom (\d\d)\.(\d\d)\.(20\d\d)/i);return k?`${k[3]}-${k[2]}-${k[1]}`:b.date}
+// Gruppe aus eindeutigen Stichwörtern im Händlernamen (nur wenn es noch keine gelernte Zuordnung gibt)
+const KEYCATS=[[/APOTHEKE/i,'gesundheit','Apotheke'],[/\b(ARZT|PRAXIS|ZAHNARZT|KRANKENHAUS|KLINIK|PHYSIO)/i,'gesundheit',''],[/\b(ARAL|SHELL|ESSO|TOTAL ?ENERGIES|JET|AVIA|TANKSTELLE|RAIFFEISEN TANK)\b/i,'mobilitaet','Tanken'],[/\b(DB VERTRIEB|DEUTSCHE BAHN|FLIXBUS)/i,'mobilitaet',''],[/\b(IKEA|OBI|HORNBACH|BAUHAUS|TOOM|MEDIAMARKT|SATURN)\b/i,'haushalt',''],[/\b(EDEKA|REWE|ALDI|LIDL|NETTO|PENNY|KAUFLAND|FAMILA|ROSSMANN|DM[- ]DROGERIE|MUELLER|MÜLLER)\b/i,'lebensmittel','']];
+function guessCat(s){for(const [re,c,d] of KEYCATS)if(re.test(s))return [c,d];return null}
 function findRule(k){
   let r=S.rules.find(x=>x.k===k); if(r) return r;
   const f=k.split(' ')[0]; if(!f||WEAKFIRST.has(f)) return null;
@@ -1169,7 +1172,7 @@ function classifyBooking(b){
     row.rule=r; row.cat=r.cat; row.desc=r.desc||''; if(r.online)row.flags.online=true; if(r.fuel)row.flags.fuel=true;
     if(r.fix){row.flags.fix=true;if(fixLive(row.ym)){row.kind='auto';row.act=true;row.desc=r.desc||row.desc||row.key;row.note='Vertrag'}else{row.kind='fix';row.act=false;row.note='Vertrag – läuft über die Fixkosten‑Vorlage'}}
     else row.kind=(r.n>=2&&(r.conf??1)>=0.7&&row.desc)?'auto':'check';
-  }else{row.kind='review';row.note='Neuer Händler'}
+  }else{row.kind='review';row.note='Neuer Händler';const g=guessCat(row.key+' '+b.text);if(g){row.cat=g[0];row.desc=row.desc||g[1];row.kind='check';row.note='Neuer Händler – Gruppe aus dem Namen erkannt'}}
   const az=amzFind(b); if(az&&row.kind!=='fix'){row.amz=az;if(az.cat&&(!row.rule||/^AMAZON$/.test(row.key))){row.cat=az.cat;row.flags.online=true}if(!row.desc||/^amazon$/i.test(row.desc)){row.desc=az.desc;row.ppDesc=az.desc}row.note=(row.note?row.note+' · ':'')+'Amazon: '+az.all}
   if(row.pp){const pe=row.pp;if(!row.desc&&row.kind!=='fix'){row.desc=pe[5]||ppName(pe[4]);row.ppDesc=row.desc}row.note=(row.note?row.note+' · ':'')+'PayPal: '+ppName(pe[4])+(pe[5]?' – '+pe[5]:'')}
   if(b.amt>0&&row.kind!=='fix'){row.note=(row.note?row.note+' · ':'')+'Gutschrift/Erstattung'}
@@ -2583,6 +2586,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.41','Neue Händler besser erkannt','Bei neuen Händlern ohne gelernte Zuordnung erkennt die App die Gruppe jetzt an eindeutigen Stichwörtern – z. B. „Apotheke“ → Gesundheit & Pflege, Tankstellen → Mobilität, Supermärkte → Lebensmittel. Vorher wurde z. B. eine neue Apotheke nach einer anderen Apotheke einsortiert.'],
   ['0.40','Farben der Gruppen','Jede Gruppe hat jetzt ihre eigene Farbe (bisher waren sieben Gruppen grau).'],
   ['0.39','Gutschriften','Bei „+ Ausgabe“ gibt es jetzt die Wahl „Ausgabe“ oder „Gutschrift / Geld zurück“. Gutschriften stehen in der Monatsliste grün mit „+“ und mindern die Ausgaben. In „Monat erfassen“ trägst du eine Gutschrift mit Minus ein (z. B. −160).'],
   ['0.38','Alle Posten des Monats','Rechts neben „Ausgaben im Monat“ stehen jetzt alle Posten des laufenden Monats als scrollbare Liste – nach Datum, neueste zuerst.'],
