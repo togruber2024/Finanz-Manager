@@ -1113,7 +1113,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 80; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 81; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3242,6 +3242,9 @@ function monthChartClick(e,c,ymOf){
   const p=c.getElementsAtEventForMode(e,'index',{intersect:false},false);if(p.length){hide();showMonthDetail(ymOf(p[0].index))}
 }
 // ---------- Monat im Detail (Tipp ins Diagramm) ----------
+// Kleines Fenster (Tooltip) aller Diagramme schließen, solange ein großes Fenster offen ist
+function suppressTips(){for(const c of Object.values(CH)){try{if(!c||!c.options)continue;const tp=c.options.plugins&&c.options.plugins.tooltip;if(!tp)continue;if(!c.$tipOff){c.$tipOff=true;c.$tipWas=tp.enabled}tp.enabled=false;c.tooltip&&c.tooltip.setActiveElements([],{x:0,y:0});c.setActiveElements([]);c.update('none')}catch(e){}}}
+$('#dlg').addEventListener('close',()=>{for(const c of Object.values(CH)){try{if(c&&c.$tipOff){c.options.plugins.tooltip.enabled=c.$tipWas!==false;c.$tipOff=false}}catch(e){}}});
 function showMonthDetail(ym){
   const o=agg().months[ym]; if(!o) return; const m=S.months[ym]||{};
   const sales=S.tx.filter(t=>t.ym===ym&&t.cat==='verkauf'), slip=(S.payslips||{})[ym];
@@ -3258,7 +3261,7 @@ function showMonthDetail(ym){
     <h3 class="md-h">Ausgaben nach Gruppe <span class="small muted" style="font-weight:400">– antippen für die einzelnen Posten</span></h3><table class="md-t md-click">${cats.map(([c,v])=>`<tr data-mdcat="${c.k}"><td><i class="sw" style="background:${catColor(c.k)}"></i> ${c.n}</td><td class="num">${fmt(v)} <span class="md-go">›</span></td></tr>`).join('')}</table>
     <h3 class="md-h">Größte Posten</h3><table class="md-t">${big.map(t=>`<tr><td>${esc(t.desc||'–')} <span class="small muted">${CATN[t.cat]}</span></td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>`,
     [...(slip?[['Gehaltsmitteilung','',()=>{show('pay');setTimeout(()=>showSlip(ym),150)}]]:[]),['Ganzen Monat ansehen','primary',()=>{CUR_M=ym;show('month')}]]);
-  $('#dlg').style.maxWidth='620px';
+  $('#dlg').style.maxWidth='620px'; suppressTips(); setTimeout(suppressTips,60); setTimeout(suppressTips,400);
   $('#dlgForm').querySelectorAll('[data-mdcat]').forEach(r=>r.onclick=()=>showCatDetail(ym,r.dataset.mdcat));
 }
 function showCatDetail(ym,k){
@@ -3595,6 +3598,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.81','Kleines Fenster schließt','Öffnen sich die Monatsdetails, verschwindet das kleine Fenster im Diagramm jetzt zuverlässig – auch auf dem iPad.'],
   ['0.80','Details per Tipp','Auf iPad/iPhone zeigt der erste Tipp ins Diagramm das kleine Fenster, ein Tipp darauf öffnet die Monatsdetails – nicht mehr beides gleichzeitig. In den Details öffnet ein Tipp auf eine Gruppe ihre einzelnen Posten.'],
   ['0.79','Monat antippen','In „Ausgaben & Einnahmen“ und „Ersparnis pro Monat“ öffnet ein Tipp auf einen Monat die Details: Einnahmen (Gehalt, Sonstiges, Zinsen, Verkäufe), Ausgaben nach Gruppe und die größten Posten – mit Sprung zur Gehaltsmitteilung oder in den Monat.'],
   ['0.78','Fairer Vergleich im laufenden Monat','„Ausgaben“ im laufenden Monat vergleicht jetzt mit dem Durchschnitt bis zum selben Tag der Vormonate (z. B. bis zum 7.), nicht mehr mit ganzen Monaten.'],
