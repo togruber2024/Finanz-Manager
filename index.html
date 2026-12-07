@@ -752,7 +752,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 28; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 29; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1152,7 +1152,7 @@ async function readFiles(files){
   if(ppN!=null||amN!=null){save();toast([ppN!=null?`PayPal: ${fnum(ppN)} neue Zahlungen`:'',amN!=null?`Amazon: ${fnum(amN)} neue Bestellungen`:''].filter(Boolean).join(' · ')+' übernommen');if(!IMP)rImport()}
   for(const f of files){
     try{
-      if(texts.has(f)){const x=texts.get(f);if(!isPayPalCsv(x)&&!isAmazonCsv(x)){const L=parseCsv(x);all.push(...L);anchors.push({...LAST_ANCHOR,list:L})}}
+      if(texts.has(f)){const x=texts.get(f);if(!isPayPalCsv(x)&&!isAmazonCsv(x)){const L=parseCsv(x);all.push(...L);anchors.push({...LAST_ANCHOR,list:L,pending:LAST_PENDING.slice()})}}
       else if(/\.csv$/i.test(f.name)||/csv/.test(f.type)) continue;
       else {const L=parseStatementLines(await pdfLines(f));all.push(...L);anchors.push({...LAST_ANCHOR,list:L})}
     }catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}
@@ -1209,7 +1209,7 @@ function parseCsv(text){
     if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
     else if(c==='"')q=true; else if(c===sep){row.push(f);f=''} else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''} else if(c!=='\r')f+=c}
   if(f||row.length){row.push(f);rows.push(row)}
-  LAST_ANCHOR={}; {const kr=rows.find(r=>/^Kontostand vom/i.test((r[0]||'').trim()));if(kr){const k=kr[0].match(/(\d\d)\.(\d\d)\.(\d{2,4})/);if(k){LAST_ANCHOR.c=(k[3].length===2?'20'+k[3]:k[3])+'-'+k[2]+'-'+k[1];LAST_ANCHOR.bal=deAmt(String(kr[1]||'').replace(/[^\d,.-]/g,''))}}}
+  LAST_ANCHOR={}; LAST_PENDING=[]; {const kr=rows.find(r=>/^Kontostand vom/i.test((r[0]||'').trim()));if(kr){const k=kr[0].match(/(\d\d)\.(\d\d)\.(\d{2,4})/);if(k){LAST_ANCHOR.c=(k[3].length===2?'20'+k[3]:k[3])+'-'+k[2]+'-'+k[1];LAST_ANCHOR.bal=deAmt(String(kr[1]||'').replace(/[^\d,.-]/g,''))}}}
   const hi=rows.findIndex(r=>r.some(c=>/betrag/i.test(c))&&r.some(c=>/datum|buchungstag/i.test(c)));
   if(hi<0) throw new Error('CSV-Kopfzeile nicht erkannt');
   const H=rows[hi].map(h=>h.trim().toLowerCase());
@@ -1218,13 +1218,15 @@ function parseCsv(text){
   const out=[];
   for(const r of rows.slice(hi+1)){
     if(!r[cD]||!r[cA]) continue;
-    if(cS>=0&&/vorgemerkt/i.test(r[cS])) continue;
+    const pend=cS>=0&&/vorgemerkt/i.test(r[cS]);
     const dm=r[cD].match(/(\d{2})\.(\d{2})\.(\d{2,4})/); if(!dm) continue;
     const y=dm[3].length===2?'20'+dm[3]:dm[3];
     const a=deAmt(r[cA].replace(/[^\d,.-]/g,'')); if(isNaN(a)) continue;
     const typ=cTyp>=0?r[cTyp]:'';
     const party=a<0?(cE>=0?r[cE]:''):(cP>=0?r[cP]:(cE>=0?r[cE]:''));
-    out.push({date:`${y}-${dm[2]}-${dm[1]}`,type:typ,amt:a,text:(party+' '+(cV>=0?r[cV]:'')).replace(/\s+/g,' ').trim()});
+    const bo={date:`${y}-${dm[2]}-${dm[1]}`,type:typ,amt:a,text:(party+' '+(cV>=0?r[cV]:'')).replace(/\s+/g,' ').trim()};
+    if(pend){LAST_PENDING.push(bo);continue}
+    out.push(bo);
   }
   if(LAST_ANCHOR.c){const mx=out.map(b=>b.date).sort().pop();if(mx&&mx>LAST_ANCHOR.c)LAST_ANCHOR.c=mx}
   return out;
@@ -2005,7 +2007,7 @@ function openDlg(html,buttons,onClose){
 }
 
 // ---------- Vermögensstand automatisch aus dem Kontoauszug ----------
-let LAST_ANCHOR={}, IMP_BAL=new Map();
+let LAST_ANCHOR={}, LAST_PENDING=[], IMP_BAL=new Map();
 const lastDay=ym=>{const [y,m]=ym.split('-').map(Number);return ym+'-'+String(new Date(y,m,0).getDate()).padStart(2,'0')};
 function monthEndBalances(anchors){
   const out=new Map();
@@ -2063,9 +2065,12 @@ function spendUpdate(anchors,rows){
   S.spend=S.spend||{}; let n=0;
   for(const a of anchors){
     if(!a.list||!a.list.length) continue;
-    const ds=a.list.map(b=>b.date).sort(), day={};
+    // vorgemerkte Abbuchungen zählen schon mit (sie gehen ja ab) – außer Umbuchungen aufs eigene Konto
+    const pend=(a.pending||[]).filter(b=>b.amt<0&&!['transfer','salary','sale'].includes(classifyBooking(b).kind));
+    const all=[...a.list,...pend];
+    const ds=all.map(b=>b.date).sort(), day={};
     for(let d=ds[0],i=0;d<=ds[ds.length-1]&&i<400;d=nextDay(d),i++) day[d]=0;
-    for(const b of a.list){const k=kind.get(bk(b));if(k==='salary'||k==='transfer'||k==='sale')continue;day[b.date]=r2((day[b.date]||0)-b.amt)}
+    for(const b of all){const k=kind.get(bk(b));if(k==='salary'||k==='transfer'||k==='sale')continue;day[b.date]=r2((day[b.date]||0)-b.amt)}
     for(const d in day){if(S.spend[d]==null)n++;S.spend[d]=day[d]}
   }
   if(n) save();
@@ -2446,6 +2451,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.29','Vorgemerkte Umsätze','Vorgemerkte Abbuchungen aus der DKB-CSV zählen jetzt schon in „Ausgaben im Monat“ mit (übernommen als Posten werden sie weiterhin erst, wenn sie gebucht sind). Vorher fehlten sie im Verlauf, z. B. die Debeka.'],
   ['0.28','Zuletzt erfasst','Neu in der Übersicht: die zuletzt erfassten Posten mit Zeitpunkt, Monat, Gruppe und Betrag – antippen öffnet den Monat und hebt den Posten hervor.'],
   ['0.27','Aktueller Monat','Die Zeitraum-Leiste steht jetzt ganz oben in der Übersicht und beginnt mit „Aktueller Monat“: Ausgaben bis heute im Vergleich zum Ø der Vormonate (Werte und Verlauf), dazu Einnahmen, Ausgaben und Gruppen des laufenden Monats. „Letzte 12 Monate“ und die Jahre funktionieren wie bisher.'],
   ['0.26','Kopfzeile','Die Versionsnummer steht jetzt auf einer Linie mit dem App-Namen.'],
