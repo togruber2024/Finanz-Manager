@@ -851,6 +851,22 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-foot{border-color:var(--ctl-border)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-foot button{color:var(--ui-t)}
 #appIcon{cursor:pointer}
+/* Daten, Import & Export im Backup-Fenster */
+fieldset.bk-data{margin-top:12px;background:var(--surface-2);border:0;padding:12px 14px}
+fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weight:600;font-size:13px}
+.bk-grid{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk-tile{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--ui-line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.bk-tile b{font-size:13.5px;font-weight:600}
+.bk-tile span{font-size:12px;color:var(--ink-2);line-height:1.35}
+.bk-tile:hover{border-color:var(--ui-border);background:var(--ui-pale)}
+.bk-info{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:var(--ink-2);line-height:1.4}
+.bk-reset{flex:none;border:0;background:none;color:#c22f30;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 6px;border-radius:7px}
+.bk-reset:hover{background:#fdecec}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bk-tile{border-color:var(--ctl-border)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bk-tile:hover{background:var(--surface);border-color:var(--ui-t)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bk-reset{color:#eb6263}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bk-reset:hover{background:#3a1c1c}
+@media (max-width:540px){.bk-grid{grid-template-columns:1fr}.bk-info{flex-direction:column;align-items:flex-start}}
 
 </style>
 </head>
@@ -879,7 +895,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
-  <button type="button" data-v="data">Daten, Import & Export …</button>
+  <button type="button" data-v="data">Backup, Import & Export …</button>
   <button type="button" id="setPrint">Drucken … (⌘P)</button>
   <button type="button" id="setHelp" class="mob-only">Hilfe</button>
   <button type="button" id="setPv" class="mob-only">Datenschutz-Modus</button>
@@ -1339,7 +1355,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 97; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 98; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1517,7 +1533,7 @@ function closeTabMenu(){$('#setMenu').hidden=true;const k=document.getElementByI
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=g==='book'?'month':LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
 $('#setBtn').onclick=e=>{e.stopPropagation();const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'};
-$('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v)show(b.dataset.v);});
+$('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closeTabMenu();if(b.dataset.v==='data')openBackup();else if(b.dataset.v)show(b.dataset.v);});
 document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))closeTabMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
 addEventListener('resize',closeTabMenu);
@@ -3251,10 +3267,22 @@ function openBackup(){
       <p class="small muted">AES‑256. Ohne das Passwort lässt sich die Datei weder ansehen noch wiederherstellen.</p></details>
     ${u?`<div class="bk-undo"><span>Stand vor dem letzten Wiederherstellen (${new Date(u.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} Uhr)</span><button type="button" class="btn sm" id="bkUndo">Rückgängig</button></div>`:''}
     <div class="bk-auto small" id="bkAuto"></div>
+    <fieldset class="bl bk-data"><legend>Daten, Import & Export</legend>
+      <div class="bk-grid">
+        <button type="button" class="bk-tile" data-bkd="imp"><b>Import & Zuordnungen …</b><span>Kontoauszüge, PayPal, Amazon, gelernte Händler, eigene Namen</span></button>
+        <button type="button" class="bk-tile" data-bkd="chk"><b>Daten prüfen …</b><span>Doppelte, fehlende und auffällige Posten, „Sonstiges“ nachsortieren</span></button>
+        <button type="button" class="bk-tile" data-bkd="xlsx"><b>Excel-Export</b><span>Jahresblätter mit Formeln – lässt sich auch wiederherstellen</span></button>
+        <button type="button" class="bk-tile" data-bkd="csv"><b>Alle Posten als CSV</b><span>Für andere Programme</span></button>
+      </div>
+      <div class="bk-info"><span id="bkInfo"></span><button type="button" class="bk-reset" data-bkd="reset">Alle Daten löschen …</button></div>
+    </fieldset>
     <p class="small muted" id="bkStatus" style="min-height:1em;margin:8px 0 0"></p>`,
     [['Wiederherstellen','',()=>$('#dImport').click()],['Speichern','primary',async f=>{const a=f.pw.value,b=f.pw2.value;if(a!==b){toast('Die Passwörter stimmen nicht überein');setTimeout(openBackup,50);return}
       try{if(await backupHtml(a||null))backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
-  $('#dlg').style.maxWidth='560px'; autoDirUi();
+  $('#dlg').style.maxWidth='620px'; autoDirUi();
+  try{rData();$('#bkInfo').innerHTML=$('#dInfo').innerHTML}catch(e){}
+  $('#dlgForm').querySelectorAll('[data-bkd]').forEach(b=>b.onclick=()=>{const k=b.dataset.bkd;$('#dlg').close();
+    if(k==='imp')show('import');else if(k==='chk')showDataCheck();else if(k==='xlsx')$('#dXlsx').click();else if(k==='csv')$('#dCsv').click();else if(k==='reset')$('#dReset').click()});
   const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();try{localStorage.removeItem(UNDO_KEY)}catch(e){}S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
 }
 function backupFlash(){const b=$('#backupBtn');if(!b||b.classList.contains('ok'))return;const l=b.querySelector('.lbl'),t0=l.textContent;b.classList.add('ok');l.textContent='Gesichert ✓';setTimeout(()=>{b.classList.remove('ok');l.textContent=t0},2500)}
@@ -3396,7 +3424,7 @@ const HELP=[
  ['Gehalt und Steuer','Gehaltsmitteilungen (gescannte PDF) öffnen – die App liest und prüft die Werte. „Steuerjahr“ fasst Arbeitslohn, Lohnsteuer, Werbungskosten, Versicherungen und Gesundheit für die Steuererklärung zusammen.','gehalt lohn steuer steuerjahr werbungskosten'],
  ['Vermögen','Girokonto kommt automatisch aus dem Kontoauszug, Trade Republic trägst du zum Monatsende ein. Der Jahresrückblick zeigt die Entwicklung des ETF-Depots.','vermögen depot etf trade republic'],
  ['Rückgängig (↶)','Der Pfeil ↶ oben (⌘Z / Strg+Z) macht die letzten Änderungen rückgängig – z. B. einen gelöschten Posten oder einen übernommenen Import. Vor dem Wiederherstellen eines Backups merkt sich die App außerdem den alten Stand.','rückgängig undo löschen'],
- ['Daten prüfen','⚙︎ → „Daten, Import & Export“ → „Daten prüfen“ findet mögliche Doppelbuchungen, ungewöhnlich hohe Beträge, Posten ohne Datum und Monate ohne Gehalt. Dort kannst du auch „Sonstiges“ nachsortieren.','prüfen doppelt fehler ausreißer'],
+ ['Daten prüfen','„Backup ⌄ → Alle Backup-Optionen …“ → „Daten prüfen …“ findet mögliche Doppelbuchungen, ungewöhnlich hohe Beträge, Posten ohne Datum und Monate ohne Gehalt. Dort kannst du auch „Sonstiges“ nachsortieren.','prüfen doppelt fehler ausreißer'],
  ['Datenschutz-Modus','Das Auge oben rechts (am Handy ⚙︎ → „Datenschutz-Modus“) macht alle Beträge unkenntlich, z. B. wenn jemand daneben sitzt. Ist er an, ist das Auge orange hinterlegt – noch einmal antippen beendet ihn.','datenschutz verbergen privat'],
  ['Drucken','⌘P / Strg+P öffnet das Druckmenü: aktuelle Seite, Monatsrückblick, Jahresrückblick oder Steuerjahr – immer im Hochformat.','drucken pdf ausdruck'],
  ['Tastenkürzel','⌘S sichern · ⌘P drucken · ⌘Z rückgängig · ← → blättern in „Monat“ die Monate · Esc schließt Fenster.','tastatur kürzel shortcut'],
@@ -4037,6 +4065,7 @@ applyPalette(curPalette());
     const r=btn.getBoundingClientRect();menu.hidden=false;menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=(r.bottom+8)+'px';addEventListener('pointerdown',off,true);addEventListener('keydown',escKey,true)};}
 
 const NEWS = [
+  ['0.98','Alles rund um Daten in einem Fenster','„Backup ⌄ → Alle Backup-Optionen …“ (oder ⚙︎ → „Backup, Import & Export …“) enthält jetzt alles: Backup mit Passwort, Speicherort und automatischer Sicherung, dazu Import & Zuordnungen, Daten prüfen, Excel- und CSV-Export, die Übersicht über deine Daten und „Alle Daten löschen“. Die eigene Ansicht „Daten, Import & Export“ ist entfallen.'],
   ['0.97','Farbgestaltung wie im Classroom-Manager','Ein Tipp aufs App-Symbol oben links öffnet die Farbgestaltung: Erscheinungsbild Hell · Automatisch · Dunkel (neu: „Automatisch“ folgt der Systemeinstellung) und neun Farben – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Dasselbe steht in der Hilfe unter „App einrichten“, dort auch „Bereiche ein- und ausblenden“. Im ⚙︎-Menü sind „App einrichten“ und „Hell / Dunkel“ deshalb entfallen. „Nach Updates suchen“ steht jetzt unten in der Farbgestaltung.'],
   ['0.96','Update-Leiste wie im Classroom-Manager','Der Hinweis „Neue Version verfügbar“ ist jetzt eine Karte unter der Kopfzeile – Text links, „Jetzt aktualisieren“ (dunkelblau) und „Später“ rechts, mit denselben Maßen und Farben wie im Classroom-Manager. Auch die grüne Meldung „Aktualisiert auf Version …“ ist angeglichen.'],
   ['0.95','⚙︎-Menü kürzer','„Was ist neu?“ steht jetzt in der Hilfe (erstes Kapitel „Neu“), nach Updates sucht ein Klick auf das App-Symbol oben links. Beide Einträge sind deshalb aus dem ⚙︎-Menü entfernt.'],
