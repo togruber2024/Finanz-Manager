@@ -770,7 +770,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 36; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 37; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1069,6 +1069,7 @@ function rMonth(){
     options:baseOpts({indexAxis:'y',scales:{x:{...baseOpts().scales.y,grid:{color:css('--grid')}},y:{...baseOpts().scales.x,ticks:{color:css('--ink-2'),font:{size:11},autoSkip:false}}},
       plugins:{...baseOpts().plugins,tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>` ${c.dataset.label}: ${fmt(c.parsed.x)}`}}}})});
   const pv=prevYm(CUR_M); const pvFix=S.tx.filter(t=>t.ym===pv&&t.fix);
+  $('#mCopyFix').parentElement.style.display=fixLive(CUR_M)?'none':'';
   $('#mCopyFix').disabled=!pvFix.length; $('#mCopyInfo').textContent=pvFix.length?`${pvFix.length} Posten · ${fmt(sum(pvFix.map(t=>t.amt)))}`:'';
   $('#mCats').innerHTML=ALLCATS.map(c=>{
     const items=S.tx.filter(t=>t.ym===CUR_M&&t.cat===c.k);
@@ -1151,7 +1152,7 @@ function classifyBooking(b){
   const r=findRule(row.key);
   if(r){
     row.rule=r; row.cat=r.cat; row.desc=r.desc||''; if(r.online)row.flags.online=true; if(r.fuel)row.flags.fuel=true;
-    if(r.fix){row.kind='fix';row.flags.fix=true;row.act=false;row.note='Vertrag – läuft über die Fixkosten‑Vorlage'}
+    if(r.fix){row.flags.fix=true;if(fixLive(row.ym)){row.kind='auto';row.act=true;row.desc=r.desc||row.desc||row.key;row.note='Vertrag'}else{row.kind='fix';row.act=false;row.note='Vertrag – läuft über die Fixkosten‑Vorlage'}}
     else row.kind=(r.n>=2&&(r.conf??1)>=0.7&&row.desc)?'auto':'check';
   }else{row.kind='review';row.note='Neuer Händler'}
   const az=amzFind(b); if(az&&row.kind!=='fix'){row.amz=az;if(az.cat&&(!row.rule||/^AMAZON$/.test(row.key))){row.cat=az.cat;row.flags.online=true}if(!row.desc||/^amazon$/i.test(row.desc)){row.desc=az.desc;row.ppDesc=az.desc}row.note=(row.note?row.note+' · ':'')+'Amazon: '+az.all}
@@ -1167,6 +1168,7 @@ function dedupeRows(rows){
     const h=r.b.date+'|'+r.b.amt.toFixed(2);
     if(imp.has(h)){r.kind='done';r.act=false;r.note='Diese Buchung wurde bereits übernommen';continue}
     if(r.kind==='transfer'||r.kind==='cash'||r.kind==='salary') continue;
+    if(r.flags&&r.flags.fix&&r.rule&&r.rule.desc&&fixLive(r.ym)){const ex=S.tx.find(t=>!used.has(t.id)&&t.fix&&t.ym===r.ym&&normKey(t.desc)===normKey(r.rule.desc)&&(!t.d||t.d===effDate(r.b)));if(ex){used.add(ex.id);r.kind='dupe';r.act=false;r.dupe=ex;r.note=`Vertrag schon erfasst: „${ex.desc}“`;continue}}
     const cand=S.tx.filter(t=>!used.has(t.id)&&Math.abs(Math.abs(t.amt)-Math.abs(r.amt))<0.005&&t.ym===r.ym&&(t.cat==='verkauf')===(r.cat==='verkauf'));
     const tx=cand.find(t=>r.desc&&normKey(t.desc)===normKey(r.desc))||cand.find(t=>t.cat===r.cat)||cand[0];
     if(tx){used.add(tx.id);r.kind='dupe';r.act=false;r.dupe=tx;r.note=`schon erfasst: „${tx.desc}“ (${ymLabel(tx.ym)})`;continue}
@@ -1281,6 +1283,7 @@ function rImport(){
     kpi('Übersprungen',fnum(IMP.length-take.length),`${cnt('fix')} Verträge · ${cnt('dupe')+cnt('done')} schon erfasst · ${cnt('transfer')+cnt('cash')} Umbuchungen`);
   const months=[...new Set(IMP.filter(r=>r.act&&r.kind!=='salary').map(r=>r.ym))].sort();
   const noFix=months.filter(ym=>!S.tx.some(t=>t.ym===ym&&t.fix)&&S.tx.some(t=>t.ym===prevYm(ym)&&t.fix));
+  noFix.splice(0,noFix.length,...noFix.filter(ym=>!fixLive(ym)));
   $('#iFixNote').style.display=noFix.length?'block':'none';
   $('#iFixNote').innerHTML=noFix.length?`Für ${noFix.map(ymLong).join(', ')} sind noch keine Fixkosten erfasst. <button class="btn sm" id="iCopyFix">Fixkosten aus dem Vormonat übernehmen</button>`:'';
   const fl=[['all','Alle'],['todo','Zu prüfen'],['take','Übernehmen'],['skip','Übersprungen']];
@@ -1742,7 +1745,7 @@ function downloadCsv(rows,name){
 $('#dExport').onclick=backupDialog;
 $('#dXlsx').onclick=()=>exportExcel().catch(e=>{console.error(e);toast('Excel-Export fehlgeschlagen')});
 $('#dCsv').onclick=()=>downloadCsv(S.tx.slice().sort((a,b)=>a.ym.localeCompare(b.ym)),'Finanz-Manager alle Posten.csv');
-function applyLoaded(d){S=ensure(migrate(d));save();$('#welcome').classList.remove('show');render()}
+function applyLoaded(d){S=ensure(migrate(d));fixMigrate();save();$('#welcome').classList.remove('show');render()}
 async function importFile(f){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
   if(S&&S.tx&&S.tx.length&&d.rules&&d.rules.length){
@@ -2246,6 +2249,17 @@ $('#mCats').addEventListener('keydown',e=>{
   if(row){const t=S.tx.find(x=>x.id==row.dataset.id);if(t&&t.d){delete t.d;save();rMonth()}} else {delete el.dataset.iso;el.value=''}
 });
 
+
+// ---------- Verträge kommen ab dem Umstellungsmonat aus dem Kontoauszug (keine Vorlage mehr) ----------
+function fixLive(ym){const f=S&&S.settings&&S.settings.fixFrom;return !!f&&ym>=f}
+function fixMigrate(){
+  const st=S.settings; if(st.fixFrom) return 0;
+  st.fixFrom=NOW_YM;
+  const before=S.tx.length;
+  S.tx=S.tx.filter(t=>!(t.fix&&t.ym>=st.fixFrom&&!t.d));
+  return before-S.tx.length;
+}
+
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
@@ -2315,7 +2329,7 @@ function importHints(rows,taken){
   const txIn=(ym,pred)=>S.tx.filter(t=>t.ym===ym&&pred(t));
   // 1) Vertrag: Abbuchung anders als beim letzten Mal (Vorlage wird um die Differenz angepasst)
   for(const r of rows){
-    if(r.kind!=='fix'||!r.rule||r.rule.lastAmt==null||Math.abs(r.rule.lastAmt-r.amt)<0.005||r.b.date<=(r.rule.lastDate||'')) continue;
+    if(!(r.flags&&r.flags.fix)||!r.rule||r.rule.lastAmt==null||Math.abs(r.rule.lastAmt-r.amt)<0.005||r.b.date<=(r.rule.lastDate||'')) continue;
     const old=r.rule.lastAmt, dv=r2(r.amt-old), day=+r.b.date.slice(8), cands=[r.ym, day>=20?nextYm(r.ym):prevYm(r.ym)];
     let tx=null; if(r.rule.desc) for(const ym of cands){tx=txIn(ym,t=>t.fix&&t.cat===r.cat&&normKey(t.desc)===normKey(r.rule.desc))[0];if(tx)break}
     if(seen.has('c'+r.rule.k)) continue; seen.add('c'+r.rule.k);
@@ -2546,7 +2560,7 @@ fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
 // Fensterleiste (installierte App) in der Farbe der Kopfzeile statt Blau – wie im Classroom-Manager
 function syncThemeColor(){try{const c=getComputedStyle($('header.top')).backgroundColor;$('#themeColor').setAttribute('content',c)}catch(e){}}
 syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
-if(load()) render(); else showWelcome();
+if(load()){const nm=fixMigrate();if(nm||S.settings.fixFrom){save()}render();if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
 $('#appVer').style.cursor='pointer';$('#appVer').title='Was ist neu?';$('#appVer').onclick=()=>showNews();
@@ -2556,6 +2570,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.37','Verträge aus dem Kontoauszug','Fixkosten werden nicht mehr vorab aus dem Vormonat übernommen: Ab Dezember 2026 kommen Verträge mit dem tatsächlich abgebuchten Betrag und Datum aus dem Import. Noch nicht abgebuchte Vorlage-Posten im Dezember wurden entfernt. Frühere Monate bleiben unverändert.'],
   ['0.36','Datum auch für Verträge','Beim Import bekommen jetzt auch Verträge aus der Fixkosten-Vorlage das Abbuchungsdatum – auch wenn du dort einen anderen Betrag führst (z. B. o2 29,99 statt 29,51).'],
   ['0.35','Kalender beim Datum','Ein Klick auf „Tag“ öffnet jetzt den Kalender – wie im Classroom-Manager. Leeren lässt sich das Datum im Kalender über „Löschen“ bzw. im Feld mit der Rücktaste.'],
   ['0.34','Datum pro Posten','Posten können jetzt ein Datum haben: in „Monat erfassen“ im kleinen Feld „Tag“ (z. B. 7 oder 7.12.), bei „+ Ausgabe“ mit heute vorausgefüllt, beim Import automatisch aus dem Kontoauszug (Kartenzahlungen: Kauftag). Bei schon erfassten Posten ergänzt ein erneuter Import das Datum. „Zuletzt erfasst“ zeigt das Datum.'],
