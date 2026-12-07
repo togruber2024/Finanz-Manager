@@ -1031,6 +1031,24 @@ html.ph-home:not(.ph-all) #ovGiro:not(:has(.spendcard)){display:none!important}
   .grid:is(.g4,.g3,.kpis)>.tile .val{font-size:20px!important;overflow-wrap:anywhere}
   .grid:is(.g4,.g3,.kpis)>.tile :is(.lbl,.delta){font-size:12px!important}
 }
+/* Bereichs-Pille (nur iPhone) */
+.ph-pill{display:none}
+@media (max-width:700px){
+  .top-inner .brand{flex:none!important}
+  .top-inner{flex-wrap:nowrap!important}
+  .ph-pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1 1 auto;min-width:0;height:40px;padding:0 12px;border:0;border-radius:12px;background:var(--ui-tabs);color:var(--ui-ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+  .ph-pill span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ph-pill svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+  .top-inner #quickAdd{margin-left:0!important}
+  #pillMenu button.on{background:var(--ui-pale);font-weight:650}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ph-pill{background:var(--surface-2);color:var(--ink)}
+}
+.hdr-tools .bk-ic{display:none}
+@media (max-width:480px){
+  .hdr-tools .ht-text:not(.ok) .lbl{display:none}
+  .hdr-tools .ht-text:not(.ok) .bk-ic{display:block;width:21px;height:21px}
+  .hdr-tools .ht-text{padding:0 4px 0 6px!important;gap:2px!important}
+}
 
 </style>
 </head>
@@ -1055,7 +1073,7 @@ html.ph-home:not(.ph-all) #ovGiro:not(:has(.spendcard)){display:none!important}
     <button class="ht" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <button type="button" class="ht" id="printBtn" title="Drucken (⌘P)" aria-label="Drucken"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14.5h10V21H7z"/><path d="M17 12h.01"/></svg></button>
     <span class="ht-sep"></span>
-    <button type="button" class="ht-text" id="backupBtn" aria-haspopup="menu" title="Backup"><span class="lbl">Backup</span><svg class="hi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button type="button" class="ht-text" id="backupBtn" aria-haspopup="menu" title="Backup"><svg class="hi bk-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="lbl">Backup</span><svg class="hi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   
 </div></header>
@@ -1520,7 +1538,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 115; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 116; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1705,6 +1723,17 @@ document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))c
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
 addEventListener('resize',closeTabMenu);
 
+// iPhone: Bereichs-Pille oben links (wie die Klassen-Pille im Classroom-Manager) – zeigt, wo du bist; bei „Auswertungen“ öffnet ein Tipp die Unterbereiche
+const PILLN={overview:'Übersicht',month:'Buchungen',search:'Suche',pay:'Gehalt & Steuer',wealth:'Vermögen',import:'Import',data:'Daten'};
+function rPill(){let p=$('#phPill');if(!p){p=document.createElement('button');p.type='button';p.id='phPill';p.className='ph-pill';$('.top-inner .brand').after(p);
+    p.onclick=e=>{e.stopPropagation();const g=groupOf(VIEW);const sub=g?GROUPS[g].filter(x=>!isHidden(x)):[];let m=$('#pillMenu');
+      if(sub.length<2){scrollTo({top:0,behavior:'smooth'});return}
+      if(!m){m=document.createElement('div');m.id='pillMenu';m.className='tabmenu bkmenu';m.hidden=true;document.body.append(m);document.addEventListener('click',ev=>{if(!ev.target.closest('#pillMenu,#phPill'))m.hidden=true})}
+      if(!m.hidden){m.hidden=true;return}
+      m.innerHTML=sub.map(x=>`<button type="button" data-pv="${x}"${x===VIEW?' class="on"':''}>${SUBN[x]}</button>`).join('');m.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{m.hidden=true;show(b.dataset.pv)});
+      const r=p.getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+8)+'px';m.style.left=Math.max(8,r.left)+'px'}}
+  const g=groupOf(VIEW);const many=g&&GROUPS[g].filter(x=>!isHidden(x)).length>1&&g!=='book';
+  p.innerHTML=`<span>${esc(SUBN[VIEW]&&g==='ana'?SUBN[VIEW]:(PILLN[VIEW]||SUBN[VIEW]||''))}</span>${many?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>':''}`;}
 function show(v){
   if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
   $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
@@ -1712,7 +1741,7 @@ function show(v){
   sn.innerHTML=sub.length<2?'':`<div class="subnav-in">${sub.map(x=>`<button type="button" data-v="${x}" class="${x===v?'active':''}">${SUBN[x]}</button>`).join('')}</div>`;
   {const a=sn.querySelector('.active'),w=sn.querySelector('.subnav-in');if(a&&w)w.scrollLeft=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2}
   $$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
-  scrollTo(0,0); render(); alignSheetX(); savePos(); $('#tipBubble')?.remove(); setTimeout(showTip,600);
+  scrollTo(0,0); render(); alignSheetX(); savePos(); rPill(); $('#tipBubble')?.remove(); setTimeout(showTip,600);
 }
 const syncHdr=()=>document.documentElement.style.setProperty('--hdr-h',$('header.top').offsetHeight+'px');addEventListener('resize',syncHdr);setTimeout(syncHdr,0);
 function alignSheetX(){$$('section.sheet.active').forEach(s=>{const h=s.querySelector(':scope>h1');if(h)s.style.setProperty('--sx-top',(h.offsetTop+(h.offsetHeight-34)/2)+'px')})}
@@ -1724,7 +1753,7 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
 // Legenden grundsätzlich unter das Diagramm
 function legendsBelow(){$$('.legend').forEach(l=>{const n=l.nextElementSibling;if(n&&n.classList.contains('chart')){n.after(l);l.classList.add('below')}})}
-function render(){if(!S)return;({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
+function render(){if(!S)return;try{rPill()}catch(e){}({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeColor();render()});
 
 // ---------- ÜBERSICHT ----------
@@ -4357,6 +4386,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.16','Bereichs-Pille','Am iPhone steht oben neben dem App-Symbol jetzt der gerade geöffnete Bereich als graue Pille – wie die Klassen-Pille im Classroom-Manager. Bei den Auswertungen öffnet ein Tipp die Unterbereiche (Einblicke, Fixkosten …). Damit Platz ist, zeigt „Backup“ am iPhone nur noch den Pfeil ⬇.'],
   ['1.15','Kacheln 2 × 2 am iPhone','Am iPhone stehen die Kennzahl-Kacheln jetzt überall – auch bei Vermögen, Gehalt, Buchungen und Auswertungen – zu zweit nebeneinander wie in der Übersicht.'],
   ['1.14','iPhone, iPad und mehr Sicherheit','Am iPhone ist die Übersicht jetzt eine schlanke Startseite für unterwegs: große Knöpfe „Ausgabe“ und „Geld zurück“, Budgets des Monats mit Tagesmarke, Ausgaben im Vergleich und die letzten Posten – Monatsabschluss, Hinweise und Diagramme auf Wunsch. Am iPad (hochkant) bleiben Kacheln und Karten wie am Mac nebeneinander. Die Leiste unten am iPhone hat jetzt Höhe, Abstände und Symbolgröße des Classroom-Managers. Gelöschte Posten lassen sich sofort rückgängig machen, auffällige Beträge (z. B. Tippfehler wie 1.250 statt 12,50 €) fragen nach. Werte aus Kontoauszug und Gehaltsmitteilung verändert die App nie selbst.'],
   ['1.13','Volle Breite','Die App nutzt jetzt wie der Classroom-Manager die ganze Fensterbreite – mit denselben schmalen Rändern (12 Pixel). Diagramme und Kacheln werden auf großen Bildschirmen breiter.'],
