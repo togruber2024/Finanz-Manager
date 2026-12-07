@@ -382,6 +382,12 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .payrow>.card:last-child #pList{flex:1 1 auto;height:0;min-height:220px;overflow-y:auto}
 .payrow #pList th{position:sticky;top:0;background:var(--surface);z-index:1}
 @media (max-width:1100px){.payrow>.card:last-child #pList{height:auto;max-height:420px}}
+/* Einblicke */
+.ins-h{font-size:17px;margin:6px 0 12px}
+.ins{display:flex;gap:14px;align-items:flex-start}
+.ins-ic{font-size:24px;line-height:1;flex-shrink:0;width:32px;text-align:center}
+.ins-b h3{font-size:15px;margin:0 0 4px}
+.ins-b p{margin:0 0 8px;font-size:14px;line-height:1.55;text-align:left}
 
 </style>
 </head>
@@ -390,6 +396,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
   <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png" alt=""></button>Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div>
   <nav class="tabs" id="tabs">
     <button data-v="overview" class="active">Übersicht</button>
+    <button data-v="insights">Einblicke</button>
     <button data-v="month">Monat erfassen</button>
     <button data-v="import">Import</button>
     <button data-v="pay">Gehalt</button>
@@ -424,6 +431,13 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
     <div class="card"><div class="head"><div><h2>Wohin das Geld fließt</h2><p class="desc">Alle Gruppen im gewählten Zeitraum, sortiert nach Betrag</p></div></div><div id="ovShare"></div></div>
     <div class="card"><div class="head"><div><h2>Auffälligkeiten</h2><p class="desc">Automatisch erkannt im gewählten Zeitraum</p></div></div><ul class="insights" id="ovInsights"></ul></div>
   </div>
+</section>
+
+<!-- EINBLICKE -->
+<section class="view" id="v-insights">
+  <h1>Einblicke</h1>
+  <p class="sub">Was sich in deinen Finanzen gerade tut – automatisch aus deinen Daten berechnet, mit Hinweisen, wo sich ein Blick lohnt. Grundlage sind die abgeschlossenen Monate.</p>
+  <div id="insList"></div>
 </section>
 
 <!-- MONAT -->
@@ -551,7 +565,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
     <button class="btn" id="sCsv">CSV exportieren</button>
   </div>
   <div class="grid g4 kpis" id="sKpis"></div>
-  <div class="card mb"><h2>Verlauf der Treffer</h2><p class="desc" id="sChartDesc">Summe pro Monat</p><div class="chart short"><canvas id="cSearch"></canvas></div></div>
+  <div class="card mb"><h2>Ausgaben pro Monat</h2><p class="desc" id="sChartDesc"></p><div class="chart short"><canvas id="cSearch"></canvas></div></div>
   <div class="card"><div class="scroll" style="max-height:600px"><table id="sTbl"></table></div></div>
 </section>
 
@@ -821,7 +835,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 47; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 48; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1007,7 +1021,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#tabMenu,#tabMore'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
 addEventListener('resize',()=>{closeTabMenu();fitTabs()});
 function show(v){VIEW=v;$$('#tabs button[data-v]').forEach(b=>b.classList.toggle('active',b.dataset.v===v));$$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));fitTabs();render()}
-function render(){if(!S)return;({overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
+function render(){if(!S)return;({insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent()}if(VIEW==='pay')rTaxPrev();rBackupBanner()}
 $('#themeBtn').onclick=()=>{
   const cur=document.documentElement.dataset.theme;
   const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
@@ -1586,14 +1600,16 @@ function searchResults(){
 function rSearch(){
   if(!$('#sCat').options.length) initSearch();
   const r=searchResults();
-  const tot=sum(r.map(t=>t.amt)); const yms=[...new Set(r.map(t=>t.ym))];
-  $('#sKpis').innerHTML=kpi('Treffer',fnum(r.length))+kpi('Summe',fmt(tot))+kpi('Ø pro Posten',fmt(r.length?tot/r.length:0))+kpi('Ø pro Monat (mit Treffern)',fmt(yms.length?tot/yms.length:0),`${yms.length} Monate`);
-  const L=agg().list.filter(o=>o.inc||o.exp); const by={};r.forEach(t=>by[t.ym]=(by[t.ym]||0)+t.amt);
-  const cnt={};r.forEach(t=>cnt[t.ym]=(cnt[t.ym]||0)+1);
+  const onlyIn=$('#sCat').value==='verkauf', W=onlyIn?'Verkaufserlöse':'Ausgaben';
+  const rs=onlyIn?r:r.filter(t=>t.cat!=='verkauf'&&t.cat!=='steuer');
+  const tot=sum(rs.map(t=>t.amt)); const yms=[...new Set(rs.map(t=>t.ym))];
+  $('#sKpis').innerHTML=kpi('Treffer',fnum(r.length),r.length!==rs.length?`davon ${fnum(r.length-rs.length)} Verkäufe/Steuer-Notizen (nicht in ${W})`:'')+kpi(W,fmt(tot))+kpi('Ø pro Posten',fmt(rs.length?tot/rs.length:0))+kpi('Ø pro Monat (mit Treffern)',fmt(yms.length?tot/yms.length:0),`${yms.length} Monate`);
+  const L=agg().list.filter(o=>o.inc||o.exp); const by={};rs.forEach(t=>by[t.ym]=(by[t.ym]||0)+t.amt);
+  const cnt={};rs.forEach(t=>cnt[t.ym]=(cnt[t.ym]||0)+1);
   const q=$('#sQ').value.trim(), fil=[q?`„${q}“`:'',$('#sCat').value?CATN[$('#sCat').value]:'',$('#sFlag').value?(FLAGS.find(f=>f[0]===$('#sFlag').value)||[])[2]:'',$('#sYear').value,($('#sMin').value||$('#sMax').value)?`Betrag ${$('#sMin').value||'…'} bis ${$('#sMax').value||'…'} €`:''].filter(Boolean);
   const avgM=L.length?sum(L.map(o=>by[o.ym]||0))/L.length:0;
-  $('#sChartDesc').innerHTML=fil.length?`Jede Säule = was du im Monat für <b>${esc(fil.join(' · '))}</b> ausgegeben hast (Summe der gefundenen Posten). Gestrichelt: Durchschnitt pro Monat (${fmt0(avgM)}).`:`Noch kein Suchbegriff – jede Säule zeigt daher <b>alle Posten eines Monats</b>, also deine gesamten Ausgaben. Gib oben z. B. „Döner“ ein, dann siehst du, wie viel du jeden Monat dafür ausgibst.`;
-  chart('cSearch',{type:'bar',data:{labels:L.map(o=>ymLabel(o.ym)),datasets:[{type:'line',label:'Ø pro Monat',data:L.map(()=>r2(avgM)),borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,order:0},{label:'Summe',data:L.map(o=>by[o.ym]||0),backgroundColor:css('--s1'),...barStyle,order:1}]},
+  $('#sChartDesc').innerHTML=fil.length?`${W} pro Monat für <b>${esc(fil.join(' · '))}</b>. Gestrichelt: Durchschnitt pro Monat (${fmt0(avgM)}).`:`Ohne Suchbegriff: deine <b>gesamten Ausgaben</b> pro Monat. Gib oben z. B. „Döner“ ein, dann siehst du, wie viel du jeden Monat dafür ausgibst.`;
+  chart('cSearch',{type:'bar',data:{labels:L.map(o=>ymLabel(o.ym)),datasets:[{type:'line',label:'Ø pro Monat',data:L.map(()=>r2(avgM)),borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,order:0},{label:W,data:L.map(o=>by[o.ym]||0),backgroundColor:css('--s1'),...barStyle,order:1}]},
     options:baseOpts({plugins:tipFooter(items=>{const o=L[items[0].dataIndex];return cnt[o.ym]?[cnt[o.ym]+' Posten']:['keine Treffer']})})});
   const k=S_SORT.k,d=S_SORT.d; r.sort((a,b)=>(k==='amt'?a.amt-b.amt:k==='desc'?a.desc.localeCompare(b.desc):k==='cat'?a.cat.localeCompare(b.cat):a.ym.localeCompare(b.ym))*d);
   const th=(k,n,cls='')=>`<th class="${cls}" style="cursor:pointer" data-sort="${k}">${n}${S_SORT.k===k?(S_SORT.d>0?' ▲':' ▼'):''}</th>`;
@@ -2352,6 +2368,67 @@ document.addEventListener('click',e=>{if(!e.target.closest('#catMenu,[data-catme
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCatMenu()});
 addEventListener('scroll',closeCatMenu,{passive:true});
 
+
+// ---------- EINBLICKE: Trends & Hinweise ----------
+function rInsights(){
+  const el=$('#insList'); const A=agg(); const L=A.list.filter(o=>o.complete);
+  if(L.length<6){el.innerHTML='<p class="muted">Für Einblicke braucht die App mindestens 6 abgeschlossene Monate.</p>';return}
+  const last=L[L.length-1], l3=L.slice(-3), l6=L.slice(-6), p12=L.slice(-15,-3), l12=L.slice(-12), y12=L.slice(-24,-12);
+  const av=(arr,f)=>arr.length?avg(arr.map(f)):0, pc=(a,b)=>b?(a-b)/Math.abs(b):0;
+  const arrow=(d,goodDown=true)=>`<span class="${(d<=0)===goodDown?'up-good':'down-bad'}">${d>=0?'▲':'▼'} ${pct(Math.abs(d),0)}</span>`;
+  const T=[], R=[];
+  // 1 Ausgaben-Trend
+  {const a=av(l3,o=>o.exp), b=av(p12,o=>o.exp), d=pc(a,b);
+   T.push({ic:'📊',h:`Ausgaben zuletzt ${fmt0(a)} pro Monat`,t:`Ø der letzten 3 Monate (${ymLabel(l3[0].ym)}–${ymLabel(last.ym)}) gegenüber ${fmt0(b)} im Jahr davor: ${arrow(d)}.`+(Math.abs(d)>0.1?` Größter Treiber: ${(()=>{const c=CATS.map(c=>[c,av(l3,o=>o.cats[c.k]||0)-av(p12,o=>o.cats[c.k]||0)]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]))[0];return `<b>${c[0].n}</b> (${c[1]>=0?'+':'−'}${fmt0(Math.abs(c[1]))}/Monat)`})()}.`:'')});}
+  // 2 Sparquote
+  {const s1=sum(l12.map(o=>o.save))/Math.max(1,sum(l12.map(o=>o.inc))), s0=y12.length>=12?sum(y12.map(o=>o.save))/Math.max(1,sum(y12.map(o=>o.inc))):null;
+   T.push({ic:'💶',h:`Sparquote ${pct(s1,1)} in den letzten 12 Monaten`,t:`Das sind ${fmt0(sum(l12.map(o=>o.save)))} gespart, im Schnitt ${fmt0(av(l12,o=>o.save))} pro Monat.`+(s0!=null?` Im Jahr davor: ${pct(s0,1)} – ${s1>=s0?'<span class="up-good">besser</span>':'<span class="down-bad">schlechter</span>'} als vorher.`:'')});
+   if(s1<0.1) R.push({ic:'⚠️',h:'Sparquote unter 10 %',t:'In den letzten 12 Monaten blieb wenig übrig. Ein Blick auf die größten Gruppen unten zeigt, wo sich Spielraum ergibt.'});}
+  // 3 Jahresvergleich bis heute
+  {const y=String(new Date().getFullYear()), ytd=L.filter(o=>o.ym.startsWith(y)), prev=ytd.map(o=>A.months[(+y-1)+o.ym.slice(4)]).filter(o=>o&&o.complete);
+   if(ytd.length&&prev.length===ytd.length){const e1=sum(ytd.map(o=>o.exp)),e0=sum(prev.map(o=>o.exp)),s1=sum(ytd.map(o=>o.save)),s0=sum(prev.map(o=>o.save));
+    T.push({ic:'🗓️',h:`${y} bis ${MNL[+ytd[ytd.length-1].ym.slice(5)-1]}: ${fmt0(e1)} ausgegeben`,t:`Gleicher Zeitraum ${+y-1}: ${fmt0(e0)} (${arrow(pc(e1,e0))}). Gespart: ${fmt0(s1)} gegenüber ${fmt0(s0)}.`+(ytd.length<12?` Hochgerechnet aufs Jahr: etwa <b>${fmt0(s1/ytd.length*12)}</b> Ersparnis.`:'')});}}
+  // 4 Gruppen, die steigen / fallen (6 Monate vs. Jahr davor)
+  {const base=L.slice(-18,-6); if(base.length>=6){
+    const ch=CATS.map(c=>{const a=av(l6,o=>o.cats[c.k]||0),b=av(base,o=>o.cats[c.k]||0);return {c,a,b,d:a-b,r:pc(a,b)}}).filter(x=>Math.max(x.a,x.b)>=30);
+    const up=ch.filter(x=>x.d>15&&x.r>0.15).sort((a,b)=>b.d-a.d).slice(0,3), dn=ch.filter(x=>x.d<-15&&x.r<-0.15).sort((a,b)=>a.d-b.d).slice(0,3);
+    if(up.length)T.push({ic:'🔺',h:'Gestiegen (letzte 6 Monate)',t:up.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>'),go:['search',up[0].c.k]});
+    if(dn.length)T.push({ic:'🔻',h:'Gesunken (letzte 6 Monate)',t:dn.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>')});
+    for(const x of up.filter(x=>x.r>0.4&&x.d>40).slice(0,2)) R.push({ic:'🎯',h:`${x.c.n} im Blick behalten`,t:`Liegt seit einem halben Jahr ${pct(x.r,0)} über dem Vorjahr. Ein Monatsbudget von etwa ${fmt0(Math.ceil(x.b/10)*10)} würde dich warnen, wenn es wieder mehr wird.`,go:['budget']});
+  }}
+  // 5 Abos & Verträge
+  {const recent=S.tx.filter(t=>t.fix&&l3.some(o=>o.ym===t.ym)); const byK=new Map();
+   for(const t of recent){const k=normKey(t.desc);const o=byK.get(k)||{desc:t.desc,cat:t.cat,s:0,m:new Set()};o.s+=t.amt;o.m.add(t.ym);byK.set(k,o)}
+   const fixM=sum([...byK.values()].map(o=>o.s))/3, abos=[...byK.values()].filter(o=>o.cat==='abos').sort((a,b)=>b.s-a.s);
+   const fixY=av(y12.length?y12:l12,o=>o.fix);
+   T.push({ic:'🔁',h:`Verträge & Abos: ${fmt0(fixM)} pro Monat`,t:`Das sind <b>${fmt0(fixM*12)} im Jahr</b>.`+(fixY?` Vor einem Jahr waren es ${fmt0(fixY)} pro Monat (${arrow(pc(fixM,fixY))}).`:'')+(abos.length?` Abos & Kommunikation: `+abos.slice(0,8).map(o=>`${esc(o.desc)} ${fmt(o.s/3)}`).join(' · '):''),go:['fixed']});
+   const small=abos.filter(o=>o.s/3<15); if(small.length>=4) R.push({ic:'✂️',h:`${small.length} kleine Abos`,t:`Zusammen ${fmt0(sum(small.map(o=>o.s))/3*12)} im Jahr: ${small.map(o=>esc(o.desc)).join(', ')}. Kleine Beträge fallen kaum auf – lohnt sich ein kurzer Check, ob du alle noch nutzt?`});}
+  // 6 Online-Anteil
+  {const o1=sum(l6.map(o=>o.online))/Math.max(1,sum(l6.map(o=>o.exp))), o0=y12.length?sum(L.slice(-18,-6).map(o=>o.online))/Math.max(1,sum(L.slice(-18,-6).map(o=>o.exp))):null;
+   T.push({ic:'🛒',h:`Online gekauft: ${pct(o1,0)} der Ausgaben`,t:`In den letzten 6 Monaten ${fmt0(sum(l6.map(o=>o.online)))}.`+(o0!=null?` Im halben Jahr davor ${pct(o0,0)}.`:''),go:['searchflag','online']});}
+  // 7 Tanken
+  {const f=m=>sum(S.tx.filter(t=>t.fuel&&t.ym===m.ym).map(t=>t.amt)); const a=av(l6,f), b=av(L.slice(-18,-6),f);
+   if(a||b) T.push({ic:'⛽',h:`Tanken: ${fmt0(a)} pro Monat`,t:`Ø der letzten 6 Monate, vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['searchflag','fuel']});}
+  // 8 Größte Einzelposten zuletzt
+  {const ys=new Set(l3.map(o=>o.ym)); const big=S.tx.filter(t=>ys.has(t.ym)&&!t.fix&&CATS.some(c=>c.k===t.cat)).sort((a,b)=>b.amt-a.amt).slice(0,4);
+   if(big.length) T.push({ic:'💸',h:'Größte Einzelausgaben (letzte 3 Monate)',t:big.map(t=>`${esc(t.desc)} <b>${fmt0(t.amt)}</b> <span class="muted">(${ymLabel(t.ym)}, ${CATN[t.cat]})</span>`).join('<br>')});}
+  // 9 Vermögen
+  {const w=wealthSeries(); const lw=w[w.length-1]; const w12=lw&&w.find(x=>x.date===(+lw.date.slice(0,4)-1)+lw.date.slice(4));
+   if(lw&&w12) T.push({ic:'📈',h:`Nettovermögen ${fmt0(lw.total)}`,t:`In 12 Monaten ${lw.total>=w12.total?'+':'−'}${fmt0(Math.abs(lw.total-w12.total))} (${arrow(pc(lw.total,w12.total),false)}). Davon aus Ersparnis etwa ${fmt0(sum(l12.map(o=>o.save)))}, der Rest aus Wertänderungen und Zinsen.`,go:['wealth']});}
+  // 10 Puffer auf dem Girokonto
+  {const keys=Object.keys(S.giro||{}).sort().filter(k=>k>=l6[0].ym+'-01'); if(keys.length>20){const g=avg(keys.map(k=>S.giro[k])), m=av(l6,o=>o.exp);
+   T.push({ic:'🏦',h:`Girokonto im Schnitt ${fmt0(g)}`,t:`Das entspricht etwa <b>${(g/m).toFixed(1).replace('.',',')} Monatsausgaben</b> (Ø der letzten 6 Monate).`});}}
+  // 11 Lebensmittel (Preisentwicklung im Alltag)
+  {const a=av(l6,o=>o.cats.lebensmittel||0), b=av(L.slice(-18,-6),o=>o.cats.lebensmittel||0);
+   if(a&&b) T.push({ic:'🧺',h:`Lebensmittel & Drogerie: ${fmt0(a)} pro Monat`,t:`Ein Jahr vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['search','lebensmittel']});}
+  const card=x=>`<div class="card ins"><div class="ins-ic">${x.ic}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>Ansehen ›</button>`:''}</div></div>`;
+  el.innerHTML=`<h2 class="ins-h">Trends</h2><div class="grid g2 mb">${T.map(card).join('')}</div>`+(R.length?`<h2 class="ins-h">Hinweise</h2><div class="grid g2 mb">${R.map(card).join('')}</div>`:'')+`<p class="small muted">Stand: abgeschlossene Monate bis ${ymLong(last.ym)}. Die Hinweise sind Beobachtungen aus deinen Zahlen, keine Finanzberatung.</p>`;
+  el.querySelectorAll('[data-insgo]').forEach(b=>b.onclick=()=>{const [v,a]=JSON.parse(b.dataset.insgo);
+    if(v==='search'){show('search');$('#sQ').value='';$('#sFlag').value='';$('#sCat').value=a||'';rSearch()}
+    else if(v==='searchflag'){show('search');$('#sQ').value='';$('#sCat').value='';$('#sFlag').value=a;rSearch()}
+    else show(v)});
+}
+
 // ---------- Sicherungs-Erinnerung ----------
 function backupDue(){
   if(!S||!S.tx||!S.tx.length) return null;
@@ -2662,6 +2739,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.48','Einblicke & klarere Suche','Neuer Reiter „Einblicke“: Trends (Ausgaben, Sparquote, Jahresvergleich, steigende und sinkende Gruppen, Verträge & Abos, Online-Anteil, Tanken, große Einzelausgaben, Vermögen, Girokonto-Puffer, Lebensmittel) und Hinweise, wo sich ein Blick lohnt. In der Suche heißt es jetzt „Ausgaben“ statt „Summe“; Verkäufe und Steuer-Notizen zählen dort nicht mit.'],
   ['0.47','Suche: Diagramm erklärt','Unter „Verlauf der Treffer“ steht jetzt, was die Säulen zeigen – passend zum Suchbegriff und den Filtern –, dazu eine gestrichelte Durchschnittslinie und die Anzahl der Posten im Tooltip.'],
   ['0.46','Abrechnungen scrollen','Die Liste der Abrechnungen ist so hoch wie das Diagramm daneben und scrollt in sich; die Spaltenköpfe bleiben stehen.'],
   ['0.45','Abrechnungen breiter','Im Reiter „Gehalt“ ist die Liste der Abrechnungen breiter, damit alle Werte in eine Zeile passen.'],
