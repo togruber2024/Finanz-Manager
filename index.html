@@ -701,6 +701,8 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 @media(max-width:700px){.dhub{grid-template-columns:1fr}}
 @media (max-width:1480px) and (min-width:701px){.top-inner #quickAdd .lbl{display:none}.top-inner #quickAdd{padding:0 10px}}
 .top-inner .hdr-tools #bellBtn,.top-inner .hdr-tools #bellBtn .hi{color:#2f5f9b}:root[data-theme="dark"] .top-inner .hdr-tools #bellBtn,:root[data-theme="dark"] .top-inner .hdr-tools #bellBtn .hi{color:#8fb3e6}
+.bkmenu button:focus{outline:none}.bkmenu button:focus-visible{outline:none;background:#eef3fa}
+.chk-extra{border-top:1px solid var(--line);margin-top:14px}
 
 </style>
 </head>
@@ -724,7 +726,6 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <button type="button" class="ht" id="pvBtn" title="Datenschutz-Modus: Beträge unkenntlich machen" aria-label="Datenschutz-Modus"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="ht" id="undoBtn" title="Rückgängig" aria-label="Rückgängig" disabled><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
     <span class="ht-sep"></span>
-    <button type="button" class="ht" id="importBtn" title="Dateien öffnen: Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung, Backup" aria-label="Dateien öffnen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg></button>
     <button type="button" class="ht-text" id="backupBtn" aria-haspopup="menu" title="Backup"><span class="lbl">Backup</span><svg class="hi chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -830,13 +831,14 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     </div>
   </div>
   </details>
+    <div class="card mb" id="mNotes"><div class="head"><div><h2>Notizen</h2><p class="desc">Zu einem Monat, z. B. „2x Urlaub“ – erscheinen in den Diagramm-Tooltips, werden aber nicht mitgerechnet</p></div><button class="btn sm" id="dEvAdd">+ Notiz</button></div><div class="scroll" id="dEvents"></div></div>
 </section>
 
 <!-- IMPORT -->
 <section class="view sheet" id="v-import">
   <button type="button" class="sheetx" data-close title="Schließen">✕</button>
   <h1>Import & Zuordnungen</h1>
-  <p class="sub">Kontoauszüge (PDF/CSV), PayPal- und Amazon-Listen sowie Gehaltsmitteilungen öffnest du mit ⬆ oben rechts oder ziehst sie ins Fenster. Hier prüfst du importierte Buchungen und siehst, wie die App zuordnet.</p>
+  <p class="sub">Kontoauszüge (PDF/CSV), PayPal- und Amazon-Listen sowie Gehaltsmitteilungen öffnest du mit „Dateien öffnen …“ oder ziehst sie einfach ins Fenster. Hier prüfst du importierte Buchungen und siehst, wie die App zuordnet.</p>
   <label class="drop" id="iDrop"><input type="file" id="iFile" accept=".pdf,.csv,.CSV,application/pdf,text/csv" multiple hidden>
     <div><b>Dateien hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">PDF-Kontoauszug oder CSV · dazu gern den PayPal-Aktivitätsbericht und die Amazon-Bestellliste (CSV) · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div><div class="small muted" id="iPP" style="margin-top:4px"></div></label>
   <div id="iWork" style="display:none">
@@ -855,7 +857,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   <div class="grid g2">
     <div class="card"><h2>So funktioniert die Zuordnung</h2>
       <ul class="small" style="margin:8px 0 0;padding-left:18px;color:var(--ink-2)">
-        <li><b>Dateien öffnen</b>: ⬆ oben rechts oder Datei einfach ins Fenster ziehen. Die App erkennt selbst: Kontoauszug (PDF) und DKB-CSV landen hier zur Prüfung, Gehaltsmitteilungen bei „Gehalt & Steuer“, Backups werden geladen.</li>
+        <li><b>Dateien öffnen</b>: „Dateien öffnen …“, „Backup ⌄ → Wiederherstellen …“ oder Datei einfach ins Fenster ziehen. Die App erkennt selbst: Kontoauszug (PDF) und DKB-CSV landen hier zur Prüfung, Gehaltsmitteilungen bei „Gehalt & Steuer“, Backups werden geladen.</li>
         <li><b>Gelernte Händler</b> (z. B. Famila → Lebensmittel & Drogerie) werden automatisch vorgeschlagen; jede Korrektur merkt sich die App.</li>
         <li><b>Verträge</b> (Miete, Debeka, Unterhalt …) laufen über die Fixkosten‑Vorlage und werden nicht doppelt übernommen. Weicht ein Betrag ab, steht ein Hinweis daneben.</li>
         <li><b>Gehalt</b> wird ins Gehaltsfeld des richtigen Monats eingetragen (Bezüge für den Folgemonat).</li>
@@ -864,6 +866,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
         <li><b>PayPal</b>: Mit dem PayPal-Aktivitätsbericht (CSV) erkennt die App Händler und – wo PayPal ihn mitliefert – den Artikel und schlägt ihn als Beschreibung vor. Einfach zusammen mit dem Kontoauszug öffnen.</li><li><b>Gehaltsmitteilung</b>: gescannte PDF mit Texterkennung oder Foto – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau. Alles bleibt auf diesem Gerät.</li><li><b>Amazon</b>: Mit der Amazon-Bestellliste („Order History.csv“ aus „Deine Daten anfordern“) findet die App über die Bestellnummer im Kontoauszug den gekauften Artikel und schlägt ihn als Beschreibung vor.</li>
       </ul></div>
     <div class="card"><div class="head"><div><h2>Gelernte Zuordnungen</h2><p class="desc" id="iRulesDesc"></p></div><input type="search" id="iRuleQ" placeholder="Händler suchen …" style="width:180px"></div><div class="scroll" id="iRules"></div></div>
+    <div class="card"><h2>Eigene Namen (für Umbuchungen)</h2><p class="desc mb">Überweisungen an diese Namen gelten beim Import als Umbuchung zwischen eigenen Konten.</p><input type="text" id="dOwn" style="width:100%"></div>
   </div>
   </div>
 </section>
@@ -871,7 +874,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 <!-- GEHALT -->
 <section class="view" id="v-pay">
   <h1>Gehalt & Lohnabrechnungen</h1>
-  <p class="sub">Gehaltsmitteilungen (gescannte PDF) öffnest du mit ⬆ oben rechts oder ziehst sie ins Fenster – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau.</p>
+  <p class="sub">Gehaltsmitteilungen (gescannte PDF) ziehst du einfach ins Fenster oder öffnest sie unter Import mit „Dateien öffnen …“ – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau.</p>
   <label class="drop" id="pDrop"><input type="file" id="pFile" accept=".pdf,application/pdf,image/*" multiple hidden>
     <div><b>Gehaltsmitteilung hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">Gescannte PDF mit Texterkennung · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div></label>
   <div class="grid g4 kpis" id="pKpis"></div>
@@ -880,6 +883,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <div class="card"><div class="head"><div><h2>Abrechnungen</h2><p class="desc">✓ = Überweisungsbetrag stimmt mit dem Gehalt im Monat überein</p></div></div><div class="scroll" id="pList"></div></div>
   </div>
   <div class="card mb"><div class="head"><div><h2>Steuerjahr</h2><p class="desc">Zusammenstellung für die Steuererklärung: Arbeitslohn und Lohnsteuer, Werbungskosten, Versicherungen, Gesundheit, Steuerbescheid</p></div><div class="flex"><select id="pTaxY"></select><button class="btn" id="pTaxShow">Ansehen & drucken</button><button class="btn" id="pTaxXlsx">Excel</button></div></div><div id="pTaxPrev"></div></div>
+    <div class="card mb" id="pTaxCard"><h2>Steuererstattungen / ‑nachzahlungen</h2><p class="desc mb">Pro Steuerjahr (negativ = Nachzahlung). Wird im Jahresvergleich anteilig als „bereinigte Ersparnis“ berücksichtigt.</p><div id="dTax"></div><div class="flex" style="margin-top:8px"><input type="number" id="dTaxY" data-plain placeholder="Jahr" style="width:90px"><input type="number" step="0.01" id="dTaxA" placeholder="Betrag €" style="width:120px"><button class="btn sm" id="dTaxAdd">Hinzufügen</button></div></div>
 </section>
 
 <!-- ANALYSEN -->
@@ -1009,7 +1013,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     <button type="button" class="dhub-b" id="dhImp"><b>Import & Zuordnungen</b><span>Kontoauszüge, PayPal, Amazon, Regeln für Kategorien</span></button>
     <button type="button" class="dhub-b" id="dhChk"><b>Daten prüfen</b><span>Doppelte, fehlende und auffällige Posten finden</span></button>
   </div>
-  <div class="grid g2 mb">
+  <div class="mb">
     <div class="card"><h2>Speicherung & Sicherung</h2>
       <p class="desc mb">Die App speichert alle Änderungen automatisch im Browser – nur auf diesem Gerät. Die App‑Datei selbst enthält keine Finanzdaten. Sichere regelmäßig ein Backup (auch zum Übertragen auf ein anderes Gerät).</p>
       <div class="flex mb"><button class="btn primary" id="dExport">Backup sichern …</button><button class="btn" id="dXlsx">Excel-Export</button><label class="btn">Sicherung laden …<input type="file" id="dImport" accept=".html,.xlsx,.json,text/html,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
@@ -1017,12 +1021,6 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
       <div class="flex mb"><button class="btn" id="dCsv">Alle Posten als CSV</button><button class="btn danger" id="dReset">Alle Daten löschen</button></div>
       <div class="note" id="dInfo"></div>
     </div>
-    <div class="card"><h2>Steuererstattungen / ‑nachzahlungen</h2><p class="desc mb">Pro Steuerjahr (negativ = Nachzahlung). Wird im Jahresvergleich anteilig als „bereinigte Ersparnis“ berücksichtigt.</p><div id="dTax"></div><div class="flex" style="margin-top:8px"><input type="number" id="dTaxY" data-plain placeholder="Jahr" style="width:90px"><input type="number" step="0.01" id="dTaxA" placeholder="Betrag €" style="width:120px"><button class="btn sm" id="dTaxAdd">Hinzufügen</button></div>
-      <h2 style="margin-top:18px">Eigene Namen (für Umbuchungen)</h2><p class="desc mb">Überweisungen an diese Namen gelten beim Import als Umbuchung zwischen eigenen Konten.</p><input type="text" id="dOwn" style="width:100%"></div>
-  </div>
-  <div class="grid g2">
-    <div class="card"><div class="head"><div><h2>Datenprüfung</h2><p class="desc">Hinweise aus dem Excel‑Import und der Umstellung auf die neuen Gruppen</p></div><button class="btn sm" id="dSort">„Sonstiges“ nachsortieren …</button></div><div id="dChecks"></div></div>
-    <div class="card"><div class="head"><div><h2>Ereignisse & Notizen</h2><p class="desc">Werden in Diagramm‑Tooltips angezeigt, aber nicht mitgerechnet</p></div><button class="btn sm" id="dEvAdd">+ Notiz</button></div><div class="scroll" id="dEvents"></div></div>
   </div>
 </section>
 </main>
@@ -1197,7 +1195,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 89; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 90; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1383,7 +1381,6 @@ addEventListener('resize',closeTabMenu);
 function show(v){
   if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
   $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
-  $('#importBtn').classList.toggle('on',v==='import');
   const sub=g&&g!=='book'?GROUPS[g].filter(x=>!isHidden(x)):[]; const sn=$('#subnav'); sn.hidden=sub.length<2;
   sn.innerHTML=sub.length<2?'':`<div class="subnav-in">${sub.map(x=>`<button type="button" data-v="${x}" class="${x===v?'active':''}">${SUBN[x]}</button>`).join('')}</div>`;
   {const a=sn.querySelector('.active'),w=sn.querySelector('.subnav-in');if(a&&w)w.scrollLeft=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2}
@@ -1499,7 +1496,7 @@ function parseDay(s,ym){ // „7“, „7.12.“, „07.12.2026“ → ISO; ohne
   return `${y}-${mo}-${d}`;
 }
 function flagChips(t){return `<span class="flags">${t.tag?`<button type="button" class="fl on tagchip" data-catmenu="${t.id}" title="Projekt: ${esc(t.tag)}">#</button>`:''}${t.link?`<button type="button" class="fl on lk" data-catmenu="${t.id}" title="mit Gegenbuchung verknüpft">↔</button>`:''}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
-function rMonth(){
+function rMonth(){rMisc();
   const yms=allYms();
   if(!CUR_M||!yms.includes(CUR_M)) CUR_M=yms.includes(NOW_YM)?NOW_YM:(lastComplete()||yms[yms.length-1]);
   $('#mSel').innerHTML=yms.slice().reverse().map(y=>`<option value="${y}" ${y===CUR_M?'selected':''}>${ymLong(y)}</option>`).join('');
@@ -1746,7 +1743,7 @@ function impVisible(){
   return IMP.map((r,i)=>[r,i]).filter(([r])=>IMP_F==='all'||(IMP_F==='todo'&&(r.kind==='review'||r.kind==='check'))||(IMP_F==='take'&&r.act)||(IMP_F==='skip'&&!r.act));
 }
 function catOptions(sel){return ALLCATS.filter(c=>c.k!=='steuer').map(c=>`<option value="${c.k}" ${c.k===sel?'selected':''}>${c.n}</option>`).join('')}
-function rImport(){
+function rImport(){rMisc();
   if($("#iPP"))$("#iPP").textContent=[ppInfo(),amzInfo()].filter(Boolean).join(" · ");
   $('#iWork').style.display=IMP?'block':'none';
   $('#iInfo').style.display=IMP?'none':'';if($('#iPP2'))$('#iPP2').textContent=[ppInfo(),amzInfo()].filter(Boolean).join(' · ');
@@ -1891,7 +1888,7 @@ function ppFind(b){
   for(const e of S.paypal.list){if(PP_USED.has(e[0])||Math.abs(e[3]+b.amt)>=0.005)continue;const dist=(bd-new Date(e[2]+'T12:00:00'))/864e5;if(dist<-2||dist>8)continue;if(Math.abs(dist)<bdist){bdist=Math.abs(dist);best=e}}
   if(best)PP_USED.add(best[0]); return best;
 }
-function ppInfo(){const L=S.paypal?.list||[];return L.length?`PayPal-Daten: ${fnum(L.length)} Zahlungen (${ymLong(L[0][2].slice(0,7))} – ${ymLong(L[L.length-1][2].slice(0,7))})`:'Noch keine PayPal-Daten – PayPal-Aktivitätsbericht (CSV) mit ⬆ öffnen.'}
+function ppInfo(){const L=S.paypal?.list||[];return L.length?`PayPal-Daten: ${fnum(L.length)} Zahlungen (${ymLong(L[0][2].slice(0,7))} – ${ymLong(L[L.length-1][2].slice(0,7))})`:'Noch keine PayPal-Daten – PayPal-Aktivitätsbericht (CSV) öffnen oder ins Fenster ziehen.'}
 
 // ---------- Amazon-Bestellungen (Order History.csv aus „Deine Daten anfordern“) ----------
 // gespeichert schlank: S.amazon.list = [[Bestellnummer, Datum, [[Artikel, Betrag, Sendung, Abteilung], …]], …]
@@ -2241,17 +2238,19 @@ function rData(){
   let bytes=0;try{bytes=(localStorage.getItem(STORE)||'').length}catch(e){}
   $('#dInfo').innerHTML=`${fnum(n)} Posten · ${yms.length} Monate${yms.length?` (${ymLong(yms[0])} – ${ymLong(yms[yms.length-1])})`:''} · ${S.wealth.snaps.length} Vermögensstände · ${fnum(S.rules.length)} gelernte Händler · ${bytes?'im Browser gespeichert ('+fnum(bytes/1024)+' KB)':'nicht gespeichert'}`;
   $('#dLast').textContent=S.settings.lastBackup?'Letzte Sicherung: '+new Date(S.settings.lastBackup).toLocaleDateString('de-DE'):'Noch keine Sicherung aus dieser App erstellt.';
-  $('#dChecks').innerHTML='<table>'+(S.checks||[]).map(c=>`<tr><td class="muted small" style="white-space:nowrap">${esc(c.ym)}</td><td>${esc(c.text)}</td></tr>`).join('')+'</table>';
+  rMisc();
+}
+function rMisc(){if(!S)return;
   $('#dTax').innerHTML='<table><tr><th>Steuerjahr</th><th class="num">Betrag</th><th class="num">pro Monat</th><th></th></tr>'+Object.entries(S.taxes).sort().map(([y,v])=>`<tr><td>${y}</td><td class="num ${v<0?'down-bad':''}">${fmt(v)}</td><td class="num muted">${fmt(v/12)}</td><td class="right"><button class="btn sm danger" data-taxdel="${y}">×</button></td></tr>`).join('')+'</table>';
   $('#dOwn').value=(S.settings.ownNames||[]).join(', ');
   $('#dEvents').innerHTML='<table>'+(S.events||[]).slice().sort((a,b)=>b.ym.localeCompare(a.ym)).map(e=>`<tr><td class="muted small">${ymLabel(e.ym)}</td><td>${esc(e.text)}</td><td class="num">${e.amt!=null?fmt(e.amt):''}</td><td class="right"><button class="btn sm danger" data-evdel="${S.events.indexOf(e)}">×</button></td></tr>`).join('')+'</table>';
 }
 $('#dOwn').addEventListener('change',e=>{S.settings.ownNames=e.target.value.split(',').map(s=>s.trim()).filter(Boolean);save()});
-$('#dTax').addEventListener('click',e=>{const b=e.target.closest('[data-taxdel]');if(b){delete S.taxes[b.dataset.taxdel];save();rData()}});
-$('#dTaxAdd').onclick=()=>{const y=$('#dTaxY').value,a=parseFloat($('#dTaxA').value);if(!y||isNaN(a))return;S.taxes[y]=a;save();rData()};
-$('#dEvents').addEventListener('click',e=>{const b=e.target.closest('[data-evdel]');if(b){S.events.splice(+b.dataset.evdel,1);save();rData()}});
-$('#dEvAdd').onclick=()=>openDlg(`<h2>Notiz / Ereignis</h2><div class="formrow"><label>Monat</label><input type="month" name="ym" value="${lastComplete()||NOW_YM}"></div><div class="formrow"><label>Text</label><input type="text" name="text"></div><div class="formrow"><label>Betrag (optional)</label><input type="number" step="0.01" name="amt"></div>`,
-  [['Abbrechen'],['Speichern','primary',f=>{if(!f.text.value.trim())return;S.events.push({ym:f.ym.value,text:f.text.value.trim(),amt:f.amt.value===''?null:+f.amt.value});save();rData()}]]);
+$('#dTax').addEventListener('click',e=>{const b=e.target.closest('[data-taxdel]');if(b){delete S.taxes[b.dataset.taxdel];save();rMisc()}});
+$('#dTaxAdd').onclick=()=>{const y=$('#dTaxY').value,a=parseFloat($('#dTaxA').value);if(!y||isNaN(a))return;S.taxes[y]=a;save();rMisc()};
+$('#dEvents').addEventListener('click',e=>{const b=e.target.closest('[data-evdel]');if(b){S.events.splice(+b.dataset.evdel,1);save();rMisc()}});
+$('#dEvAdd').onclick=()=>openDlg(`<h2>Notiz / Ereignis</h2><div class="formrow"><label>Monat</label><input type="month" name="ym" value="${(VIEW==='month'&&CUR_M)||lastComplete()||NOW_YM}"></div><div class="formrow"><label>Text</label><input type="text" name="text"></div><div class="formrow"><label>Betrag (optional)</label><input type="number" step="0.01" name="amt"></div>`,
+  [['Abbrechen'],['Speichern','primary',f=>{if(!f.text.value.trim())return;S.events.push({ym:f.ym.value,text:f.text.value.trim(),amt:f.amt.value===''?null:+f.amt.value});save();rMisc()}]]);
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function downloadCsv(rows,name){
   const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
@@ -2392,7 +2391,7 @@ function payYear(y,P){
     kst+=-rows.filter(r=>/Kirchen|Solid|^Soli/i.test(r.label)).reduce((a,r)=>a+(r.monat||0),0)}
   return {n,brutto,net,lst,kst,oth:Math.max(0,brutto-net-lst-kst)};
 }
-function rPay(){
+function rPay(){rMisc();
   const P=Object.values(S.payslips||{}).sort((a,b)=>a.ym.localeCompare(b.ym));
   const last=P[P.length-1];
   const y=last?last.ym.slice(0,4):String(new Date().getFullYear());
@@ -2770,7 +2769,7 @@ function rGiro(){
   const today=isoDay(new Date());
   const keys=Object.keys(S.spend||{}).filter(k=>k<=today).sort();
   const last=keys[keys.length-1];
-  if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Öffne mit ⬆ einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
+  if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Ziehe einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Fenster – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
   const cur=last.slice(0,7), day=+last.slice(8), dIdx=day-1;
   const covered=ym=>{const k=keys.filter(x=>x.startsWith(ym));return k.length&&k[0]<=ym+'-05'&&k[k.length-1]>=ym+'-25'};
   const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(spendCurve(ym))}
@@ -3077,7 +3076,7 @@ function etfHtml(y){
   const miss=E.filter(r=>r.dep==null).map(r=>r.y);
   return `<div class="rv-etf"><h3>Trade Republic zum Jahreswechsel</h3><table><tr><th>Jahr</th><th class="num">Anfang</th><th class="num">Ende</th><th class="num">eingezahlt</th><th class="num">Wertzuwachs</th><th class="num">%</th></tr>
     ${E.map(r=>`<tr class="${r.y===y?'on':''}"><td>${r.y}${r.run?' <span class="muted small">bisher</span>':''}</td><td class="num">${fmt0(r.a)}</td><td class="num">${fmt0(r.e)}</td><td class="num">${r.dep==null?'<span class="muted">?</span>':fmt0(r.dep)}</td><td class="num">${sg(r.gain)}</td><td class="num">${r.gp==null?`<span class="muted small" title="Veränderung inkl. Einzahlungen">(${r.d>=0?'+':'−'}${pct(Math.abs(r.p),0)})</span>`:`<span class="${r.gp>=0?'up-good':'down-bad'}">${r.gp>=0?'+':'−'}${pct(Math.abs(r.gp),1)}</span>`}</td></tr>`).join('')}</table>
-    <p class="small muted" style="margin:6px 0 0">Depot und Cash bei Trade Republic aus deinen Vermögensständen. „Eingezahlt“ sind die Überweisungen vom Girokonto laut Kontoauszug, „Wertzuwachs“ ist der Rest – Kursgewinne, Dividenden, Zinsen.${miss.length?` Für ${miss.join(', ')} fehlen Kontoauszüge: Die DKB-Auszüge bzw. -CSV dieser Jahre einmal mit ⬆ öffnen und „Verwerfen“ – dann rechnet die App die Einzahlungen nach.`:''}</p></div>`;
+    <p class="small muted" style="margin:6px 0 0">Depot und Cash bei Trade Republic aus deinen Vermögensständen. „Eingezahlt“ sind die Überweisungen vom Girokonto laut Kontoauszug, „Wertzuwachs“ ist der Rest – Kursgewinne, Dividenden, Zinsen.${miss.length?` Für ${miss.join(', ')} fehlen Kontoauszüge: Die DKB-Auszüge bzw. -CSV dieser Jahre einmal ins Fenster ziehen und „Verwerfen“ – dann rechnet die App die Einzahlungen nach.`:''}</p></div>`;
 }
 function reviewYearHtml(Y){
   const tile=(l,v,a,gd)=>`<div class="rv-k"><small>${l} ${Y.y}</small><b>${fmt0(v)}</b><span>${rvDelta(v,a,gd)}</span><span>${+Y.y-1}: ${fmt0(a)}</span></div>`;
@@ -3128,15 +3127,10 @@ $('#backupBtn').addEventListener('click',e=>{e.stopPropagation();const m=$('#bkM
 document.addEventListener('click',e=>{if(!e.target.closest('#bkMenu,#backupBtn'))$('#bkMenu').hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bkMenu').hidden=true});
 $('#bkNowM').onclick=()=>{$('#bkMenu').hidden=true;quickBackup()};
-$('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;quickRestore(true)};
+$('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;quickRestore()};
 $('#bkAllM').onclick=()=>{$('#bkMenu').hidden=true;openBackup()};
 $('#helpBtn').onclick=()=>showHelp();
 $('#pvBtn').onclick=()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')};
-{const b=$('#importBtn');let tm=0,fired=false;
-  b.addEventListener('pointerdown',()=>{fired=false;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate?.(10)}catch(e){}quickRestore()},550)});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
-  b.addEventListener('click',()=>{if(fired){fired=false;return}$('#anyFile').click()});
-  b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);quickRestore()});}
 $('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
 $('#dhBk').onclick=()=>openBackup();$('#dhImp').onclick=()=>show('import');$('#dhChk').onclick=()=>showDataCheck();$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setSetup').onclick=()=>setupDialog();$('#setPrint').onclick=()=>printMenu();
 // Dateien nach Art verteilen: Backup → laden, Gehaltsmitteilung → Gehalt, Kontoauszug/CSV → Import
@@ -3206,7 +3200,7 @@ function setupDialog(){
 
 // ---------- Einmalige Tipps ----------
 const TIPS=[
-  {id:'updown',view:null,sel:'.hdr-tools',t:'Die Werkzeugleiste: ⬆ öffnet Dateien – Kontoauszug, CSV, PayPal, Amazon, Gehaltsmitteilung oder Backup. „Backup“ sichert alles (⌘S) oder stellt wieder her.'},
+  {id:'updown',view:null,sel:'.hdr-tools',t:'„Backup“ sichert alles (⌘S) oder stellt wieder her. Kontoauszüge, CSV, PayPal, Amazon und Gehaltsmitteilungen ziehst du einfach ins Fenster.'},
   {id:'mlist',view:'month',sel:'#mCats .mchips',t:'Antippen einer Gruppe filtert die Liste. Der Farbpunkt vor einem Posten öffnet ein Menü: Gruppe, Merkmale, Projekt/Reise und Erstattung. Kürzel wie F oder W stehen nur da, wo ein Merkmal gesetzt ist.'},
   {id:'insights',view:'insights',sel:'#insList .review',t:'Hier stehen immer der letzte Monats- und Jahresrückblick – neue Rückblicke meldet auch die Glocke.'},
   {id:'bell',view:'overview',sel:'#bellBtn',t:'Die Glocke sammelt Rückblicke, offenen Monatsabschluss, fällige Backups und Hinweise.'}];
@@ -3242,6 +3236,9 @@ function showDataCheck(){
   const F=dataCheck();
   const row=(f,i)=>`<div class="chk"><div><b>${f.h}</b>${f.sub?`<small>${f.sub}</small>`:''}</div><div class="flex">${f.k==='dup'?`<button type="button" class="btn sm" data-chkdel="${i}">Einen löschen</button>`:''}<button type="button" class="btn sm" data-chkgo="${i}">Öffnen</button></div></div>`;
   openDlg(`<h2>Daten prüfen</h2><p class="desc" style="text-align:left">${F.length?`${F.length} Auffälligkeit${F.length>1?'en':''} – nicht alles ist ein Fehler, ein Blick lohnt sich aber.`:'Alles in Ordnung – keine Doppelbuchungen, Ausreißer oder Lücken gefunden. ✓'}</p><div class="chklist">${F.map(row).join('')}</div>`,[]);
+  const C=S.checks||[];
+  {const ax=$('#dlgForm .dlg-actions');(ax?ax:$('#dlgForm')).insertAdjacentHTML(ax?'beforebegin':'beforeend',`<div class="chk-extra"><div class="flex" style="justify-content:space-between;align-items:center;margin-top:14px"><b>„Sonstiges“ aufräumen</b><button type="button" class="btn sm" id="chkSort">„Sonstiges“ nachsortieren …</button></div>${C.length?`<details style="margin-top:10px"><summary class="small muted">Hinweise aus dem Excel-Import (${C.length})</summary><table class="small">${C.map(c=>`<tr><td class="muted" style="white-space:nowrap;padding-right:10px">${esc(c.ym)}</td><td>${esc(c.text)}</td></tr>`).join('')}</table></details>`:''}</div>`)}
+  const cs=$('#chkSort');if(cs)cs.onclick=()=>{$('#dlg').close();sortDialog()};
   $('#dlg').style.maxWidth='720px';
   $('#dlgForm').querySelectorAll('[data-chkgo]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.chkgo];$('#dlg').close();CUR_M=f.t?f.t.ym:f.ym;MFILT=f.t&&f.k==='out'?f.t.cat:null;show('month');if(f.t)setTimeout(()=>{const r=document.querySelector(`#mCats .entry[data-id="${f.t.id}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('flash')}},120)});
   $('#dlgForm').querySelectorAll('[data-chkdel]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.chkdel];S.tx=S.tx.filter(t=>t!==f.t);save();render();toast('Gelöscht – ↶ macht es rückgängig');showDataCheck()});
@@ -3249,10 +3246,10 @@ function showDataCheck(){
 
 // ---------- Hilfe mit Suche ----------
 const HELP=[
- ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV über ⬆ öffnen oder ins Fenster ziehen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
- ['Dateien öffnen (⬆)','⬆ öffnet beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört. Lange drücken lädt das neueste Backup aus dem Backup-Ordner.','import upload öffnen pdf csv'],
+ ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV ins Fenster ziehen oder unter Import mit „Dateien öffnen …“ öffnen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
+ ['Dateien öffnen','Datei ins Fenster ziehen, „Dateien öffnen …“ unter Import oder „Backup ⌄ → Wiederherstellen …“ – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört. Lange drücken lädt das neueste Backup aus dem Backup-Ordner.','import upload öffnen pdf csv'],
  ['Backup (⬇)','⬇ speichert sofort ein Backup als HTML-Datei (⌘S / Strg+S). Gedrückt halten oder Rechtsklick öffnet das Backup-Fenster: Passwort, Wiederherstellen, Rückgängig und automatische Sicherung in einen Ordner. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
- ['Mac, iPad und iPhone abgleichen','Auf einem Gerät ⬇ sichern, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit ⬆ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
+ ['Mac, iPad und iPhone abgleichen','Auf einem Gerät ⬇ sichern, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit „Backup ⌄ → Wiederherstellen …“ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
  ['PayPal und Amazon','PayPal: Aktivitätsbericht als CSV herunterladen. Amazon: „Deine Daten anfordern“ → Order History.csv. Beide zusammen mit dem Kontoauszug öffnen – die App ergänzt Händler und Artikel.','paypal amazon artikel bestellung'],
  ['Ausgabe von Hand erfassen','„+ Ausgabe“ oben rechts – z. B. Barzahlungen. „Gutschrift / Geld zurück“ für Geld, das du zurückbekommst (z. B. bar von den Eltern); es wird auch in „Ausgaben im Monat“ abgezogen.','bar gutschrift manuell erfassen'],
  ['Gruppe eines Postens ändern','In „Buchungen → Monat“ auf den Farbpunkt vor dem Posten tippen. Die App merkt sich die Zuordnung für künftige Importe.','kategorie gruppe ändern farbpunkt'],
@@ -3798,7 +3795,7 @@ function sortDialog(){
   $('#sgNone').onclick=()=>$$('#dlgForm select[data-sg]').forEach(s=>s.value='');
   $('#sgQ').oninput=e=>{const q=e.target.value.trim().toLowerCase();$$('#dlgForm tr[data-g]').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q))};
 }
-$('#dSort').onclick=sortDialog;
+
 
 // ---------- Zahlenfelder deutsch (5.289,33; Eingabe mit Komma oder Punkt) ----------
 const NUMDESC=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
@@ -3848,6 +3845,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.90','Aufgeräumt','Steuererstattungen stehen jetzt unter „Gehalt & Steuer“, Notizen unten in „Buchungen“ (beim Monat), eigene Namen für Umbuchungen bei „Import & Zuordnungen“. „Sonstiges“ nachsortieren findest du in „Daten prüfen“. Der Pfeil ⬆ in der Leiste ist weg – „Backup ⌄ → Wiederherstellen …“ öffnet jetzt jede Datei, auch Kontoauszüge und Gehaltsmitteilungen.'],
   ['0.89','Werkzeugleiste wie im Classroom-Manager','Symbole ohne eigenen Rahmen in einer weißen Leiste, „Backup ⌄“ als schlichter Textknopf, Backup-Menü mit denselben Abständen, Farben und Symbolen wie im Classroom-Manager. Rückgängig ist orange, der Zähler der Glocke sitzt über dem Symbol.'],
   ['0.88','Näher am Classroom-Manager','Kopfleiste als eine Werkzeugleiste: Hilfe · Glocke · Datenschutz · Rückgängig · Dateien öffnen · Backup ⌄. Das Backup-Menü bietet „Jetzt sichern“, „Wiederherstellen …“ und „Alle Backup-Optionen …“; nach dem Sichern steht kurz grün „Gesichert ✓“ im Knopf. Backups heißen jetzt mit Uhrzeit, z. B. Finanz-Manager-2026-12-07-21-03.html. Speicherort wählbar: Downloads, Jedes Mal fragen oder Fester Ordner (dann ohne Download-Leiste). Im ⚙︎-Menü sind Backup, Import, Export und Daten prüfen unter „Daten, Import & Export …“ zusammengefasst.'],
   ['0.87','Kürzerer Untertitel','„Die lokale Finanzverwaltung“.'],
