@@ -962,6 +962,13 @@ html.privacy-on :is(.pvd,.entry input[data-f=desc],#iTbl input[data-a=desc],#iTb
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .blf-i{stroke:var(--ui-t)}
 #ovInsights .ic .ic-chip{width:28px;height:28px}#ovInsights .ic .ic-chip svg{width:16px;height:16px}
 #ovInsights li{align-items:center}
+/* Volle Breite wie im Classroom-Manager: Kopfzeile 22px 12px, Inhalt 12px Rand */
+@media (min-width:701px){
+  .top-inner{max-width:none!important;padding:22px 12px!important}
+  main{max-width:none!important;padding:20px 12px!important}
+  .cu-banner{max-width:none;width:calc(100% - 24px)}
+  .subnav-in{max-width:none!important;padding-left:12px!important;padding-right:12px!important}
+}
 
 </style>
 </head>
@@ -1451,7 +1458,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 112; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 113; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4245,6 +4252,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.13','Volle Breite','Die App nutzt jetzt wie der Classroom-Manager die ganze Fensterbreite – mit denselben schmalen Rändern (12 Pixel). Diagramme und Kacheln werden auf großen Bildschirmen breiter.'],
   ['1.12','Kleinere Backups','Backups werden jetzt komprimiert gespeichert und sind nur noch etwa ein Viertel so groß (z. B. rund 200 KB statt 820 KB). Die Datei lässt sich weiter im Browser ansehen und wiederherstellen; ältere Backups funktionieren wie bisher. Das ✨ in der Update-Leiste ist entfallen.'],
   ['1.10','Letzte Emojis ersetzt','Auch der Ordner beim Speicherort, die Hinweise in der Übersicht (Zeitraum-Ansichten) und einige Fenster zeigen jetzt die schlichten Linien-Symbole statt Emojis.'],
   ['1.09','Fixkosten auf Monate verteilt','Verträge, die vierteljährlich, halbjährlich oder jährlich abgebucht werden (z. B. Rundfunkbeitrag 55,08 € alle 3 Monate), zählen in der Fixkosten-Ansicht jetzt anteilig in jedem Monat (18,36 €) – mit dem Hinweis „vierteljährlich 55,08 €“. Bei den Ausgaben bleibt die echte Abbuchung im Abbuchungsmonat.'],
