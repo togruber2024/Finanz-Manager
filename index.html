@@ -969,6 +969,61 @@ html.privacy-on :is(.pvd,.entry input[data-f=desc],#iTbl input[data-a=desc],#iTb
   .cu-banner{max-width:none;width:calc(100% - 24px)}
   .subnav-in{max-width:none!important;padding-left:12px!important;padding-right:12px!important}
 }
+/* iPad (hochkant) wie am Mac, nur enger: Raster bleiben mehrspaltig statt untereinander */
+@media (min-width:701px) and (max-width:980px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .closelist{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media (min-width:701px) and (max-width:1100px){.grid.payrow{grid-template-columns:1fr!important}}
+/* ===== iPhone-Startseite ===== */
+#phHome,.ph-more{display:none}
+@media (max-width:700px){
+  html.ph-home #phHome{display:block}
+  .ph-add{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+  .ph-add .btn{height:52px;font-size:16px;font-weight:600;border-radius:14px;justify-content:center;gap:6px}
+  .ph-add .btn .hi{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .ph-bud{padding:12px 14px!important;margin-bottom:12px}
+  .ph-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .ph-b{display:grid;grid-template-columns:minmax(0,1fr) 34% auto;align-items:center;gap:8px;padding:5px 0;font-size:13.5px}
+  .ph-b>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ph-bar{position:relative;height:8px;border-radius:4px;background:var(--surface-2);overflow:visible}
+  .ph-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+  .ph-bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink-3);text-decoration:none}
+  .ph-b b{font-size:13px;white-space:nowrap}
+  /* schlank: Zeitraum-Leiste, Monatsabschluss, Hinweise und Diagramme erst auf Wunsch */
+  html.ph-home:not(.ph-all) #v-overview :is(.filters.ovtop,#ovClose,#ovIns,#ovMore){display:none!important}
+  html.ph-home .ph-more{display:block;width:100%;margin:4px 0 16px;height:44px}
+  html.ph-home:not(.ph-all) #ovGiro .chart{height:170px!important}
+  html.ph-home:not(.ph-all) #ovGiro p.small.muted,html.ph-home:not(.ph-all) #ovGiro .legend{display:none}
+  html.ph-home #ovKpis .tile .delta{display:none}
+  /* Kopfzeile: Drucken gibt es am iPhone nicht, Hilfe steht unten */
+  .hdr-tools #printBtn{display:none!important}
+}
+@media (max-width:420px){.hdr-tools #helpBtn,.hdr-tools #helpBtn+.ht-sep{display:none!important}}
+#phHelp{display:none}
+@media (max-width:700px){html.ph-home #phHelp{display:block;margin:-6px auto 12px;border:0;background:none;color:var(--ui);font:inherit;font-weight:600;padding:8px 14px}}
+html.ph-home:not(.ph-all) #ovGiro .card:not(.spendcard){display:none}
+.toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px}
+.toast-undo{border:0;border-radius:8px;background:rgba(255,255,255,.18);color:inherit;font:inherit;font-weight:600;padding:6px 12px;cursor:pointer}
+.lockrow{display:flex;gap:8px;align-items:center}.lockrow input{flex:1}
+input[readonly][name=amt],.entry input.lockamt{background:var(--surface-2)!important;color:var(--ink-2)}
+.entry input.lockamt{cursor:default}
+/* Navigationsleiste unten – Werte aus dem Classroom-Manager */
+@media (max-width:700px){
+  nav.tabs{padding:6px calc(18px + env(safe-area-inset-right)) max(env(safe-area-inset-bottom),10px) calc(18px + env(safe-area-inset-left))!important;background:#fffffff2!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid #dce3ef!important;height:auto!important}
+  html.ios-pwa nav.tabs{padding-bottom:34px!important}
+  nav.tabs button{min-height:54px!important;padding:5px 0 4px!important;gap:2px!important;font-size:10.5px!important;font-weight:600!important;color:#8794a7!important;border-radius:0!important}
+  nav.tabs button.active{color:var(--ui)!important;font-weight:750!important}
+  nav.tabs .ti{width:24px!important;height:24px!important;stroke-width:2!important}
+  body{padding-bottom:calc(80px + max(env(safe-area-inset-bottom),10px))!important}
+  html.ios-pwa body{padding-bottom:110px!important}
+  html.ios-pwa .cu-done,html.ios-pwa .toast{bottom:114px!important}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs{background:color-mix(in srgb,var(--surface) 95%,transparent)!important;border-top-color:var(--ctl-border)!important}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{color:var(--ui-t)!important}
+}
+html.ph-home:not(.ph-all) #ovGiro:not(:has(.spendcard)){display:none!important}
 
 </style>
 </head>
@@ -1458,7 +1513,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 113; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 114; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1501,7 +1556,9 @@ const sum = a=>a.reduce((x,y)=>x+(+y||0),0);
 const avg = a=>a.length?sum(a)/a.length:0;
 const esc = s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r2 = v=>Math.round(v*100)/100;
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
+function toast(t){const e=$('#toast');e.classList.remove('act');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2200)}
+// Hinweis mit „Rückgängig“-Knopf (z. B. nach dem Löschen), bleibt etwas länger stehen
+function toastUndo(t){const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span><button type="button" class="toast-undo">Rückgängig</button>`;e.classList.add('show','act');e.querySelector('.toast-undo').onclick=()=>{e.classList.remove('show','act');doUndo()};clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show','act'),6000)}
 function normKey(desc){return String(desc||'').replace(/\(.*?\)/g,'').replace(/^\s*\d+\s*x\s*/i,'').replace(/[:\-–]\s*$/,'').trim().toLowerCase()||'(ohne Beschreibung)'}
 function newId(){return (S.tx.reduce((a,t)=>Math.max(a,t.id),0)||0)+1}
 
@@ -1677,6 +1734,26 @@ function deltaTxt(cur,prev,goodUp=true,suffix='ggü. Vorjahreszeitraum'){
   const d=(cur-prev)/Math.abs(prev); const good=goodUp?d>=0:d<=0;
   return `<span class="${good?'up-good':'down-bad'}">${d>=0?'▲':'▼'} ${pct(Math.abs(d))}</span> ${suffix}`;
 }
+// ---------- iPhone: schlanke Startseite für unterwegs (wie die abgespeckte iPhone-Ansicht des Classroom-Managers) ----------
+// iPhone als App vom Home-Bildschirm: Platz für den Home-Balken unten (wie im Classroom-Manager)
+if(/iPhone|iPod/.test(navigator.userAgent)&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-pwa');
+const isPhone=()=>matchMedia('(max-width:700px)').matches;
+function rPhoneHome(CUR){
+  let el=$('#phHome');
+  if(!isPhone()||!CUR){if(el)el.remove();document.documentElement.classList.remove('ph-home');return}
+  if(!el){el=document.createElement('div');el.id='phHome';$('#ovKpis').before(el)}
+  document.documentElement.classList.add('ph-home');
+  const o=agg().months[NOW_YM]||{cats:{}};const B=S.budgets||{};
+  const bud=Object.keys(B).filter(k=>B[k]>0).map(k=>({k,n:CATN[k]||k,v:(o.cats||{})[k]||0,b:B[k]})).map(x=>({...x,r:x.v/x.b})).sort((a,b)=>b.r-a.r).slice(0,4);
+  const day=new Date().getDate(),dim=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
+  el.innerHTML=`<div class="ph-add"><button type="button" class="btn primary" data-ph="out"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ausgabe</button><button type="button" class="btn" data-ph="in"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Geld zurück</button></div>
+   ${bud.length?`<div class="card ph-bud"><div class="ph-h"><b>Budgets im ${MNL[+NOW_YM.slice(5)-1]}</b><span class="muted small">Tag ${day} von ${dim}</span></div>${bud.map(x=>`<div class="ph-b"><span>${esc(x.n)}</span><span class="ph-bar"><i style="width:${Math.min(100,x.r*100)}%;background:${x.r>1?'var(--bad-ink)':x.r>day/dim+0.15?'#d38a1f':'var(--good-ink)'}"></i><s style="left:${day/dim*100}%"></s></span><b class="num">${fmt0(x.v)} <small class="muted">/ ${fmt0(x.b)}</small></b></div>`).join('')}</div>`:''}`;
+  el.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{$('#quickAdd').click();if(b.dataset.ph==='in')setTimeout(()=>{const r=$('#dlgForm input[name=kind][value=in]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}},30)});
+  let more=$('#phMore');
+  if(!more){more=document.createElement('button');more.type='button';more.id='phMore';more.className='btn ph-more';$('#ovIns').after(more);more.onclick=()=>{document.documentElement.classList.toggle('ph-all');rPhoneHome(true)}}
+  more.textContent=document.documentElement.classList.contains('ph-all')?'Weniger anzeigen':'Monatsabschluss, Hinweise & Diagramme anzeigen';
+  if(!$('#phHelp')){const h=document.createElement('button');h.type='button';h.id='phHelp';h.className='ph-help';h.textContent='Hilfe';h.onclick=()=>showHelp();more.after(h)}
+}
 function rOverview(){
   rangeChips($('#ovRange'),OV_RANGE,k=>{OV_RANGE=k;render()});
   const CUR=OV_RANGE==='cur';
@@ -1688,6 +1765,7 @@ function rOverview(){
   $('.ovpair').style.display=CUR?'':'none';
   {const m=$('#ovMore');if(!CUR){if(!m.classList.contains('flat'))m.dataset.was=m.open?'1':'';m.classList.add('flat');m.open=true}else if(m.classList.contains('flat')){m.classList.remove('flat');m.open=m.dataset.was==='1'}}
   $('#ovClose').style.display=CUR?'':'none';
+  rPhoneHome(CUR);
   const last12=agg().list.filter(o=>o.complete).slice(-12);
   const inc=sum(ms.map(o=>o.inc)), exp=sum(ms.map(o=>o.exp)), sv=inc-exp;
   const {months}=agg();
@@ -1787,7 +1865,7 @@ function rMonth(){rMisc();
   const segs=ALLCATS.map(c=>({c,s:sum(all.filter(t=>t.cat===c.k).map(t=>t.amt)),n:all.filter(t=>t.cat===c.k).length})).filter(x=>x.n);
   const pos=segs.filter(x=>x.s>0&&x.c.k!=='verkauf'), tot=sum(pos.map(x=>x.s))||1;
   const items=all.filter(t=>!MFILT||t.cat===MFILT).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.id-a.id);
-  const row=t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="${CATN[t.cat]||''} – Gruppe ändern" style="background:${catColor(t.cat)}"></button><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt">${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`;
+  const row=t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="${CATN[t.cat]||''} – Gruppe ändern" style="background:${catColor(t.cat)}"></button><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt"${isBank(t)?' readonly class="lockamt" title="Betrag laut Kontoauszug – ändern über den Farbpunkt → „Posten bearbeiten …“"':''}>${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`;
   $('#mCats').innerHTML=`<div class="card mlist" data-cat="${MFILT||'sonstiges'}">
     ${pos.length?`<div class="mbar" title="Verteilung der Ausgaben – antippen zum Filtern">${pos.map(x=>`<button type="button" data-mf="${x.c.k}" class="${MFILT===x.c.k?'on':''}" style="flex:${x.s/tot};background:${catColor(x.c.k)}" title="${x.c.n}: ${fmt(x.s)}"></button>`).join('')}</div>`:''}
     <div class="mchips"><button type="button" data-mf="" class="${MFILT?'':'on'}">Alle <b>${all.length}</b></button>${segs.sort((a,b)=>b.s-a.s).map(x=>`<button type="button" data-mf="${x.c.k}" class="${MFILT===x.c.k?'on':''}"><i style="background:${catColor(x.c.k)}"></i>${x.c.n} <b>${fmt0(x.s)}</b></button>`).join('')}</div>
@@ -1831,7 +1909,7 @@ $('#mCats').addEventListener('change',e=>{
 });
 $('#mCats').addEventListener('click',e=>{
   const fl=e.target.closest('[data-flag]'); if(fl){const t=S.tx.find(x=>x.id==fl.closest('.entry').dataset.id);const f=fl.dataset.flag;if(t[f])delete t[f];else t[f]=true;save();rMonth();return}
-  const d=e.target.closest('[data-del]'); if(d){S.tx=S.tx.filter(t=>t.id!=d.dataset.del);save();rMonth();toast('Gelöscht');return}
+  const d=e.target.closest('[data-del]'); if(d){const gone=S.tx.find(t=>t.id==d.dataset.del);S.tx=S.tx.filter(t=>t.id!=d.dataset.del);save();rMonth();toastUndo('Gelöscht: '+((gone&&gone.desc)||'Posten')+(gone?' · '+fmt(gone.amt):''));return}
   const a=e.target.closest('[data-addcat]'); if(a) addFromRow(a.closest('.card'));
 });
 $('#mCats').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.new){e.preventDefault();addFromRow(e.target.closest('.card'))}});
@@ -1842,7 +1920,7 @@ function addFromRow(card){
   const cat=card.querySelector('[data-new=cat]')?.value||card.dataset.cat;
   const t={id:newId(),ym:CUR_M,cat,desc:d,amt:r2(v)};
   {const dd=card.querySelector('[data-new=d]').dataset.iso;if(dd){t.d=dd;t.ym=dd.slice(0,7);S.months[t.ym]=S.months[t.ym]||{salary:null,extra:0,interest:null,note:''}}}
-  S.tx.push(t);save();rMonth();
+  S.tx.push(t);save();rMonth();checkAmount(t);
   const c=document.querySelector('#mCats [data-new=desc]'); c&&c.focus(); toast(`„${t.desc||'Posten'}“ → ${CATN[t.cat]}`);
 }
 
@@ -2073,7 +2151,7 @@ $('#iCommit').onclick=()=>{
     for(const r of take){
       S.months[r.ym]=S.months[r.ym]||{salary:null,extra:0,interest:null,note:''};
       if(r.kind==='salary'){S.months[r.ym].salary=r.amt;sal++}
-      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt};if(r.key&&r.key!=='?')t.k=r.key;{const ed=effDate(r.b);if(ed.slice(0,7)===r.ym)t.d=ed}for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);newTx.push(t);if(r.key&&r.key!=='?')Object.defineProperty(t,'ruleKey',{value:r.key,enumerable:false});n++}
+      else{const t={id:newId(),ym:r.ym,cat:r.cat,desc:r.desc||r.key,amt:r.amt,src:'bank'};if(r.key&&r.key!=='?')t.k=r.key;{const ed=effDate(r.b);if(ed.slice(0,7)===r.ym)t.d=ed}for(const f in r.flags)if(r.flags[f])t[f]=true;S.tx.push(t);newTx.push(t);if(r.key&&r.key!=='?')Object.defineProperty(t,'ruleKey',{value:r.key,enumerable:false});n++}
       S.imported.push(r.b.date+'|'+r.b.amt.toFixed(2));
       if(r.kind!=='salary'&&r.kind!=='transfer'&&r.kind!=='cash'&&r.cat!=='verkauf'&&r.key&&r.key!=='?') learn(r);
     }
@@ -2292,11 +2370,12 @@ function editTx(id){
   const t=S.tx.find(x=>x.id===id); if(!t) return;
   openDlg(`<h2>Posten bearbeiten</h2><p class="desc mb">${ymLong(t.ym)}</p>
     <div class="formrow"><label>Beschreibung</label><input type="text" name="desc" value="${esc(t.desc)}"></div>
-    <div class="formrow"><label>Betrag €</label><input type="number" step="0.01" name="amt" value="${t.amt}"></div>
+    <div class="formrow"><label>Betrag €</label>${isBank(t)?`<div><div class="lockrow"><input type="number" step="0.01" name="amt" value="${t.amt}" readonly><button type="button" class="btn sm" id="unlockAmt">Betrag ändern</button></div><p class="small muted" style="margin:4px 0 0;text-align:left">Laut Kontoauszug – nur ändern, wenn der Auszug falsch gelesen wurde.</p></div>`:`<input type="number" step="0.01" name="amt" value="${t.amt}">`}</div>
     <div class="formrow"><label>Gruppe</label><select name="cat">${ALLCATS.map(c=>`<option value="${c.k}" ${c.k===t.cat?'selected':''}>${c.n}</option>`).join('')}</select></div>
     <div class="formrow"><label>Monat</label><input type="month" name="ym" value="${t.ym}"></div>
     <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGS.map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}" ${t[f]?'checked':''}> ${n}</label>`).join('')}</div></div>`,
-    [['Löschen','danger',()=>{S.tx=S.tx.filter(x=>x.id!==id);save();render();toast('Gelöscht')}],['Abbrechen'],['Speichern','primary',f=>{t.desc=f.desc.value.trim();t.amt=r2(parseFloat(f.amt.value)||0);t.cat=f.cat.value;if(f.ym.value)t.ym=f.ym.value;for(const [fl] of FLAGS){if(f['f_'+fl].checked)t[fl]=true;else delete t[fl]}save();render();toast('Gespeichert')}]]);
+    [['Löschen','danger',()=>{S.tx=S.tx.filter(x=>x.id!==id);save();render();toastUndo('Gelöscht: '+(t.desc||'Posten')+' · '+fmt(t.amt))}],['Abbrechen'],['Speichern','primary',f=>{t.desc=f.desc.value.trim();t.amt=r2(parseFloat(f.amt.value)||0);t.cat=f.cat.value;if(f.ym.value)t.ym=f.ym.value;for(const [fl] of FLAGS){if(f['f_'+fl].checked)t[fl]=true;else delete t[fl]}save();render();toast('Gespeichert')}]]);
+  const u=$('#unlockAmt');if(u)u.onclick=()=>{const i=$('#dlgForm [name=amt]');i.readOnly=false;i.focus();i.select();u.remove()};
 }
 
 // ---------- FIXKOSTEN ----------
@@ -2703,6 +2782,20 @@ function rPay(){rMisc();
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-slip]');if(b)showSlip(b.dataset.slip)});
 (()=>{const d=$('#pDrop');['dragover','dragenter'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',e=>readPayslips([...e.dataTransfer.files]));$('#pFile').onchange=e=>{readPayslips([...e.target.files]);e.target.value=''}})();
 
+
+// Betrag aus Texteingabe: „12,50“, „1.250,00“ oder „12.50“
+function numIn(s){s=String(s||'').trim().replace(/\s|€/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)}
+// Auffällige Beträge (z. B. Tippfehler 1250 statt 12,50) nach dem Erfassen kurz nachfragen
+function amountOdd(cat,amt){const a=Math.abs(amt);if(a<150)return null;
+  const past=S.tx.filter(x=>x.cat===cat&&x.amt>0&&!x.fix).map(x=>x.amt).sort((p,q)=>p-q);
+  if(past.length<8)return a>=2000?{typ:null}:null;
+  const p95=past[Math.floor(past.length*0.95)]||past[past.length-1];
+  return a>Math.max(3*p95,250)?{typ:p95}:null}
+function checkAmount(t){const o=amountOdd(t.cat,t.amt);if(!o)return;
+  setTimeout(()=>openDlg(`<h2>Betrag prüfen</h2><p style="margin-top:8px"><b>${fmt(Math.abs(t.amt))}</b> für „${esc(t.desc||'Posten')}“ (${CATN[t.cat]||t.cat}) ist ungewöhnlich hoch${o.typ?` – in dieser Gruppe sonst meist bis ${fmt0(o.typ)}`:''}. Stimmt der Betrag?</p>`,
+    [['Korrigieren','',()=>setTimeout(()=>editTx(t.id),60)],['Ja, stimmt','primary']]),250)}
+// Feste Regel: Betrag und Buchungstag aus dem Kontoauszug ändert die App nie selbst – und du nur bewusst („Betrag ändern“)
+function isBank(t){if(!t)return false;if(t.src==='bank'||t.k)return true;if(!t.d)return false;const L=S.imported||[];if(!isBank.s||isBank.n!==L.length||isBank.S!==S){isBank.s=new Set(L);isBank.n=L.length;isBank.S=S}const set=isBank.s;return set.has(t.d+'|'+Math.abs(t.amt).toFixed(2))||set.has(t.d+'|'+(-t.amt).toFixed(2))}
 // ---------- SCHNELL ERFASSEN ----------
 $('#quickAdd').onclick=()=>{
   if(!S) return;
@@ -2710,16 +2803,16 @@ $('#quickAdd').onclick=()=>{
   openDlg(`<h2>Ausgabe erfassen</h2><p class="desc mb">z. B. eine Barzahlung – oder eine Gutschrift, wenn du Geld zurückbekommen hast. Wird sofort im Monat gespeichert.</p>
     <div class="formrow"><label>Datum</label><input type="date" name="d" value="${isoDay(new Date())}"></div>
     <div class="formrow"><label>Art</label><div class="seg"><label><input type="radio" name="kind" value="out" checked><span>Ausgabe</span></label><label><input type="radio" name="kind" value="in"><span>Gutschrift / Geld zurück</span></label></div></div>
-    <div class="formrow"><label>Betrag €</label><input type="number" step="0.01" name="amt" placeholder="0,00" autofocus></div>
+    <div class="formrow"><label>Betrag €</label><input type="text" inputmode="decimal" name="amt" placeholder="0,00" autofocus></div>
     <div class="formrow"><label>Beschreibung</label><input type="text" name="desc" placeholder="z. B. Bäckerei, Döner, Flohmarkt"></div>
     <div class="formrow"><label>Gruppe</label><select name="cat">${CATS.map(c=>`<option value="${c.k}" ${c.k===(last.cat||'lebensmittel')?'selected':''}>${c.n}</option>`).join('')}</select></div>
     <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGS.map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}"> ${n}</label>`).join('')}</div></div>`,
     [['Speichern','primary',f=>{
-      const v0=parseFloat(f.amt.value); const v=isNaN(v0)?v0:(f.kind.value==='in'?-Math.abs(v0):Math.abs(v0));
+      const v0=numIn(f.amt.value); const v=isNaN(v0)?v0:(f.kind.value==='in'?-Math.abs(v0):Math.abs(v0));
       if(isNaN(v)){toast('Bitte einen Betrag eingeben');setTimeout(()=>$('#quickAdd').click(),50);return}
       const dd=f.d.value||isoDay(new Date()); const ym=dd.slice(0,7); S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
       const t={id:newId(),ym,d:dd,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
-      S.tx.push(t);save();render();
+      S.tx.push(t);save();render();checkAmount(t);
       try{localStorage.setItem('finanz-manager-quick',JSON.stringify({cat:t.cat}))}catch(e){}
       toast(`${fmt(t.amt)} · ${CATN[t.cat]} · ${dmy(dd)}${dd.slice(0,4)} gespeichert`);
     }]]);
@@ -3184,7 +3277,7 @@ function closeCatMenu(){$('#catMenu').hidden=true}
 function fillCatMenu(t){$('#catMenu').innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „<span class="pvd">${esc(t.desc)}</span>“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('')
   +`<button type="button" data-cmmer="1" class="cm-link">Alle Posten von „${esc(t.desc||'')}“ ›</button><div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')
   +`<div class="small muted cm-sep">Verknüpfen</div><button type="button" data-cmtag="1">Projekt / Reise …${t.tag?` <span class="muted">(${esc(t.tag)})</span>`:''}</button>`
-  +(t.link?(()=>{const o=S.tx.find(x=>x.id===t.link);return `<button type="button" data-cmunlink="1">↔ ${o?esc(o.desc||'–')+' '+fmt(o.amt):'Gegenbuchung'} – Verknüpfung lösen</button>`})():`<button type="button" data-cmlink="1">${t.amt<0?'Zu welcher Ausgabe gehört diese Erstattung? …':'Mit Erstattung verknüpfen …'}</button>`)}
+  +(t.link?(()=>{const o=S.tx.find(x=>x.id===t.link);return `<button type="button" data-cmunlink="1">↔ ${o?esc(o.desc||'–')+' '+fmt(o.amt):'Gegenbuchung'} – Verknüpfung lösen</button>`})():`<button type="button" data-cmlink="1">${t.amt<0?'Zu welcher Ausgabe gehört diese Erstattung? …':'Mit Erstattung verknüpfen …'}</button>`)+'<button type="button" data-cmedit="1">Posten bearbeiten …</button>'}
 $('#mCats').addEventListener('click',e=>{
   const b=e.target.closest('[data-catmenu]'); if(!b) return;
   e.stopPropagation(); const t=S.tx.find(x=>x.id==b.dataset.catmenu); if(!t) return;
@@ -3199,6 +3292,7 @@ $('#catMenu').addEventListener('click',e=>{
    if(e.target.closest('[data-cmtag]')){closeCatMenu();if(t)tagDialog([t]);return}
    if(e.target.closest('[data-cmlink]')){closeCatMenu();if(t)linkDialog(t);return}
    if(e.target.closest('[data-cmunlink]')){closeCatMenu();if(t){const o=S.tx.find(x=>x.id===t.link);delete t.link;if(o)delete o.link;save();render();toast('Verknüpfung gelöst')}return}}
+  if(e.target.closest('[data-cmedit]')){const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);closeCatMenu();if(t)editTx(t.id);return}
   if(e.target.closest('[data-cmmer]')){const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);closeCatMenu();if(t)showMerchant(t.desc);return}
   const fb=e.target.closest('[data-setflag]'); if(fb){e.stopPropagation();const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);if(!t)return;const f=fb.dataset.setflag;if(t[f])delete t[f];else t[f]=true;save();fillCatMenu(t);rMonth();return}
   const b=e.target.closest('[data-setcat]'); if(!b) return;
@@ -3559,7 +3653,7 @@ function showDataCheck(){
   const cs=$('#chkSort');if(cs)cs.onclick=()=>{$('#dlg').close();sortDialog()};
   $('#dlg').style.maxWidth='720px';
   $('#dlgForm').querySelectorAll('[data-chkgo]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.chkgo];$('#dlg').close();CUR_M=f.t?f.t.ym:f.ym;MFILT=f.t&&f.k==='out'?f.t.cat:null;show('month');if(f.t)setTimeout(()=>{const r=document.querySelector(`#mCats .entry[data-id="${f.t.id}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('flash')}},120)});
-  $('#dlgForm').querySelectorAll('[data-chkdel]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.chkdel];S.tx=S.tx.filter(t=>t!==f.t);save();render();toast('Gelöscht – ↶ macht es rückgängig');showDataCheck()});
+  $('#dlgForm').querySelectorAll('[data-chkdel]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.chkdel];S.tx=S.tx.filter(t=>t!==f.t);save();render();toastUndo('Gelöscht: '+(f.t.desc||'Posten'));showDataCheck()});
 }
 
 // ---------- Hilfe mit Suche ----------
@@ -3582,6 +3676,9 @@ const HELP=[
  ['Drucken','Das Druckersymbol oben (⌘P / Strg+P) öffnet das Druckmenü: aktuelle Seite, Monatsrückblick, Jahresrückblick oder Steuerjahr – immer im Hochformat.','drucken pdf ausdruck'],
  ['Tastenkürzel','⌘S sichern · ⌘P drucken · ⌘Z rückgängig · ← → blättern in „Monat“ die Monate · Esc schließt Fenster.','tastatur kürzel shortcut'],
  ['Bereiche ein- und ausblenden','Blendet Bereiche aus, die du nicht brauchst (z. B. Auto & Strom, Budget).','einrichten ausblenden bereiche'],
+ ['Was die App nie selbst ändert','Beträge und Buchungstage aus dem Kontoauszug sowie die Werte aus der Gehaltsmitteilung verändert die App nie von sich aus. Bei Posten aus dem Kontoauszug ist der Betrag gesperrt (grau hinterlegt); ändern lässt er sich nur bewusst über den Farbpunkt → „Posten bearbeiten …“ → „Betrag ändern“ (falls der Auszug falsch gelesen wurde). Gruppe, Beschreibung und Merkmale darfst du jederzeit anpassen. Von selbst entfernt die App nur Posten, die sie selbst angelegt hat (z. B. Fixkosten-Vorlage ohne Buchungstag), und meldet das. Hinweise, Glocke und Prognosen sind Vorschläge – sie ändern keine Zahlen.','regeln gesperrt schutz kontoauszug gehalt ändern automatisch'],
+ ['Löschen und Rückgängig','Nach dem Löschen erscheint unten „Gelöscht … Rückgängig“. Auch später holt ↶ oben (⌘Z) die letzten Änderungen zurück. Vor dem Wiederherstellen eines Backups merkt sich die App den alten Stand (Backup-Optionen → Rückgängig).','löschen rückgängig undo versehentlich'],
+ ['Auffällige Beträge','Ist ein von Hand erfasster Betrag für seine Gruppe ungewöhnlich hoch (mehr als das Dreifache des sonst Üblichen, z. B. 1.250 € statt 12,50 € beim Bäcker), fragt die App nach: „Ja, stimmt“ oder „Korrigieren“.','betrag tippfehler prüfen hoch ungewöhnlich'],
  ['Farbgestaltung','Tipp aufs App-Symbol oben links (oder hier unter „App einrichten“): Erscheinungsbild Hell, Automatisch (wie die Systemeinstellung) oder Dunkel und neun Farben wie im Classroom-Manager – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Die Farben der Diagramme bleiben gleich, damit sich die Reihen gut unterscheiden.','farbe farben dunkel hell automatisch dark mode design theme'],
  ['Updates','Die App sucht von selbst nach neuen Versionen und zeigt dann oben „Neue Version verfügbar“. Sofort prüfen: App-Symbol oben links → „Nach Updates suchen“. Ein Klick auf die Versionsnummer zeigt, was neu ist.','update version neu'],
  ['Daten in Safari','Safari kann Daten löschen, wenn die App 7 Tage nicht geöffnet wird. Lege sie auf den Home-Bildschirm bzw. ins Dock und sichere regelmäßig mit „Backup ⌄ → Jetzt sichern“.','safari daten verloren homebildschirm dock']];
@@ -3593,6 +3690,7 @@ const HELP_CH=[
  ['pay','Gehalt & Steuer',['Gehalt und Steuer']],
  ['wealth','Vermögen',['Vermögen']],
  ['backup','Backup & Datenschutz',['Backup','Mac, iPad und iPhone abgleichen','Daten in Safari','Datenschutz-Modus','Daten prüfen']],
+ ['rules','Feste Regeln',['Was die App nie selbst ändert','Löschen und Rückgängig','Auffällige Beträge']],
  ['tips','Tipps',['Tastenkürzel']],
  ['setup','App einrichten',['Bereiche ein- und ausblenden','Farbgestaltung']]];
 const NEWS_SEEN_KEY='finanz-manager-news-seen';
@@ -4252,6 +4350,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.14','iPhone, iPad und mehr Sicherheit','Am iPhone ist die Übersicht jetzt eine schlanke Startseite für unterwegs: große Knöpfe „Ausgabe“ und „Geld zurück“, Budgets des Monats mit Tagesmarke, Ausgaben im Vergleich und die letzten Posten – Monatsabschluss, Hinweise und Diagramme auf Wunsch. Am iPad (hochkant) bleiben Kacheln und Karten wie am Mac nebeneinander. Die Leiste unten am iPhone hat jetzt Höhe, Abstände und Symbolgröße des Classroom-Managers. Gelöschte Posten lassen sich sofort rückgängig machen, auffällige Beträge (z. B. Tippfehler wie 1.250 statt 12,50 €) fragen nach. Werte aus Kontoauszug und Gehaltsmitteilung verändert die App nie selbst.'],
   ['1.13','Volle Breite','Die App nutzt jetzt wie der Classroom-Manager die ganze Fensterbreite – mit denselben schmalen Rändern (12 Pixel). Diagramme und Kacheln werden auf großen Bildschirmen breiter.'],
   ['1.12','Kleinere Backups','Backups werden jetzt komprimiert gespeichert und sind nur noch etwa ein Viertel so groß (z. B. rund 200 KB statt 820 KB). Die Datei lässt sich weiter im Browser ansehen und wiederherstellen; ältere Backups funktionieren wie bisher. Das ✨ in der Update-Leiste ist entfallen.'],
   ['1.10','Letzte Emojis ersetzt','Auch der Ordner beim Speicherort, die Hinweise in der Übersicht (Zeitraum-Ansichten) und einige Fenster zeigen jetzt die schlichten Linien-Symbole statt Emojis.'],
