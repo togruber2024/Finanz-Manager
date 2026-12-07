@@ -505,9 +505,9 @@ details.more.flat>summary{display:none}
 .bn-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:5px}
 @media (max-width:430px){.top-inner .brand .ver{display:none}}
 /* Backup-Knopf */
-.top-inner #backupBtn{height:36px;min-height:36px;border-radius:10px;font-size:14px;font-weight:500;padding:0 14px 0 11px;gap:6px;flex-shrink:0;position:relative;margin-left:auto}
+.top-inner #backupBtn{position:relative}
 .top-inner #importBtn{margin-left:0}
-#backupBtn.due::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 2px var(--surface)}
+#backupBtn.due::after{content:"";position:absolute;top:-3px;left:-3px;width:9px;height:9px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 2px var(--surface)}
 #backupBtn.ok{color:#2e7d4f;background:#effaf3;border-color:#9fd3b2}
 :root[data-theme="dark"] #backupBtn.ok{background:#16301f;color:#7fd39b;border-color:#2e6b44}
 .bk-last{margin:10px 0 12px;font-size:13px;color:var(--ink-2)}.bk-last.is-due{color:#a56522;font-weight:600}
@@ -536,6 +536,15 @@ html.privacy-on #pvBadge{display:inline-flex;align-items:center;justify-content:
 /* Druckersymbol */
 .btn .pi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .merge-sum{margin:10px 0 0;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:13px;line-height:1.5}
+/* ⬇ ⬆ Doppelknopf */
+.updown{display:inline-flex;align-items:stretch;margin-left:auto;flex-shrink:0}
+.top-inner .updown #backupBtn,.top-inner .updown #importBtn{width:40px;min-width:40px;padding:0!important;margin:0!important;justify-content:center;height:36px;min-height:36px}
+.top-inner .updown #backupBtn{border-top-right-radius:0;border-bottom-right-radius:0}
+.top-inner .updown #importBtn{border-top-left-radius:0;border-bottom-left-radius:0;border-left:0}
+.top-inner .updown .hi{color:var(--accent)}
+.top-inner .updown #backupBtn.ok .hi{color:#2e8b57}
+html.privacy-on .updown{margin-left:0}
+@media (max-width:700px){.top-inner .updown #backupBtn,.top-inner .updown #importBtn{width:36px;min-width:36px}}
 
 </style>
 </head>
@@ -550,14 +559,18 @@ html.privacy-on #pvBadge{display:inline-flex;align-items:center;justify-content:
     <button data-g="wealth" data-s="Vermögen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Vermögen</span></button>
   </nav>
   <button type="button" id="pvBadge" title="Beträge sind verborgen – antippen zum Anzeigen" aria-label="Datenschutz-Modus beenden"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a16 16 0 0 1-2.6 3.2M6.3 7.6C4.2 9.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 3.9-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg></button>
-  <button class="btn sm" id="backupBtn" title="Backup speichern oder wiederherstellen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg><span class="lbl">Backup</span></button>
-  <button class="btn sm" id="importBtn" title="Kontoauszug, CSV, PayPal- oder Amazon-Liste importieren – oder Datei einfach ins Fenster ziehen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl">Import</span></button>
+  <span class="updown" role="group" aria-label="Backup und Dateien">
+    <button class="btn sm" id="backupBtn" title="Backup speichern (⌘S) – gedrückt halten für Optionen" aria-label="Backup speichern"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 19h14"/></svg></button>
+    <button class="btn sm" id="importBtn" title="Dateien öffnen: Backup, Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung" aria-label="Dateien öffnen"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg></button>
+  </span>
+  <input type="file" id="anyFile" multiple hidden accept=".pdf,.csv,.CSV,.html,.htm,.json,.xlsx,application/pdf,text/csv,text/html,application/json,image/*">
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
   <button class="iconbtn" id="bellBtn" title="Mitteilungen" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><span class="bell-n" id="bellN" hidden></span></button>
   <button class="iconbtn" id="setBtn" title="Einstellungen & Daten" aria-haspopup="menu"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
-  <button type="button" data-v="data">💾 Daten & Sicherung</button>
+  <button type="button" id="setBk">💾 Backup … (Passwort, Rückgängig)</button>
+  <button type="button" data-v="data">🗂 Daten & Export</button>
   <button type="button" id="setPv">👁 Datenschutz-Modus</button>
   <button type="button" id="themeBtn">◐ Hell / Dunkel</button>
   <button type="button" id="setNews">✨ Was ist neu?</button>
@@ -995,7 +1008,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 62; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 63; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1172,7 +1185,7 @@ $('#setMenu').addEventListener('click',e=>{const b=e.target.closest('button');if
 document.addEventListener('click',e=>{if(!e.target.closest('#setMenu,#setBtn'))closeTabMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeTabMenu()});
 addEventListener('resize',closeTabMenu);
-$('#importBtn').onclick=()=>show('import');
+
 function show(v){
   if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
   $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
@@ -1580,9 +1593,7 @@ $('#iFile').onchange=e=>{readFiles([...e.target.files]);e.target.value=''};
   addEventListener('dragover',e=>{if(has(e))e.preventDefault()});
   addEventListener('drop',e=>{n=0;ov.hidden=true;if(!has(e)||e.target.closest?.('.drop'))return;e.preventDefault();const f=[...e.dataTransfer.files];if(!f.length)return;
     const pdfs=f.filter(x=>/\.pdf$/i.test(x.name));
-    if(f.length===1&&/\.(html?|json)$/i.test(f[0].name)){importFile(f[0]);return}
-    if(VIEW==='pay'&&pdfs.length===f.length){$('#pFile').files=e.dataTransfer.files;$('#pFile').dispatchEvent(new Event('change'));return}
-    show('import');readFiles(f)});
+    routeFiles(f)});
 })();
 document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheet()});
 $('#iFilter').onclick=e=>{const b=e.target.closest('.chip');if(b){IMP_F=b.dataset.k;rImport()}};
@@ -2798,9 +2809,30 @@ function openBackup(){
   $('#dlg').style.maxWidth='560px';
   const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();try{localStorage.removeItem(UNDO_KEY)}catch(e){}S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
 }
-function backupFlash(){const b=$('#backupBtn'),l=b.querySelector('.lbl');b.classList.add('ok');const t0=l.textContent;l.textContent='Gesichert ✓';setTimeout(()=>{b.classList.remove('ok');l.textContent=t0},2500)}
-function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=due?backupDue()+' – jetzt sichern':lastBackupText()}
-$('#backupBtn').onclick=openBackup;
+function backupFlash(){const b=$('#backupBtn'),ic=b.innerHTML;b.classList.add('ok');b.innerHTML='<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';toast('Backup gespeichert ✓');setTimeout(()=>{b.classList.remove('ok');b.innerHTML=ic},2200)}
+function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=(due?backupDue()+' – jetzt sichern':lastBackupText())+' · gedrückt halten für Optionen'}
+// ⬇ sichert sofort (gedrückt halten / Rechtsklick: Backup-Fenster), ⬆ öffnet beliebige Dateien
+{const b=$('#backupBtn');let tm=0,fired=false;
+  b.addEventListener('pointerdown',()=>{fired=false;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate?.(10)}catch(e){}openBackup()},550)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(tm)));
+  b.addEventListener('click',e=>{if(fired){fired=false;return}quickBackup()});
+  b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);openBackup()});}
+$('#importBtn').onclick=()=>$('#anyFile').click();
+$('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
+$('#setBk').onclick=()=>openBackup();
+// Dateien nach Art verteilen: Backup → laden, Gehaltsmitteilung → Gehalt, Kontoauszug/CSV → Import
+async function pdfKind(f){try{const pages=await pdfPages(f);const tx=pages.slice(0,2).map(p=>p.items.map(i=>i.s).join(' ')).join(' ');
+  if(tx.replace(/\s/g,'').length<40)return 'slip';
+  if(/Gehaltsmitteilung|Bezügemitteilung|Besoldungsgruppe|Steuerklasse|Personal-?Nr/i.test(tx)&&!/Kontoauszug|Rechnungsabschluss|Kontostand am/i.test(tx))return 'slip';
+  return 'bank'}catch(e){return 'bank'}}
+async function routeFiles(files){
+  if(!files.length)return;
+  const bk=files.filter(f=>/\.(html?|json|xlsx)$/i.test(f.name)), slips=files.filter(f=>/^image\//.test(f.type)), bank=[];
+  for(const f of files){if(bk.includes(f)||slips.includes(f))continue;if(/\.pdf$/i.test(f.name)||/pdf/.test(f.type)){(await pdfKind(f))==='slip'?slips.push(f):bank.push(f)}else bank.push(f)}
+  if(bk.length){await importFile(bk[0]);if(bk.length>1)toast('Es wird nur ein Backup auf einmal geladen')}
+  if(slips.length){show('pay');await readPayslips(slips)}
+  if(bank.length){show('import');await readFiles(bank)}
+}
 
 
 // ---------- Datenschutz-Modus (Beträge unkenntlich) ----------
@@ -3194,6 +3226,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.63','⬇ Sichern · ⬆ Öffnen','Backup und Import sind jetzt ein Doppelknopf oben rechts: ⬇ speichert sofort ein Backup (gedrückt halten oder Rechtsklick: Backup-Fenster mit Passwort und Rückgängig), ⬆ öffnet beliebige Dateien – Backup, Kontoauszug (PDF/CSV), PayPal- und Amazon-Liste, Gehaltsmitteilung. Die App erkennt selbst, wohin welche Datei gehört. Das gilt auch beim Hineinziehen ins Fenster.'],
   ['0.62','Mehr aus dem Classroom-Manager','Datenschutz-Modus (⚙︎-Menü): Beträge werden unkenntlich, ein Hinweis oben beendet ihn. Tastenkürzel ⌘S/Strg+S sichert sofort, ⌘P/Strg+P druckt die aktuelle Seite. Das Backup ist auch nach 20 neuen Posten fällig. Einmaliger Safari-Tipp gegen Datenverlust. Backups aus einer neueren Version melden sich vor dem Laden. Beim Laden eines Backups erkennt die App, was du auf diesem Gerät seit dem letzten Abgleich eingetragen hast, und bietet „Zusammenführen“ an – ohne eigene Änderungen wird direkt geladen. Drucken-Knöpfe als Druckersymbol, Enter speichert in kleinen Fenstern.'],
   ['0.61','Backup-Knopf','Oben rechts gibt es jetzt einen Backup-Knopf wie im Classroom-Manager: Speichern (optional mit Passwort) und Wiederherstellen in einem Fenster, mit „Letztes Backup: …“. Ein Punkt am Knopf zeigt, wenn ein Backup fällig ist; nach dem Speichern steht kurz „Gesichert ✓“. Vor jedem Wiederherstellen merkt sich die App den alten Stand – „Rückgängig“ holt ihn zurück. Eine Backup-Datei kann man auch einfach ins Fenster ziehen.'],
   ['0.60','Glocke für Mitteilungen','Oben rechts sammelt eine Glocke alle Meldungen: Monats- und Jahresrückblicke (auch frühere zum Nachlesen), offener Monatsabschluss, fällige Sicherung und neue Hinweise aus deinen Zahlen. Die Zahl an der Glocke zeigt, was neu ist. Das gelbe Sicherungs-Banner und die Rückblick-Karte in der Übersicht entfallen dafür.'],
