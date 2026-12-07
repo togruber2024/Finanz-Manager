@@ -957,6 +957,11 @@ html.privacy-on :is(.pvd,.entry input[data-f=desc],#iTbl input[data-a=desc],#iTb
 .bn-ic{font-size:17px;line-height:1;display:inline-flex}
 .ins-ic{width:auto!important;font-size:24px}
 .bn-ic .ic-chip{width:30px;height:30px}.bn-ic .ic-chip svg{width:17px;height:17px}
+.blf-n{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.blf-i{width:19px;height:19px;flex:none;fill:none;stroke:var(--ui);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .blf-i{stroke:var(--ui-t)}
+#ovInsights .ic .ic-chip{width:28px;height:28px}#ovInsights .ic .ic-chip svg{width:16px;height:16px}
+#ovInsights li{align-items:center}
 
 </style>
 </head>
@@ -1446,7 +1451,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 109; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 110; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1724,7 +1729,7 @@ function rOverview(){
     const neg=ms.filter(o=>o.save<0);
     if(neg.length) ins.push(['⚠️',`${neg.length} Monat${neg.length>1?'e':''} mit Defizit: `+neg.map(o=>ymLabel(o.ym)).join(', ')+'.']);
   }
-  $('#ovInsights').innerHTML=ins.map(([i,t])=>`<li><span class="ic">${i}</span><span>${t}</span></li>`).join('');
+  $('#ovInsights').innerHTML=ins.map(([i,t])=>`<li><span class="ic">${icHtml(i)}</span><span>${t}</span></li>`).join('');
 }
 
 // ---------- MONAT ----------
@@ -2618,7 +2623,7 @@ function reviewSlip(r,done){
   const m=S.months[r.ym]||{}; const ub=slipVal(r,/Überweisung|Uberweisung/);
   const sal=m.salary; const diff=sal!=null&&ub!=null&&Math.abs(sal-ub)>0.005;
   const exists=S.payslips&&S.payslips[r.ym];
-  const checks=(r.checks||[]).map(c=>`<div class="small">${c.ok?'✅':'⚠️'} ${esc(c.text)}</div>`).join('');
+  const checks=(r.checks||[]).map(c=>`<div class="small">${c.ok?'✓':'!'} ${esc(c.text)}</div>`).join('');
   openDlg(`<h2>Gehaltsmitteilung ${ymLong(r.ym)} prüfen</h2>
     <p class="desc mb">Werte bei Bedarf korrigieren. ${exists?'<b>Für diesen Monat ist schon eine Abrechnung gespeichert – sie wird ersetzt.</b>':''}</p>
     <div style="max-height:58vh;overflow:auto;margin-bottom:10px" id="slipBox">${slipHtml(r,true)}</div>
@@ -2864,7 +2869,7 @@ async function readBackupFile(f){
     const m=text.match(/<script type="application\/json" id="fm-backup">([\s\S]*?)<\/script>/); if(!m) throw new Error('Keine Finanz-Manager-Sicherung');
     const P=JSON.parse(m[1]);
     if(!P.enc) return P.data;
-    return await new Promise((res,rej)=>openDlg(`<h2>🔒 Passwort</h2><p class="desc mb">Diese Sicherung vom ${esc(P.created)} ist verschlüsselt.</p><div class="formrow"><label>Passwort</label><input type="password" name="pw" autofocus></div>`,
+    return await new Promise((res,rej)=>openDlg(`<h2>Passwort</h2><p class="desc mb">Diese Sicherung vom ${esc(P.created)} ist verschlüsselt.</p><div class="formrow"><label>Passwort</label><input type="password" name="pw" autofocus></div>`,
       [['Öffnen','primary',async fe=>{try{res(await decryptObj(P,fe.pw.value))}catch(e){rej(new Error('Falsches Passwort'))}}]],()=>rej(new Error('abgebrochen'))));
   }
   return JSON.parse(text);
@@ -3290,8 +3295,11 @@ const ICP={
  car:['<path d="M4.5 16.5V12l2-5h11l2 5v4.5"/><path d="M3.5 12h17v4.5h-17z"/><circle cx="8" cy="16.5" r="1.6"/><circle cx="16" cy="16.5" r="1.6"/>','ui'],
  cart:['<path d="M3.5 4.5h2.5l2.2 10.5h10l2-7.5H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>','ui'],
  tool:['<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2z"/>','ui'],
- basket:['<path d="M4 10h16l-1.8 9H5.8z"/><path d="M8.5 10 11 4.5M15.5 10 13 4.5M9.5 14v2.5M14.5 14v2.5"/>','ui']};
-const ICMAP={'🔺':'up','📈':'up','🔻':'down','💾':'save','✅':'check','🎆':'star','📅':'cal','🗓️':'cal','⏳':'clock','💡':'bulb','🔴':'alert','🟠':'alertw','⚠️':'warn','⛽':'fuel','✂️':'cut','🎯':'target','🏦':'bank','💶':'euro','💸':'coins','📊':'chart','🔁':'repeat','🚗':'car','🛒':'cart','🛠️':'tool','🧺':'basket'};
+ basket:['<path d="M4 10h16l-1.8 9H5.8z"/><path d="M8.5 10 11 4.5M15.5 10 13 4.5M9.5 14v2.5M14.5 14v2.5"/>','ui'],
+ leaf:['<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19c3-4 6-7 10-9"/>','good'],
+ recycle:['<path d="M7.5 10 5 14.5a2 2 0 0 0 1.7 3H11"/><path d="m9.5 6.5 1-1.8a2 2 0 0 1 3.5 0l2.3 4"/><path d="m17 13.5 2 3.4a2 2 0 0 1-1.7 3H14"/><path d="M9 17.5h0M16.5 8.5l.3-2.8-2.7.6M4.6 11.6l2.7-1.7.8 2.8M13.3 21.6l.7-2.1-2.2-1.6"/>','good'],
+ folder:['<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>','ui']};
+const ICMAP={'🔺':'up','📈':'up','🔻':'down','💾':'save','✅':'check','🎆':'star','📅':'cal','🗓️':'cal','⏳':'clock','💡':'bulb','🔴':'alert','🟠':'alertw','⚠️':'warn','⛽':'fuel','✂️':'cut','🎯':'target','🏦':'bank','💶':'euro','💸':'coins','📊':'chart','🔁':'repeat','🚗':'car','🛒':'cart','🛠️':'tool','🧺':'basket','🌱':'leaf','♻️':'recycle','📁':'folder'};
 function icHtml(ic){const k=ICMAP[ic]||(ICP[ic]?ic:null);if(!k)return `<span class="ic-emoji">${ic}</span>`;const [p,tone]=ICP[k];return `<span class="ic-chip ic-${tone}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg></span>`}
 const insCard=x=>`<div class="card ins"><div class="ins-ic">${icHtml(x.ic)}</div><div class="ins-b"><h3>${x.h}</h3><p>${x.t}</p>${x.go?`<button type="button" class="btn sm" data-insgo='${JSON.stringify(x.go)}'>${x.golabel||'Ansehen ›'}</button>`:''}</div></div>`;
 function rInsights(){
@@ -3647,7 +3655,7 @@ async function autoDirUi(){
       <label><input type="radio" name="bl" value="downloads" ${mode==='downloads'?'checked':''}> Downloads</label>
       ${CAN_ASK?`<label><input type="radio" name="bl" value="ask" ${mode==='ask'?'checked':''}> Jedes Mal fragen</label>`:''}
       ${FS_OK?`<label><input type="radio" name="bl" value="folder" ${mode==='folder'?'checked':''}> Fester Ordner</label>`:''}</div>
-    ${mode==='folder'?`<div class="bl-folder"><span>📁 ${h?esc(h.name):'Noch kein Ordner gewählt'}</span><button type="button" class="btn sm" id="blPick">${h?'Ändern …':'Ordner wählen …'}</button></div>
+    ${mode==='folder'?`<div class="bl-folder"><span class="blf-n"><svg class="blf-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>${h?esc(h.name):'Noch kein Ordner gewählt'}</span><button type="button" class="btn sm" id="blPick">${h?'Ändern …':'Ordner wählen …'}</button></div>
       <label class="bl-auto"><input type="checkbox" id="blAuto" ${S.settings.autoDir?'checked':''} ${h?'':'disabled'}> Automatisch sichern – etwa 1 Minute nach jeder Änderung (als „Finanz-Manager ${esc(deviceName())}.html“)</label>`:''}
     <p class="small muted" style="margin:6px 0 0">${mode==='folder'?'Backups landen ohne Rückfrage in diesem Ordner, z. B. in iCloud Drive – andere Geräte im selben Ordner erkennen neuere Backups.':mode==='ask'?'Beim Sichern fragt der Browser, wo die Datei hin soll.':'Die Datei landet im Ordner „Downloads“.'}</p></fieldset>`;
   el.querySelectorAll('input[name=bl]').forEach(r=>r.onchange=async()=>{try{localStorage.setItem(BL_KEY,r.value)}catch(e){}if(r.value==='folder'&&!(await fsGet()))await pickFolder();autoDirUi()});
@@ -4110,7 +4118,7 @@ function sortGroups(){
 }
 function sortDialog(){
   const G=sortGroups();
-  if(!G.length){openDlg('<h2>„Sonstiges“ nachsortieren</h2><p>In „Sonstiges“ stehen keine Posten mehr. 🎉</p>',[['Fertig','primary']]);return}
+  if(!G.length){openDlg('<h2>„Sonstiges“ nachsortieren</h2><p>In „Sonstiges“ stehen keine Posten mehr.</p>',[['Fertig','primary']]);return}
   const nSug=G.filter(o=>o.sug).length;
   const opts=sel=>`<option value="">– bleibt in Sonstiges –</option>`+CATS.filter(c=>c.k!=='sonstiges').map(c=>`<option value="${c.k}" ${c.k===sel?'selected':''}>${c.n}</option>`).join('')+`<option value="verkauf" ${sel==='verkauf'?'selected':''}>Verkaufserlöse</option>`;
   openDlg(`<h2>„Sonstiges“ nachsortieren</h2>
@@ -4232,6 +4240,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.10','Letzte Emojis ersetzt','Auch der Ordner beim Speicherort, die Hinweise in der Übersicht (Zeitraum-Ansichten) und einige Fenster zeigen jetzt die schlichten Linien-Symbole statt Emojis.'],
   ['1.09','Fixkosten auf Monate verteilt','Verträge, die vierteljährlich, halbjährlich oder jährlich abgebucht werden (z. B. Rundfunkbeitrag 55,08 € alle 3 Monate), zählen in der Fixkosten-Ansicht jetzt anteilig in jedem Monat (18,36 €) – mit dem Hinweis „vierteljährlich 55,08 €“. Bei den Ausgaben bleibt die echte Abbuchung im Abbuchungsmonat.'],
   ['1.08','Symbole statt Emojis','Glocke und Hinweise zeigen jetzt einheitliche Linien-Symbole in getönten Kästchen statt bunter Emojis: teurer ↗ rot, günstiger ↘ grün, Backup, Kalender, Uhr, Glühbirne usw. Neu: Die Glocke meldet auch, wenn ein Vertrag günstiger geworden ist.'],
   ['1.07','Kein falscher „Vertrag teurer“','Wird ein Vertrag nur anders abgebucht – z. B. der Rundfunkbeitrag vierteljährlich 55,08 € statt monatlich 18,36 € –, meldet die Glocke keine Preiserhöhung mehr. Gilt für das 2-, 3-, 4-, 6- und 12-Fache des bisherigen Betrags.'],
