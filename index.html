@@ -646,6 +646,15 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .pr-card{cursor:pointer}.pr-card:hover{border-color:var(--ctl-border,var(--border))}
 .pr-card .mbar span{display:block;min-width:3px}
 .mt{margin-top:24px}
+/* Kopfzeile wie im Classroom-Manager: mehr Luft oben (Vollbild am Mac), größeres App-Symbol, Kopf scrollt mit */
+@media (min-width:701px){
+  header.top{position:static}
+  .top-inner{padding:22px 20px}
+  .appicon,.appicon img{width:42px!important;height:42px!important;border-radius:10px}
+  .top-inner .brand{font-size:19px;gap:12px}
+  .subnav{top:0}
+  .cu-banner{top:0}
+}
 
 </style>
 </head>
@@ -1131,7 +1140,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 84; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 85; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3764,6 +3773,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.85','Kopfzeile','Die Kopfzeile hat oben mehr Luft (Vollbild am Mac) und ein größeres App-Symbol – wie im Classroom-Manager. Sie scrollt mit dem Inhalt mit.'],
   ['0.84','Tipp aktualisiert','Der Hinweis in der Monatsliste beschreibt jetzt das neue Farbpunkt-Menü.'],
   ['0.83','Alles hängt zusammen','Trade Republic: Einzahlungen vom Girokonto und echter Wertzuwachs getrennt (Jahresrückblick). Erstattungen mit ihrer Ausgabe verknüpfen (Farbpunkt → „Mit Erstattung verknüpfen …“), Merkmal A = Auslage, die Glocke erinnert an offene Erstattungen; Rücksendungen werden automatisch zugeordnet. Neu unter Auswertungen: Projekte & Reisen mit Gesamtkosten und Kosten pro Tag. Einblicke: Auto-Vollkosten pro km. Auto & Strom: Strom-Verbrauch mit Kosten pro kWh und Hinweis auf Nach- oder Rückzahlung. Steuerjahr: Erstattung mit dem Kontoauszug abgeglichen.'],
   ['0.82','Antippen führt weiter','Kacheln, „Wohin das Geld fließt“, Heatmap, Top-Händler, größte Ausgaben, Fixkosten und Werbungskosten führen per Tipp zu den Posten. Händler- und Vertragsprofil mit Verlauf, Preisentwicklung und Abbuchungstag; die Glocke meldet teurer gewordene Verträge.'],
