@@ -14,7 +14,7 @@
 :root{
   color-scheme: light;
   --page:#f6f6f4; --surface:#ffffff; --surface-2:#f1f1ef; --ink:#191919; --ink-2:#666666; --ink-3:#8a8a8a;
-  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --accent:#2f5f9b; --accent-ink:#ffffff;
+  --grid:#e7e7e7; --axis:#c2c2c2; --border:rgba(11,11,11,0.10); --accent:var(--ui); --accent-ink:#ffffff;
   --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
   --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --good-ink:#006c10; --bad-ink:#c22f30;
   --pos:#257de0; --neg:#ec4647; --mid:#efefef;
@@ -25,7 +25,7 @@
   :root:where(:not([data-theme="light"])){
     color-scheme: dark;
     --page:#0b0b0b; --surface:#191919; --surface-2:#232323; --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
-    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:#3c6fb3;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:var(--ui-d);
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
     --good-ink:#53c556; --bad-ink:#eb6263; --pos:#338ced; --neg:#eb6263; --mid:#383838;
     --seq0:#1d2430; --seq1:#0e3d7e; --seq2:#0f4a96; --seq3:#1757ac; --seq4:#1b64be; --seq5:#257de0; --seq6:#519ced; --seq7:#9dc8f7;
@@ -34,7 +34,7 @@
 :root[data-theme="dark"]{
     color-scheme: dark;
     --page:#0b0b0b; --surface:#191919; --surface-2:#232323; --ink:#efefef; --ink-2:#9c9c9c; --ink-3:#7a7a7a;
-    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:#3c6fb3;
+    --grid:#303030; --axis:#474747; --border:rgba(255,255,255,0.10); --accent:var(--ui-d);
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
     --good-ink:#53c556; --bad-ink:#eb6263; --pos:#338ced; --neg:#eb6263; --mid:#383838;
     --seq0:#1d2430; --seq1:#0e3d7e; --seq2:#0f4a96; --seq3:#1757ac; --seq4:#1b64be; --seq5:#257de0; --seq6:#519ced; --seq7:#9dc8f7;
@@ -141,6 +141,9 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .note{background:var(--surface-2);border-radius:10px;padding:10px 12px;color:var(--ink-2);font-size:13px}
 a{color:var(--accent)}
 .tblview summary{cursor:pointer;color:var(--ink-2);font-size:12px;margin-top:8px}
+:root{--ui:#2f5f9b;--ui-dark:#244c80;--ui-bg:#f6f8fc;--ui-pale:#eaf0fa;--ui-tabs:#e7edf6;--ui-line:#dce3ef;--ui-border:#a8bdd8;--ui-ink:#243247;--ui-muted:#66758a;
+  --ui-d:color-mix(in srgb,var(--ui) 82%,#fff);--ui-d2:color-mix(in srgb,var(--ui) 70%,#fff);--ui-t:color-mix(in srgb,var(--ui) 45%,#fff)}
+:root:not([data-theme="dark"]):not(.os-dark),:root[data-theme="light"]{--page:var(--ui-bg)}
 .entry{grid-template-columns:1fr 84px auto 22px}
 .flags{display:inline-flex;gap:2px}
 .fl,.flagdemo{border:1px solid var(--border);background:transparent;color:var(--ink-3);border-radius:5px;font-size:10px;font-weight:650;width:18px;height:18px;padding:0;cursor:pointer;line-height:16px;text-align:center;display:inline-block}
@@ -534,21 +537,21 @@ html.privacy-on canvas{filter:blur(10px)}
 .merge-sum{margin:10px 0 0;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:13px;line-height:1.5}
 /* Werkzeugleiste – Werte aus dem Classroom-Manager (15.34) */
 .top-inner #quickAdd{margin-left:auto}
-.hdr-tools{display:inline-flex;align-items:center;gap:0;height:40px;box-sizing:border-box;padding:2px 4px;background:#fff;border:1px solid #d3dae5;border-radius:12px;box-shadow:0 1px 2px #1c2b460f;flex-shrink:0}
-.hdr-tools .ht{position:relative;display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:32px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:#2f5f9b;cursor:pointer;flex:none}
-.hdr-tools .ht:hover:not(:disabled),.hdr-tools .ht-text:hover{background:#f0f3f7}
+.hdr-tools{display:inline-flex;align-items:center;gap:0;height:40px;box-sizing:border-box;padding:2px 4px;background:#fff;border:1px solid var(--ui-line);border-radius:12px;box-shadow:0 1px 2px #1c2b460f;flex-shrink:0}
+.hdr-tools .ht{position:relative;display:inline-flex;align-items:center;justify-content:center;height:34px;min-width:32px;padding:0 6px;border:0;border-radius:8px;background:transparent;color:var(--ui);cursor:pointer;flex:none}
+.hdr-tools .ht:hover:not(:disabled),.hdr-tools .ht-text:hover{background:var(--ui-pale)}
 .hdr-tools #undoBtn{color:#a56522}.hdr-tools #undoBtn:disabled{color:#c9b39a;cursor:default}
 .top-inner .hdr-tools .hi{width:21px;height:21px;stroke-width:1.9}
-.hdr-tools .ht-sep{width:1px;height:20px;background:#e0e5ec;margin:0 4px}
+.hdr-tools .ht-sep{width:1px;height:20px;background:var(--ui-line);margin:0 4px}
 .hdr-tools #pvBtn.on{background:#fff3e0;color:#8a4b0f}
-.hdr-tools .ht-text{position:relative;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 8px 0 9px;border:0;border-radius:8px;background:transparent;color:#2f5f9b;font:inherit;font-weight:600;font-size:15px;cursor:pointer;transition:background .2s,color .2s}
+.hdr-tools .ht-text{position:relative;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 8px 0 9px;border:0;border-radius:8px;background:transparent;color:var(--ui);font:inherit;font-weight:600;font-size:15px;cursor:pointer;transition:background .2s,color .2s}
 .top-inner .hdr-tools .ht-text .chev{width:15px;height:15px;stroke-width:2.2}
 .hdr-tools .ht-text.ok{color:#2e7d4f!important;background:#effaf3!important;box-shadow:inset 0 0 0 1px #9fd3b2;padding-right:12px}
 .hdr-tools .ht-text.ok .chev{display:none}
 .hdr-tools .ht-text.due::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 2px #fff}
 .hdr-tools #bellBtn .bell-n{top:-11px;left:calc(50% - 2px);right:auto;box-shadow:0 0 0 2px #fff}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools{background:var(--surface);border-color:var(--ctl-border);box-shadow:none}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools :is(.ht,.ht-text){color:#8fb3e6}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools :is(.ht,.ht-text){color:var(--ui-t)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools #undoBtn{color:#e0a060}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools #undoBtn:disabled{color:#6b5a48}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools :is(.ht:hover:not(:disabled),.ht-text:hover){background:var(--surface-2)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .hdr-tools .ht-sep{background:var(--ctl-border)}
@@ -565,12 +568,12 @@ html.privacy-on canvas{filter:blur(10px)}
 /* Backup-Menü – wie .cb-menu im Classroom-Manager */
 .tabmenu.bkmenu{min-width:230px;padding:6px;border:0;border-radius:12px;background:#fff;box-shadow:0 0 0 1px #0000000f,0 12px 30px #1c2b4626;gap:1px}
 .bkmenu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;color:#243247;font-size:14.4px}
-.bkmenu button:hover,.bkmenu button:focus-visible{background:#eef3fa}
-.bkmenu .hi{width:18px;height:18px;color:#2f5f9b;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bkmenu button:hover,.bkmenu button:focus-visible{background:var(--ui-pale)}
+.bkmenu .hi{width:18px;height:18px;color:var(--ui);flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .bkmenu .bk-sep{flex:none;height:0;border-top:1px solid #edf0f4;margin:4px 6px}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tabmenu.bkmenu{background:var(--surface);box-shadow:0 0 0 1px var(--ctl-border),0 12px 30px #0008}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu button{color:var(--ink)}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu button:hover{background:var(--surface-2)}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu .hi{color:#8fb3e6}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu .bk-sep{border-color:var(--ctl-border)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu .hi{color:var(--ui-t)}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bkmenu .bk-sep{border-color:var(--ctl-border)}
 /* Speicherort */
 fieldset.bl{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0}
 fieldset.bl legend{font-weight:600;padding:0 6px}
@@ -700,26 +703,26 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .dhub-b span{font-size:13px;color:var(--muted)}
 @media(max-width:700px){.dhub{grid-template-columns:1fr}}
 @media (max-width:1480px) and (min-width:701px){.top-inner #quickAdd .lbl{display:none}.top-inner #quickAdd{padding:0 10px}}
-.top-inner .hdr-tools #bellBtn,.top-inner .hdr-tools #bellBtn .hi{color:#2f5f9b}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner .hdr-tools #bellBtn,:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner .hdr-tools #bellBtn .hi{color:#8fb3e6}
-.bkmenu button:focus{outline:none}.bkmenu button:focus-visible{outline:none;background:#eef3fa}
+.top-inner .hdr-tools #bellBtn,.top-inner .hdr-tools #bellBtn .hi{color:var(--ui)}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner .hdr-tools #bellBtn,:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner .hdr-tools #bellBtn .hi{color:var(--ui-t)}
+.bkmenu button:focus{outline:none}.bkmenu button:focus-visible{outline:none;background:var(--ui-pale)}
 .chk-extra{border-top:1px solid var(--line);margin-top:14px}
 /* Bereichsumschalter – Werte aus dem Classroom-Manager */
 @media (min-width:701px){
-  nav.tabs{flex:0 1 auto;margin:0 auto;display:flex;align-items:center;gap:0;height:40px;box-sizing:border-box;padding:3px;border-radius:12px;background:#eceef2;overflow:hidden}
+  nav.tabs{flex:0 1 auto;margin:0 auto;display:flex;align-items:center;gap:0;height:40px;box-sizing:border-box;padding:3px;border-radius:12px;background:var(--ui-tabs);overflow:hidden}
   nav.tabs button{height:34px;min-height:34px;padding:0 14px;border-radius:9px;display:inline-flex;align-items:center;color:#4a5262;background:transparent;box-shadow:none;font-weight:500}
-  nav.tabs button:hover:not(.active){background:#e2e5eb;color:#243247}
-  nav.tabs button.active{background:#2f5f9b;color:#fff;box-shadow:0 1px 2px #2f5f9b55;font-weight:600}
+  nav.tabs button:hover:not(.active){background:var(--ui-line);color:#243247}
+  nav.tabs button.active{background:var(--ui);color:#fff;box-shadow:0 1px 2px color-mix(in srgb,var(--ui) 33%,transparent);font-weight:600}
   :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs{background:#262a31}
   :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button{color:#a9b1bf}
   :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button:hover:not(.active){background:#323844;color:#e4e8ef}
-  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{background:#3c6fb3;color:#fff;box-shadow:none}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{background:var(--ui-d);color:#fff;box-shadow:none}
 }
 @media (min-width:701px) and (max-width:1100px){nav.tabs button{padding:0 9px;font-size:13px}}
-@media (max-width:700px){nav.tabs button.active{color:#2f5f9b}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{color:#8fb3e6}}
+@media (max-width:700px){nav.tabs button.active{color:var(--ui)}:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) nav.tabs button.active{color:var(--ui-t)}}
 /* + Ausgabe im selben Dunkelblau */
-.top-inner #quickAdd{background:#2f5f9b;border-color:transparent;color:#fff}
-.top-inner #quickAdd:hover{background:#28528a;filter:none}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner #quickAdd{background:#3c6fb3}
+.top-inner #quickAdd{background:var(--ui);border-color:transparent;color:#fff}
+.top-inner #quickAdd:hover{background:var(--ui-dark);filter:none}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .top-inner #quickAdd{background:var(--ui-d)}
 @media (min-width:701px) and (max-width:1280px){.top-inner .brand-text{display:none}}
 @media (min-width:701px) and (max-width:940px){
   .hdr-tools #helpBtn,.hdr-tools #pvBtn,.hdr-tools .ht-sep:first-of-type{display:none}
@@ -732,27 +735,27 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .hdr-tools .ht-text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;font-weight:500;letter-spacing:normal}
 @media (min-width:941px){nav.tabs button{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14.72px}}
 /* Dunkelmodus: Textfarbe in Blau heller für Kontrast */
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(a,.catmenu .cm-link,.infobtn:hover,.infobtn.on){color:#8fb3e6!important}
-.btn.primary:hover{filter:none;background:#28528a}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .btn.primary:hover{background:#4679bd}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(a,.catmenu .cm-link,.infobtn:hover,.infobtn.on){color:var(--ui-t)!important}
+.btn.primary:hover{filter:none;background:var(--ui-dark)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .btn.primary:hover{background:var(--ui-d2)}
 /* exakt wie im Classroom-Manager gemessen: Backup 14,4 px / 400, Bereiche 14,72 px – aktiv 600, sonst 400 */
 .hdr-tools .ht-text{font-size:14.4px;font-weight:400}
 @media (min-width:941px){nav.tabs button{font-weight:400}nav.tabs button.active{font-weight:600}}
 @media (min-width:701px) and (max-width:940px){nav.tabs button{font-weight:400}nav.tabs button.active{font-weight:600}}
 /* Hilfe – Aufbau und Werte aus dem Classroom-Manager */
-#dlg.help-dlg{width:min(860px,calc(100vw - 24px));max-width:none!important;height:min(640px,calc(100dvh - 32px));padding:0;overflow:hidden;color:#243247;border:1px solid #dce3ef}
+#dlg.help-dlg{width:min(860px,calc(100vw - 24px));max-width:none!important;height:min(640px,calc(100dvh - 32px));padding:0;overflow:hidden;color:#243247;border:1px solid var(--ui-line)}
 #dlg.help-dlg[open]{display:flex;flex-direction:column}
 #dlg.help-dlg #dlgForm{display:flex;flex-direction:column;flex:1;min-height:0;margin:0}
 #dlg.help-dlg .dlgx{top:17px;right:20px}
-.help-head{display:flex;align-items:center;gap:12px;padding:16px 70px 16px 20px;border-bottom:1px solid #dce3ef}
+.help-head{display:flex;align-items:center;gap:12px;padding:16px 70px 16px 20px;border-bottom:1px solid var(--ui-line)}
 .help-head h2{margin:0;font-size:1.25rem;flex:none;display:flex;align-items:baseline}
 .help-head .help-version{font-size:.75rem;font-weight:500;color:#8a97aa;margin-left:10px}
-.help-search{flex:1;min-width:0;height:36px;box-sizing:border-box;padding:0 12px;border:1px solid #dce3ef;border-radius:9px;font:inherit;font-size:.95rem;color:#243247;background:#fff}
+.help-search{flex:1;min-width:0;height:36px;box-sizing:border-box;padding:0 12px;border:1px solid var(--ui-line);border-radius:9px;font:inherit;font-size:.95rem;color:#243247;background:#fff}
 .help-body{display:flex;flex:1;min-height:0}
-.help-nav{flex:none;width:210px;padding:12px;border-right:1px solid #dce3ef;background:#f8fafd;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.help-nav{flex:none;width:210px;padding:12px;border-right:1px solid var(--ui-line);background:var(--ui-bg);overflow:auto;display:flex;flex-direction:column;gap:4px}
 .help-nav button{text-align:left;padding:9px 12px;border:1px solid transparent;border-radius:9px;background:none;color:#3c4b61;font:inherit;font-size:.92rem;cursor:pointer}
 .help-nav button:hover{background:#eef2f8}
-.help-nav button[aria-current=true]{background:#fff;color:#2f5f9b;font-weight:650;box-shadow:0 1px 3px #25334914}
+.help-nav button[aria-current=true]{background:#fff;color:var(--ui);font-weight:650;box-shadow:0 1px 3px #25334914}
 .help-nav button.help-nav-new{color:#7a5216;background:#fff3e2;border-color:#efcf9c;font-weight:700}
 .help-nav button.help-nav-new[aria-current=true]{background:#f9dfb5;border-color:#e4b46a}
 .help-content{flex:1;overflow:auto;padding:18px 26px 26px;outline:none}
@@ -766,13 +769,13 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .help-empty{color:#66758a}
 .help-cards-sub{margin:-4px 0 14px!important;color:#66758a!important;font-size:.9rem!important}
 .help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-.help-card{border:1px solid #dce3ef;border-radius:12px;padding:12px 14px;background:#fbfcfe}
+.help-card{border:1px solid var(--ui-line);border-radius:12px;padding:12px 14px;background:#fbfcfe}
 .help-card h4{margin:0 0 4px}
 .help-card p{margin:0;font-size:.9rem;line-height:1.45}
 .help-new{font-size:.7rem;font-weight:700;color:#7a5216;background:#fff3e2;border:1px solid #efcf9c;border-radius:6px;padding:0 6px;vertical-align:2px}
 @media (max-width:700px){
   .help-body{flex-direction:column}
-  .help-nav{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #dce3ef;padding:8px}
+  .help-nav{width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--ui-line);padding:8px}
   .help-nav button{white-space:nowrap}
   .help-head{flex-wrap:wrap;padding-right:60px}
   .help-search{order:3;flex-basis:100%}
@@ -784,27 +787,70 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav{background:#141414}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav button{color:var(--ink-2)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav button:hover{background:var(--surface-2)}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav button[aria-current=true]{background:var(--surface-2);color:#8fb3e6}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-nav button[aria-current=true]{background:var(--surface-2);color:var(--ui-t)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(.help-card,.help-search){background:var(--surface-2);color:var(--ink)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-content p{color:var(--ink-2)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) :is(.help-new,.help-nav button.help-nav-new){background:#3a2a12;color:#f3c27f;border-color:#6b4a1d}
 .help-content p,.help-card p{text-align:left!important}
 .help-content mark{color:#243247!important}
 /* Update-Leiste wie im Classroom-Manager: Karte unter der Kopfzeile, Text links, Knöpfe rechts */
-.cu-banner{position:static;box-sizing:border-box;width:calc(100% - 40px);max-width:1280px;margin:16px auto 0;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding:10px 14px;border:1px solid #a8bdd8;border-radius:12px;background:#eaf0fa;color:#243247;font-size:.92rem}
+.cu-banner{position:static;box-sizing:border-box;width:calc(100% - 40px);max-width:1280px;margin:16px auto 0;justify-content:space-between;flex-wrap:nowrap;gap:12px;padding:10px 14px;border:1px solid var(--ui-border);border-radius:12px;background:var(--ui-pale);color:#243247;font-size:.92rem}
 .cu-banner .cu-actions{display:flex;gap:8px;flex:0 0 auto;white-space:nowrap}
-.cu-banner .cu-actions button{box-sizing:border-box;height:36px;min-height:36px;padding:0 14px;border:1px solid #cbd6e5;border-radius:9px;background:#fff;color:#2f5f9b;font:inherit;font-size:.9rem;cursor:pointer;filter:none}
-.cu-banner .cu-actions .cu-now{background:#2f5f9b;border-color:#2f5f9b;color:#fff;font-weight:600}
-.cu-banner .cu-actions .cu-now:hover{background:#28528a}
+.cu-banner .cu-actions button{box-sizing:border-box;height:36px;min-height:36px;padding:0 14px;border:1px solid var(--ui-line);border-radius:9px;background:#fff;color:var(--ui);font:inherit;font-size:.9rem;cursor:pointer;filter:none}
+.cu-banner .cu-actions .cu-now{background:var(--ui);border-color:var(--ui);color:#fff;font-weight:600}
+.cu-banner .cu-actions .cu-now:hover{background:var(--ui-dark)}
 .cu-banner button:disabled{opacity:.6;cursor:default}
 .cu-banner+main{padding-top:14px}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner{background:#16243a;color:#dbe6f5;border-color:#2c4a73}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner .cu-actions button{background:var(--surface);border-color:var(--ctl-border);color:#8fb3e6}
-:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner .cu-actions .cu-now{background:#3c6fb3;border-color:#3c6fb3;color:#fff}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner{background:color-mix(in srgb,var(--ui) 22%,#111);color:#dbe6f5;border-color:color-mix(in srgb,var(--ui) 55%,#222)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner .cu-actions button{background:var(--surface);border-color:var(--ctl-border);color:var(--ui-t)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .cu-banner .cu-actions .cu-now{background:var(--ui-d);border-color:var(--ui-d);color:#fff}
 @media (max-width:700px){.cu-banner{width:calc(100% - 20px);margin:8px auto 0;flex-direction:column;align-items:stretch}.cu-banner .cu-actions{justify-content:flex-end}}
 .cu-done{font-size:.95rem;z-index:9900;box-shadow:0 10px 30px #1c2b4630}
 .cu-done button{height:36px;font-size:.9rem}
 .cu-done .cu-x{width:36px;padding:0}
+/* Farbgestaltung – Menü unter dem App-Symbol, Werte aus dem Classroom-Manager */
+.theme-menu{position:fixed;z-index:2000;width:336px;max-width:calc(100vw - 16px);box-sizing:border-box;background:#fff;border:1px solid #d5deea;border-radius:14px;box-shadow:0 14px 34px #1d2b4033;padding:12px 10px 10px;font:15px/1.3 -apple-system,system-ui,sans-serif;color:var(--ui-ink)}
+.theme-menu[hidden]{display:none}
+.theme-menu h4{margin:0 0 8px 6px;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#7d8aa0}
+.appearance-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
+.appearance-row>span{font-weight:650}
+.appearance-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--ui-tabs)}
+.appearance-seg>button{height:32px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:#66778f;font:inherit;font-size:14.4px;cursor:pointer}
+.appearance-seg>button[aria-checked=true]{background:var(--ui);color:#fff;font-weight:650;box-shadow:0 1px 2px color-mix(in srgb,var(--ui) 33%,transparent)}
+.theme-menu .appearance-row{margin:0 4px 10px;font-size:13px}
+.theme-menu .appearance-seg>button{height:28px;padding:0 9px;font-size:12.5px}
+.theme-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.help-theme .theme-choices{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.theme-choices>button{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;border-radius:10px;padding:6px 4px 5px;font:inherit;font-size:12.5px;color:#46566c;font-weight:600;cursor:pointer;outline:none}
+.theme-choices>button:hover{background:var(--ui-pale)}
+.theme-choices>button[aria-pressed=true]{background:var(--ui-pale);color:#1d2b40;box-shadow:inset 0 0 0 2px var(--ui)}
+.theme-preview{display:block;width:92px;height:64px;overflow:hidden;border:1px solid var(--pl);border-radius:6px;background:var(--pb);box-sizing:border-box}
+.tp-head{display:flex;align-items:center;gap:4px;height:16px;padding:0 6px;background:#fff;border-bottom:1px solid var(--pl)}
+.tp-logo{width:7px;height:7px;border-radius:2px;background:var(--pa)}
+.tp-title{width:30%;height:3px;border-radius:2px;background:var(--pm);opacity:.65}
+.tp-action{width:14px;height:6px;margin-left:auto;border-radius:3px;background:var(--pa)}
+.tp-content{display:block;padding:5px 6px}
+.tp-tabs{display:flex;gap:2px;align-items:center;width:68%;height:10px;padding:2px;border-radius:3px;background:var(--pt);box-sizing:border-box}
+.tp-tabs i{flex:1;height:6px;border-radius:2px;background:var(--pp)}
+.tp-tabs i:first-child{background:var(--pa)}
+.tp-card{display:block;margin-top:4px;border:1px solid var(--pl);border-radius:3px;background:#fff;overflow:hidden}
+.tp-th{display:block;height:5px;background:var(--pp)}
+.tp-row{display:flex;align-items:center;gap:5px;height:8px;padding:0 4px;border-top:1px solid var(--pl)}
+.tp-row i{display:block;height:2px;width:40%;border-radius:2px;background:var(--pl)}
+.tp-row i:last-child{width:22%;background:var(--pa);opacity:.65}
+.tm-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 4px 0;padding-top:10px;border-top:1px solid var(--ui-line);font-size:12.5px;color:#7d8aa0}
+.tm-foot button{border:0;background:none;color:var(--ui);font:inherit;font-weight:600;cursor:pointer;padding:4px 6px;border-radius:7px}
+.tm-foot button:hover{background:var(--ui-pale)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .theme-menu{background:var(--surface);border-color:var(--ctl-border);color:var(--ink);box-shadow:0 14px 34px #0009}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .appearance-seg{background:var(--surface-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .appearance-seg>button{color:var(--ink-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .appearance-seg>button[aria-checked=true]{background:var(--ui-d);color:#fff}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .theme-choices>button{color:var(--ink-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .theme-choices>button:is(:hover,[aria-pressed=true]){background:var(--surface-2);color:var(--ink)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .theme-choices>button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ui-t)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-foot{border-color:var(--ctl-border)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-foot button{color:var(--ui-t)}
+#appIcon{cursor:pointer}
 
 </style>
 </head>
@@ -835,10 +881,8 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
   <button type="button" data-v="data">Daten, Import & Export …</button>
   <button type="button" id="setPrint">Drucken … (⌘P)</button>
-  <button type="button" id="setSetup">App einrichten</button>
   <button type="button" id="setHelp" class="mob-only">Hilfe</button>
   <button type="button" id="setPv" class="mob-only">Datenschutz-Modus</button>
-  <button type="button" id="themeBtn">Hell / Dunkel</button>
 </div>
 <div class="tabmenu bkmenu" id="bkMenu" role="menu" hidden>
   <button type="button" id="bkNowM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Jetzt sichern</button>
@@ -1295,7 +1339,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 96; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 97; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1498,14 +1542,7 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
 // Legenden grundsätzlich unter das Diagramm
 function legendsBelow(){$$('.legend').forEach(l=>{const n=l.nextElementSibling;if(n&&n.classList.contains('chart')){n.after(l);l.classList.add('below')}})}
 function render(){if(!S)return;({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
-$('#themeBtn').onclick=()=>{
-  const cur=document.documentElement.dataset.theme;
-  const dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
-  document.documentElement.dataset.theme=dark?'light':'dark';
-  try{localStorage.setItem('finanz-manager-theme',document.documentElement.dataset.theme)}catch(e){}
-  syncThemeColor();render();
-};
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeColor();render()});
 
 // ---------- ÜBERSICHT ----------
 let OV_RANGE='cur';
@@ -2381,7 +2418,7 @@ async function importFile(f,force){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
   const sv=(d.settings||{}).savedWith;
   if(!force&&sv&&sv>VERSION_FALLBACK){openDlg(`<h2>Backup aus einer neueren Version</h2><p>Dieses Backup wurde mit Version ${verLabel(sv)} gespeichert, die App hier ist Version ${verLabel(VERSION_FALLBACK)}. Bitte die App zuerst aktualisieren, damit nichts verloren geht.</p>`,
-    [['Trotzdem laden','',()=>importFile(f,true)],['Jetzt aktualisieren','primary',()=>$('#appIcon').click()]]);return}
+    [['Trotzdem laden','',()=>importFile(f,true)],['Jetzt aktualisieren','primary',()=>window.finanzUpdateNow()]]);return}
   if(!(S&&S.tx&&S.tx.length)){applyLoaded(d);toast('Backup geladen');return}
   const mine=ownChanges(), lb=(d.settings||{}).lastBackup;
   const newer=((d.settings||{}).lastBackupAt||0)>=lastSync()-5000;
@@ -3232,7 +3269,7 @@ $('#bkAllM').onclick=()=>{$('#bkMenu').hidden=true;openBackup()};
 $('#helpBtn').onclick=()=>showHelp();
 $('#pvBtn').onclick=()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')};
 $('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
-$('#dhBk').onclick=()=>openBackup();$('#dhImp').onclick=()=>show('import');$('#dhChk').onclick=()=>showDataCheck();$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setSetup').onclick=()=>setupDialog();$('#setPrint').onclick=()=>printMenu();
+$('#dhBk').onclick=()=>openBackup();$('#dhImp').onclick=()=>show('import');$('#dhChk').onclick=()=>showDataCheck();$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setPrint').onclick=()=>printMenu();
 // Dateien nach Art verteilen: Backup → laden, Gehaltsmitteilung → Gehalt, Kontoauszug/CSV → Import
 async function pdfKind(f){try{const pages=await pdfPages(f);const tx=pages.slice(0,2).map(p=>p.items.map(i=>i.s).join(' ')).join(' ');
   if(tx.replace(/\s/g,'').length<40)return 'slip';
@@ -3363,8 +3400,9 @@ const HELP=[
  ['Datenschutz-Modus','Das Auge oben rechts (am Handy ⚙︎ → „Datenschutz-Modus“) macht alle Beträge unkenntlich, z. B. wenn jemand daneben sitzt. Ist er an, ist das Auge orange hinterlegt – noch einmal antippen beendet ihn.','datenschutz verbergen privat'],
  ['Drucken','⌘P / Strg+P öffnet das Druckmenü: aktuelle Seite, Monatsrückblick, Jahresrückblick oder Steuerjahr – immer im Hochformat.','drucken pdf ausdruck'],
  ['Tastenkürzel','⌘S sichern · ⌘P drucken · ⌘Z rückgängig · ← → blättern in „Monat“ die Monate · Esc schließt Fenster.','tastatur kürzel shortcut'],
- ['App einrichten','⚙︎ → „App einrichten“ blendet Bereiche aus, die du nicht brauchst (z. B. Auto & Strom, Budget).','einrichten ausblenden bereiche'],
- ['Updates','Ein Klick auf das App-Symbol oben links sucht nach einer neuen Version. Die Versionsnummer daneben zeigt, was neu ist.','update version neu'],
+ ['Bereiche ein- und ausblenden','Blendet Bereiche aus, die du nicht brauchst (z. B. Auto & Strom, Budget).','einrichten ausblenden bereiche'],
+ ['Farbgestaltung','Tipp aufs App-Symbol oben links (oder hier unter „App einrichten“): Erscheinungsbild Hell, Automatisch (wie die Systemeinstellung) oder Dunkel und neun Farben wie im Classroom-Manager – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Die Farben der Diagramme bleiben gleich, damit sich die Reihen gut unterscheiden.','farbe farben dunkel hell automatisch dark mode design theme'],
+ ['Updates','Die App sucht von selbst nach neuen Versionen und zeigt dann oben „Neue Version verfügbar“. Sofort prüfen: App-Symbol oben links → „Nach Updates suchen“. Ein Klick auf die Versionsnummer zeigt, was neu ist.','update version neu'],
  ['Daten in Safari','Safari kann Daten löschen, wenn die App 7 Tage nicht geöffnet wird. Lege sie auf den Home-Bildschirm bzw. ins Dock und sichere regelmäßig mit „Backup ⌄ → Jetzt sichern“.','safari daten verloren homebildschirm dock']];
 // Hilfe im Aufbau des Classroom-Managers: Kopf mit Suche, links Kapitel, rechts Inhalt; „Neu“ als erstes Kapitel
 const HELP_CH=[
@@ -3375,7 +3413,7 @@ const HELP_CH=[
  ['wealth','Vermögen',['Vermögen']],
  ['backup','Backup & Datenschutz',['Backup','Mac, iPad und iPhone abgleichen','Daten in Safari','Datenschutz-Modus','Daten prüfen']],
  ['tips','Tipps',['Tastenkürzel']],
- ['setup','App einrichten',['App einrichten']]];
+ ['setup','App einrichten',['Bereiche ein- und ausblenden','Farbgestaltung']]];
 const NEWS_SEEN_KEY='finanz-manager-news-seen';
 function newsUnseen(){let s=0;try{s=+localStorage.getItem(NEWS_SEEN_KEY)||0}catch(e){}return NEWS.length&&verNum(NEWS[0][0])>s}
 function showHelp(q,chapter){
@@ -3391,9 +3429,9 @@ function showHelp(q,chapter){
     if(id==='neu'){content.innerHTML=`<h3>Neu</h3><p class="help-cards-sub">Die letzten zehn Neuerungen – die neueste steht oben.</p><div class="help-cards">${NEWS.slice(0,10).map(n=>`<div class="help-card"><h4><span class="help-new" title="Version ${n[0]}">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></div>`).join('')}</div>${NEWS.length>10?'<p style="margin-top:14px"><button type="button" class="btn sm" id="helpAllNews">Alle Versionen …</button></p>':''}`;
       try{localStorage.setItem(NEWS_SEEN_KEY,String(verNum(NEWS[0][0])))}catch(e){}
       const an=$('#helpAllNews');if(an)an.onclick=()=>{content.innerHTML=`<h3>Alle Versionen</h3>`+NEWS.map(n=>`<section><h4><span class="help-new">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></section>`).join('');content.scrollTop=0}}
-    else{const c=HELP_CH.find(x=>x[0]===id);content.innerHTML=`<h3>${esc(c[1])}</h3>`+c[2].map(k=>H[k]).filter(Boolean).map(h=>`<section><h4>${esc(h[0])}</h4><p>${esc(h[1])}</p></section>`).join('')+
-      (id==='setup'?'<p style="margin-top:12px"><button type="button" class="btn primary sm" data-hgo="setup">App einrichten …</button></p>':id==='backup'?'<p style="margin-top:12px" class="flex"><button type="button" class="btn sm" data-hgo="bk">Alle Backup-Optionen …</button><button type="button" class="btn sm" data-hgo="chk">Daten prüfen …</button></p>':'')}
-    content.scrollTop=0;renderNav()};
+    else{const c=HELP_CH.find(x=>x[0]===id);content.innerHTML=`<h3>${esc(c[1])}</h3>`+c[2].filter(k=>!(id==='setup'&&k==='Farbgestaltung')).map(k=>H[k]).filter(Boolean).map(h=>`<section><h4>${esc(h[0])}</h4><p>${esc(h[1])}</p></section>`).join('')+
+      (id==='setup'?'<p style="margin-top:12px"><button type="button" class="btn primary sm" data-hgo="setup">Bereiche ein- und ausblenden …</button></p><h3 style="margin-top:26px">Farbgestaltung</h3><p class="help-cards-sub">Auch über einen Tipp aufs App-Symbol oben links. Gilt für dieses Gerät.</p><div class="help-theme">'+themeChooserHtml()+'</div>':id==='backup'?'<p style="margin-top:12px" class="flex"><button type="button" class="btn sm" data-hgo="bk">Alle Backup-Optionen …</button><button type="button" class="btn sm" data-hgo="chk">Daten prüfen …</button></p>':'')}
+    if(id==='setup')bindThemeChooser(content);content.scrollTop=0;renderNav()};
   const doSearch=()=>{const w=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);if(!w.length){renderChapter(active);return}
     const mark=s=>{let x=esc(s);w.forEach(v=>{x=x.replace(new RegExp('('+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return x};
     const hits=[];HELP_CH.forEach(c=>c[2].forEach(k=>{const h=H[k];if(h&&w.every(x=>(h[0]+' '+h[1]+' '+h[2]).toLowerCase().includes(x)))hits.push([c[1],h])}));
@@ -3975,7 +4013,31 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // ---------- UPDATE-HINWEIS (wie im Classroom-Manager) ----------
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
+
+// ---------- Farbgestaltung wie im Classroom-Manager: Logo antippen → Erscheinungsbild + Farbe ----------
+const PALETTES={blue:{label:'Blau',accent:'#2f5f9b',dark:'#244c80',bg:'#f6f8fc',pale:'#eaf0fa',tabs:'#e7edf6',line:'#dce3ef',border:'#a8bdd8',ink:'#243247',muted:'#66758a'},green:{label:'Grün',accent:'#146f5b',dark:'#105846',bg:'#f3f6f2',pale:'#e7f1ec',tabs:'#e5ebe6',line:'#dce4df',border:'#9fbdaf',ink:'#24312d',muted:'#697873'},orange:{label:'Orange',accent:'#ad6229',dark:'#8d4d20',bg:'#fcf8f4',pale:'#f8eddf',tabs:'#f2e8dd',line:'#eadfd3',border:'#d4b18d',ink:'#3b3027',muted:'#827365'},lavender:{label:'Lavendel',accent:'#6b66a6',dark:'#514d83',bg:'#f8f7fc',pale:'#eeecfa',tabs:'#e9e6f5',line:'#dfdced',border:'#b5afd6',ink:'#302e43',muted:'#77738e'},grey:{label:'Grau',accent:'#58616d',dark:'#424a55',bg:'#f7f8f9',pale:'#eceff2',tabs:'#e7eaee',line:'#dce0e5',border:'#b1bac5',ink:'#293039',muted:'#69737e'},yellow:{label:'Gelb',accent:'#826411',dark:'#664e0b',bg:'#fcfbf3',pale:'#f8f0cb',tabs:'#f1ebd2',line:'#e7e1c7',border:'#c7b66e',ink:'#373222',muted:'#787055'},purple:{label:'Lila',accent:'#76529a',dark:'#5d3e7e',bg:'#f9f6fc',pale:'#f0e9f8',tabs:'#ece5f2',line:'#e3dbea',border:'#bba5d1',ink:'#332b40',muted:'#796c87'},teal:{label:'Petrol',accent:'#286d78',dark:'#1e545e',bg:'#f3f9fa',pale:'#e3f0f2',tabs:'#e0ecef',line:'#d5e4e7',border:'#94b8bf',ink:'#24383d',muted:'#617d83'},rose:{label:'Rosé',accent:'#9b5270',dark:'#7e3e59',bg:'#fcf6f8',pale:'#f7e7ee',tabs:'#f1e3e9',line:'#ead9e1',border:'#cfa1b5',ink:'#402b34',muted:'#876d78'}};
+const PAL_KEY='finanz-manager-palette',THEME_KEY='finanz-manager-theme';
+function curPalette(){let p='blue';try{p=localStorage.getItem(PAL_KEY)||'blue'}catch(e){}return PALETTES[p]?p:'blue'}
+function curAppearance(){let v='';try{v=localStorage.getItem(THEME_KEY)||''}catch(e){}return v==='light'||v==='dark'?v:'auto'}
+function applyPalette(name){const p=PALETTES[name]||PALETTES.blue,s=document.documentElement.style;
+  [['--ui',p.accent],['--ui-dark',p.dark],['--ui-bg',p.bg],['--ui-pale',p.pale],['--ui-tabs',p.tabs],['--ui-line',p.line],['--ui-border',p.border],['--ui-ink',p.ink],['--ui-muted',p.muted]].forEach(([k,v])=>s.setProperty(k,v))}
+function setAppearance(v){const d=document.documentElement;if(v==='auto')delete d.dataset.theme;else d.dataset.theme=v;try{if(v==='auto')localStorage.removeItem(THEME_KEY);else localStorage.setItem(THEME_KEY,v)}catch(e){}syncThemeColor();render();themeSync()}
+function setPalette(n){try{localStorage.setItem(PAL_KEY,n)}catch(e){}applyPalette(n);syncThemeColor();render();themeSync()}
+function themeChooserHtml(){const ap=curAppearance(),pal=curPalette();
+  return `<div class="appearance-row"><span>Erscheinungsbild</span><div class="appearance-seg" role="radiogroup" aria-label="Erscheinungsbild">${[['light','Hell'],['auto','Automatisch'],['dark','Dunkel']].map(([k,l])=>`<button type="button" role="radio" data-appearance="${k}" aria-checked="${k===ap}"${k==='auto'?' title="Wie in den Systemeinstellungen"':''}>${l}</button>`).join('')}</div></div>
+  <div class="theme-choices">${Object.entries(PALETTES).map(([k,p])=>`<button type="button" data-pal="${k}" aria-pressed="${k===pal}"><span class="theme-preview" style="--pa:${p.accent};--pb:${p.bg};--pp:${p.pale};--pt:${p.tabs};--pl:${p.line};--pm:${p.muted}"><span class="tp-head"><span class="tp-logo"></span><span class="tp-title"></span><span class="tp-action"></span></span><span class="tp-content"><span class="tp-tabs"><i></i><i></i><i></i></span><span class="tp-card"><span class="tp-th"></span><span class="tp-row"><i></i><i></i></span><span class="tp-row"><i></i><i></i></span></span></span></span>${p.label}</button>`).join('')}</div>`}
+function bindThemeChooser(root){root.querySelectorAll('[data-appearance]').forEach(b=>b.onclick=e=>{e.preventDefault();setAppearance(b.dataset.appearance)});root.querySelectorAll('[data-pal]').forEach(b=>b.onclick=e=>{e.preventDefault();setPalette(b.dataset.pal)})}
+function themeSync(){document.querySelectorAll('[data-appearance]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.appearance===curAppearance())));document.querySelectorAll('[data-pal]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pal===curPalette())))}
+applyPalette(curPalette());
+{const menu=document.createElement('div');menu.className='theme-menu';menu.hidden=true;menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Farbgestaltung');document.body.append(menu);
+  const btn=$('#appIcon');btn.title='Farbgestaltung';btn.setAttribute('aria-label','Farbgestaltung');
+  const close=()=>{menu.hidden=true;removeEventListener('pointerdown',off,true);removeEventListener('keydown',escKey,true)},off=e=>{if(!menu.contains(e.target)&&!btn.contains(e.target))close()},escKey=e=>{if(e.key==='Escape')close()};
+  btn.onclick=()=>{if(!menu.hidden){close();return}closeTabMenu();menu.innerHTML='<h4>Farbgestaltung</h4>'+themeChooserHtml()+'<div class="tm-foot"><span>Version '+esc($('#appVer').textContent||'')+'</span><button type="button" class="tm-upd">Nach Updates suchen</button></div>';bindThemeChooser(menu);
+    menu.querySelector('.tm-upd').onclick=()=>{close();window.finanzUpdateNow?.()};
+    const r=btn.getBoundingClientRect();menu.hidden=false;menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=(r.bottom+8)+'px';addEventListener('pointerdown',off,true);addEventListener('keydown',escKey,true)};}
+
 const NEWS = [
+  ['0.97','Farbgestaltung wie im Classroom-Manager','Ein Tipp aufs App-Symbol oben links öffnet die Farbgestaltung: Erscheinungsbild Hell · Automatisch · Dunkel (neu: „Automatisch“ folgt der Systemeinstellung) und neun Farben – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Dasselbe steht in der Hilfe unter „App einrichten“, dort auch „Bereiche ein- und ausblenden“. Im ⚙︎-Menü sind „App einrichten“ und „Hell / Dunkel“ deshalb entfallen. „Nach Updates suchen“ steht jetzt unten in der Farbgestaltung.'],
   ['0.96','Update-Leiste wie im Classroom-Manager','Der Hinweis „Neue Version verfügbar“ ist jetzt eine Karte unter der Kopfzeile – Text links, „Jetzt aktualisieren“ (dunkelblau) und „Später“ rechts, mit denselben Maßen und Farben wie im Classroom-Manager. Auch die grüne Meldung „Aktualisiert auf Version …“ ist angeglichen.'],
   ['0.95','⚙︎-Menü kürzer','„Was ist neu?“ steht jetzt in der Hilfe (erstes Kapitel „Neu“), nach Updates sucht ein Klick auf das App-Symbol oben links. Beide Einträge sind deshalb aus dem ⚙︎-Menü entfernt.'],
   ['0.94','Hilfe wie im Classroom-Manager','Die Hilfe ist jetzt aufgebaut wie im Classroom-Manager: oben die Suche, links die Kapitel, rechts der Inhalt. Erstes Kapitel ist „Neu“ mit den letzten zehn Neuerungen als Karten – orange markiert, solange du sie noch nicht angesehen hast. Die Suche findet auch Neuerungen.'],
@@ -4111,7 +4173,7 @@ function showNews(){showHelp('','neu')}
   }
   window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()},show};
   // Tippen auf die Versionsnummer: sofort nach Updates suchen, sonst „Was ist neu?“
-  $('#appIcon').onclick=async()=>{
+  window.finanzUpdateNow=async()=>{
     const ic=$('#appIcon');ic.classList.add('spin');setTimeout(()=>ic.classList.remove('spin'),900);
     toast('Suche nach Updates …');
     let remote=0,fail=false;try{remote=await remoteVersion()}catch(e){fail=true}
