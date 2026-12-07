@@ -617,6 +617,13 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .seg.seg-sm span{padding:5px 12px;font-size:13px}
 .card .head .seg{flex-shrink:0}
 .legend.below{margin:10px 0 0}
+.cm-sep{padding:10px 12px 4px;border-top:1px solid var(--grid);margin-top:6px}
+.catmenu .cm-flag{display:flex;align-items:center;gap:8px}
+.cm-box{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--ctl-border,var(--border));display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.cm-flag.on .cm-box{background:var(--accent);border-color:var(--accent);color:#fff}
+.catmenu{max-height:calc(100vh - 24px);overflow:auto}.catmenu>button{padding-top:6px!important;padding-bottom:6px!important}
+.entry .flags{min-width:40px;justify-content:flex-end}
+
 
 </style>
 </head>
@@ -717,8 +724,8 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
     </div>
     <div id="mInfoLegend" hidden>
       <div class="small muted mlegend" style="margin:10px 0 0;padding-top:10px;border-top:1px solid var(--grid)">
-        <div><b>Je Posten:</b> <span class="catbtn demo" style="background:var(--s2)"></span> Gruppe – antippen zum Ändern · <span class="flagdemo">Tag</span> Datum – öffnet den Kalender</div>
-        <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken – antippen zum An/Aus</div>
+        <div><b>Je Posten:</b> <span class="catbtn demo" style="background:var(--s2)"></span> Gruppe und Merkmale – antippen zum Ändern · <span class="flagdemo">Tag</span> Datum – öffnet den Kalender</div>
+        <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken – stehen nur da, wo sie gesetzt sind; ändern über den Farbpunkt</div>
         <div><b>Gruppen:</b> <span id="mCatLegend"></span></div>
       </div>
     </div>
@@ -1091,7 +1098,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 75; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 76; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1391,7 +1398,7 @@ function parseDay(s,ym){ // „7“, „7.12.“, „07.12.2026“ → ISO; ohne
   const dt=new Date(`${y}-${mo}-${d}T12:00:00`); if(isNaN(dt)||dt.getDate()!==+d) return null;
   return `${y}-${mo}-${d}`;
 }
-function flagChips(t){return `<span class="flags">${FLAGS.map(([f,l,n])=>`<button type="button" class="fl ${t[f]?'on':''}" data-flag="${f}" title="${n}">${l}</button>`).join('')}</span>`}
+function flagChips(t){return `<span class="flags">${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
 function rMonth(){
   const yms=allYms();
   if(!CUR_M||!yms.includes(CUR_M)) CUR_M=yms.includes(NOW_YM)?NOW_YM:(lastComplete()||yms[yms.length-1]);
@@ -2760,16 +2767,19 @@ function fixMigrate(){
 // ---------- Gruppe eines Postens ändern (Monat erfassen) ----------
 document.body.insertAdjacentHTML('beforeend','<div class="tabmenu catmenu" id="catMenu" role="menu" hidden></div>');
 function closeCatMenu(){$('#catMenu').hidden=true}
+function fillCatMenu(t){$('#catMenu').innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „${esc(t.desc)}“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('')
+  +`<div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')}
 $('#mCats').addEventListener('click',e=>{
   const b=e.target.closest('[data-catmenu]'); if(!b) return;
   e.stopPropagation(); const t=S.tx.find(x=>x.id==b.dataset.catmenu); if(!t) return;
   const m=$('#catMenu'), r=b.getBoundingClientRect();
-  m.innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „${esc(t.desc)}“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('');
+  fillCatMenu(t);
   m.dataset.id=t.id; m.hidden=false;
   const top=Math.min(r.bottom+6,innerHeight-m.offsetHeight-8);
   m.style.top=Math.max(8,top)+'px'; m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
 },true);
 $('#catMenu').addEventListener('click',e=>{
+  const fb=e.target.closest('[data-setflag]'); if(fb){e.stopPropagation();const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);if(!t)return;const f=fb.dataset.setflag;if(t[f])delete t[f];else t[f]=true;save();fillCatMenu(t);rMonth();return}
   const b=e.target.closest('[data-setcat]'); if(!b) return;
   const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id); closeCatMenu(); if(!t||t.cat===b.dataset.setcat) return;
   const old=t.cat; t.cat=b.dataset.setcat; if(t.cat==='steuer')t.wk=true;
@@ -3518,6 +3528,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.76','Ruhigere Monatsliste','Die grauen Kästchen F/O/W/T sind weg – ein Posten zeigt nur noch die Merkmale, die er hat. Geändert werden sie zusammen mit der Gruppe: Farbpunkt antippen, unten im Menü Fixkosten/Vertrag, online gekauft, Werbungskosten oder Tanken an- und abhaken.'],
   ['0.75','Gehalt als Kreisdiagramm','„Brutto, Lohnsteuer, Netto“ lässt sich auf ein Kreisdiagramm umschalten: Wohin das Brutto eines Jahres geht – Netto, Lohnsteuer, Kirchensteuer & Soli, sonstige Abzüge. Die Jahre darüber wechseln per Tipp.'],
   ['0.74','Legenden unten','Die Legenden stehen jetzt überall unter den Diagrammen.'],
   ['0.73','Vermögen als Säulen','„Vermögen nach Konto“ lässt sich zwischen Fläche und gestapelten Säulen umschalten; die Wahl merkt sich die App.'],
