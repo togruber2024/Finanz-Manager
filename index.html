@@ -604,6 +604,7 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
 .ovpair>div,.grid>*{min-width:0}
 .chart{min-width:0;max-width:100%;overflow:hidden}
 .chart canvas{max-width:100%!important}
+#iDrop,#pDrop{display:none!important}
 
 </style>
 </head>
@@ -631,6 +632,7 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
 </div></header>
 <div class="tabmenu setmenu" id="setMenu" role="menu" hidden>
   <button type="button" id="setBk">💾 Backup … (Passwort, Rückgängig)</button>
+  <button type="button" id="setImp">⤓ Import & Zuordnungen</button>
   <button type="button" data-v="data">🗂 Daten & Export</button>
   <button type="button" id="setCheck">🔍 Daten prüfen</button>
   <button type="button" id="setPrint">🖨 Drucken … (⌘P)</button>
@@ -723,8 +725,8 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
 <!-- IMPORT -->
 <section class="view sheet" id="v-import">
   <button type="button" class="sheetx" data-close title="Schließen">✕</button>
-  <h1>Kontoauszug importieren</h1>
-  <p class="sub">DKB-Kontoauszug (PDF) oder CSV-Export hineinziehen – die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor. Du prüfst, korrigierst und übernimmst.</p>
+  <h1>Import & Zuordnungen</h1>
+  <p class="sub">Kontoauszüge (PDF/CSV), PayPal- und Amazon-Listen sowie Gehaltsmitteilungen öffnest du mit ⬆ oben rechts oder ziehst sie ins Fenster. Hier prüfst du importierte Buchungen und siehst, wie die App zuordnet.</p>
   <label class="drop" id="iDrop"><input type="file" id="iFile" accept=".pdf,.csv,.CSV,application/pdf,text/csv" multiple hidden>
     <div><b>Dateien hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">PDF-Kontoauszug oder CSV · dazu gern den PayPal-Aktivitätsbericht und die Amazon-Bestellliste (CSV) · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div><div class="small muted" id="iPP" style="margin-top:4px"></div></label>
   <div id="iWork" style="display:none">
@@ -738,24 +740,28 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
     </div>
     <div class="card"><div class="scroll" style="max-height:none"><table id="iTbl" class="itbl"></table></div></div>
   </div>
-  <div class="grid g2" style="margin-top:16px">
+  <div id="iInfo">
+  <div class="flex mb"><button type="button" class="btn primary" id="iOpen">⬆ Dateien öffnen …</button><span class="small muted" id="iPP2"></span></div>
+  <div class="grid g2">
     <div class="card"><h2>So funktioniert die Zuordnung</h2>
       <ul class="small" style="margin:8px 0 0;padding-left:18px;color:var(--ink-2)">
+        <li><b>Dateien öffnen</b>: ⬆ oben rechts oder Datei einfach ins Fenster ziehen. Die App erkennt selbst: Kontoauszug (PDF) und DKB-CSV landen hier zur Prüfung, Gehaltsmitteilungen bei „Gehalt & Steuer“, Backups werden geladen.</li>
         <li><b>Gelernte Händler</b> (z. B. Famila → Lebensmittel & Drogerie) werden automatisch vorgeschlagen; jede Korrektur merkt sich die App.</li>
         <li><b>Verträge</b> (Miete, Debeka, Unterhalt …) laufen über die Fixkosten‑Vorlage und werden nicht doppelt übernommen. Weicht ein Betrag ab, steht ein Hinweis daneben.</li>
         <li><b>Gehalt</b> wird ins Gehaltsfeld des richtigen Monats eingetragen (Bezüge für den Folgemonat).</li>
         <li><b>Umbuchungen</b> (Trade Republic, eigene Konten, Bausparen) und Bargeld werden übersprungen.</li>
         <li><b>Schon erfasst</b>: Gibt es im Monat bereits einen Posten mit gleichem Betrag, wird die Buchung nicht doppelt übernommen.</li>
-        <li><b>PayPal</b>: Mit dem PayPal-Aktivitätsbericht (CSV) erkennt die App Händler und – wo PayPal ihn mitliefert – den Artikel und schlägt ihn als Beschreibung vor. Einfach zusammen mit dem Kontoauszug ins Feld ziehen.</li><li><b>Amazon</b>: Mit der Amazon-Bestellliste („Order History.csv“ aus „Deine Daten anfordern“) findet die App über die Bestellnummer im Kontoauszug den gekauften Artikel und schlägt ihn als Beschreibung vor.</li>
+        <li><b>PayPal</b>: Mit dem PayPal-Aktivitätsbericht (CSV) erkennt die App Händler und – wo PayPal ihn mitliefert – den Artikel und schlägt ihn als Beschreibung vor. Einfach zusammen mit dem Kontoauszug öffnen.</li><li><b>Gehaltsmitteilung</b>: gescannte PDF mit Texterkennung oder Foto – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau. Alles bleibt auf diesem Gerät.</li><li><b>Amazon</b>: Mit der Amazon-Bestellliste („Order History.csv“ aus „Deine Daten anfordern“) findet die App über die Bestellnummer im Kontoauszug den gekauften Artikel und schlägt ihn als Beschreibung vor.</li>
       </ul></div>
     <div class="card"><div class="head"><div><h2>Gelernte Zuordnungen</h2><p class="desc" id="iRulesDesc"></p></div><input type="search" id="iRuleQ" placeholder="Händler suchen …" style="width:180px"></div><div class="scroll" id="iRules"></div></div>
+  </div>
   </div>
 </section>
 
 <!-- GEHALT -->
 <section class="view" id="v-pay">
   <h1>Gehalt & Lohnabrechnungen</h1>
-  <p class="sub">Gehaltsmitteilung als gescannte PDF hineinziehen – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau.</p>
+  <p class="sub">Gehaltsmitteilungen (gescannte PDF) öffnest du mit ⬆ oben rechts oder ziehst sie ins Fenster – die App liest die Werte, prüft sie rechnerisch und speichert einen platzsparenden Nachbau.</p>
   <label class="drop" id="pDrop"><input type="file" id="pFile" accept=".pdf,application/pdf,image/*" multiple hidden>
     <div><b>Gehaltsmitteilung hier ablegen</b> oder klicken zum Auswählen</div><div class="small muted">Gescannte PDF mit Texterkennung · mehrere Dateien möglich · alles bleibt auf diesem Gerät</div></label>
   <div class="grid g4 kpis" id="pKpis"></div>
@@ -1073,7 +1079,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 66; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 67; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1615,6 +1621,7 @@ function catOptions(sel){return ALLCATS.filter(c=>c.k!=='steuer').map(c=>`<optio
 function rImport(){
   if($("#iPP"))$("#iPP").textContent=[ppInfo(),amzInfo()].filter(Boolean).join(" · ");
   $('#iWork').style.display=IMP?'block':'none';
+  $('#iInfo').style.display=IMP?'none':'';if($('#iPP2'))$('#iPP2').textContent=[ppInfo(),amzInfo()].filter(Boolean).join(' · ');
   rRules();
   if(!IMP) return;
   const take=IMP.filter(r=>r.act);
@@ -1755,7 +1762,7 @@ function ppFind(b){
   for(const e of S.paypal.list){if(PP_USED.has(e[0])||Math.abs(e[3]+b.amt)>=0.005)continue;const dist=(bd-new Date(e[2]+'T12:00:00'))/864e5;if(dist<-2||dist>8)continue;if(Math.abs(dist)<bdist){bdist=Math.abs(dist);best=e}}
   if(best)PP_USED.add(best[0]); return best;
 }
-function ppInfo(){const L=S.paypal?.list||[];return L.length?`PayPal-Daten: ${fnum(L.length)} Zahlungen (${ymLong(L[0][2].slice(0,7))} – ${ymLong(L[L.length-1][2].slice(0,7))})`:'Noch keine PayPal-Daten – PayPal-Aktivitätsbericht (CSV) einfach mit ins Feld ziehen.'}
+function ppInfo(){const L=S.paypal?.list||[];return L.length?`PayPal-Daten: ${fnum(L.length)} Zahlungen (${ymLong(L[0][2].slice(0,7))} – ${ymLong(L[L.length-1][2].slice(0,7))})`:'Noch keine PayPal-Daten – PayPal-Aktivitätsbericht (CSV) mit ⬆ öffnen.'}
 
 // ---------- Amazon-Bestellungen (Order History.csv aus „Deine Daten anfordern“) ----------
 // gespeichert schlank: S.amazon.list = [[Bestellnummer, Datum, [[Artikel, Betrag, Sendung, Abteilung], …]], …]
@@ -2574,7 +2581,7 @@ function rGiro(){
   const today=isoDay(new Date());
   const keys=Object.keys(S.spend||{}).filter(k=>k<=today).sort();
   const last=keys[keys.length-1];
-  if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Zieh im Reiter „Import“ einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Feld – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
+  if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Öffne mit ⬆ einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
   const cur=last.slice(0,7), day=+last.slice(8), dIdx=day-1;
   const covered=ym=>{const k=keys.filter(x=>x.startsWith(ym));return k.length&&k[0]<=ym+'-05'&&k[k.length-1]>=ym+'-25'};
   const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(spendCurve(ym))}
@@ -2905,7 +2912,7 @@ function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue
   b.addEventListener('click',()=>{if(fired){fired=false;return}$('#anyFile').click()});
   b.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(tm);quickRestore()});}
 $('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
-$('#setBk').onclick=()=>openBackup();$('#setHelp').onclick=()=>showHelp();$('#setSetup').onclick=()=>setupDialog();$('#setCheck').onclick=()=>showDataCheck();$('#setPrint').onclick=()=>printMenu();
+$('#setBk').onclick=()=>openBackup();$('#setImp').onclick=()=>show('import');$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setSetup').onclick=()=>setupDialog();$('#setCheck').onclick=()=>showDataCheck();$('#setPrint').onclick=()=>printMenu();
 // Dateien nach Art verteilen: Backup → laden, Gehaltsmitteilung → Gehalt, Kontoauszug/CSV → Import
 async function pdfKind(f){try{const pages=await pdfPages(f);const tx=pages.slice(0,2).map(p=>p.items.map(i=>i.s).join(' ')).join(' ');
   if(tx.replace(/\s/g,'').length<40)return 'slip';
@@ -3453,6 +3460,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.67','Mehr Platz','Die großen Ablageflächen bei Import und Gehalt sind weg – Dateien öffnest du mit ⬆ oder ziehst sie ins Fenster. Erklärungen und gelernte Zuordnungen stehen gebündelt unter ⚙︎ → „Import & Zuordnungen“.'],
   ['0.66','Diagramm-Korrektur','Die Kurve „Ausgaben im Monat“ ragte auf dem iPad teils über ihre Karte in die Posten-Liste hinein – behoben.'],
   ['0.65','Noch mehr aus dem Classroom-Manager','↶ Rückgängig oben (⌘Z) für die letzten Änderungen. ← → blättern in „Monat“. Die App öffnet dort, wo du aufgehört hast. Hilfe mit Suche, „App einrichten“ (Bereiche ausblenden) und „Daten prüfen“ (Doppelbuchungen, Ausreißer, Lücken) im ⚙︎-Menü. Einmalige Tipps beim ersten Mal. Automatische Sicherung in einen Ordner (Mac/PC mit Chrome oder Edge); ⬆ lange drücken lädt das neueste Backup daraus. ⌘P öffnet ein Druckmenü: Seite, Monats-, Jahresrückblick oder Steuerjahr. Das ✕ sitzt app-weit einheitlich oben rechts. Die Kurve „Ausgaben im Monat“ ist grün, solange sie unter dem Durchschnitt liegt, und rot darüber.'],
   ['0.64','Fenster wie im Classroom-Manager','⬇ ⬆ sitzen jetzt direkt links vom Zahnrad. Fenster schließen mit ✕, Esc oder einem Klick daneben; die Knöpfe unten sind gleich breit und größer, auf dem iPhone öffnen Fenster als Blatt von unten mit fester Knopfleiste.'],
