@@ -1084,7 +1084,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 70; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 71; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2769,7 +2769,9 @@ function insightData(){
     const up=ch.filter(x=>x.d>15&&x.r>0.15).sort((a,b)=>b.d-a.d).slice(0,3), dn=ch.filter(x=>x.d<-15&&x.r<-0.15).sort((a,b)=>a.d-b.d).slice(0,3);
     if(up.length)T.push({ic:'🔺',h:'Gestiegen (letzte 6 Monate)',t:up.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>'),go:['search',up[0].c.k]});
     if(dn.length)T.push({ic:'🔻',h:'Gesunken (letzte 6 Monate)',t:dn.map(x=>`<b>${x.c.n}</b> ${fmt0(x.a)}/Monat statt ${fmt0(x.b)} (${arrow(x.r)})`).join('<br>')});
-    for(const x of up.filter(x=>x.r>0.4&&x.d>40&&!(S.budgets||{})[x.c.k]).slice(0,2)){const bv=Math.ceil(x.b/10)*10;R.push({ic:'🎯',h:`${x.c.n} im Blick behalten`,t:`Liegt seit einem halben Jahr ${pct(x.r,0)} über dem Vorjahr. Mit einem Monatsbudget von ${fmt0(bv)} meldet dir die Glocke, sobald ${x.c.n} im laufenden Monat darüber liegt.`,go:['setbudget',x.c.k,bv],golabel:`Budget ${fmt0(bv)} festlegen`})}
+    // Budgets nur für Gruppen, die man selbst steuern kann – nicht für Miete, Versicherung, Unterhalt, Auto/Sprit oder Gesundheit
+    const FIXED=new Set(['wohnen','versicherung','unterhalt','mobilitaet','gesundheit']);
+    for(const x of up.filter(x=>x.r>0.4&&x.d>40&&!FIXED.has(x.c.k)&&!(S.budgets||{})[x.c.k]).slice(0,2)){const bv=Math.ceil(x.b/10)*10;R.push({ic:'🎯',h:`${x.c.n} im Blick behalten`,t:`Liegt seit einem halben Jahr ${pct(x.r,0)} über dem Vorjahr. Mit einem Monatsbudget von ${fmt0(bv)} meldet dir die Glocke, sobald ${x.c.n} im laufenden Monat darüber liegt.`,go:['setbudget',x.c.k,bv],golabel:`Budget ${fmt0(bv)} festlegen`})}
   }}
   // 5 Abos & Verträge
   {const recent=S.tx.filter(t=>t.fix&&l3.some(o=>o.ym===t.ym)); const byK=new Map();
@@ -2781,6 +2783,13 @@ function insightData(){
   // 6 Online-Anteil
   {const o1=sum(l6.map(o=>o.online))/Math.max(1,sum(l6.map(o=>o.exp))), o0=y12.length?sum(L.slice(-18,-6).map(o=>o.online))/Math.max(1,sum(L.slice(-18,-6).map(o=>o.exp))):null;
    T.push({ic:'🛒',h:`Online gekauft: ${pct(o1,0)} der Ausgaben`,t:`In den letzten 6 Monaten ${fmt0(sum(l6.map(o=>o.online)))}.`+(o0!=null?` Im halben Jahr davor ${pct(o0,0)}.`:''),go:['searchflag','online']});}
+  // 6b Mobilität: mehr gefahren oder teurer pro Kilometer?
+  {const car=seriesWithDelta(S.car||[]).filter(r=>r.d!=null&&r.d>0), km=ms=>sum(car.filter(r=>ms.some(o=>o.ym===r.ym)).map(r=>r.d)), fu=ms=>sum(ms.map(o=>sum(S.tx.filter(t=>t.fuel&&t.ym===o.ym).map(t=>t.amt))));
+   const a=l6, bset=L.slice(-18,-6), ka=km(a), kb=km(bset), fa=fu(a), fb=fu(bset);
+   if(ka>0&&kb>0&&fa>0&&fb>0){const pa=fa/ka*100, pb=fb/kb*100, dk=pc(ka/a.length,kb/bset.length), dp=pc(pa,pb);
+     const why=Math.abs(dk)<0.05&&Math.abs(dp)<0.05?'Fahrleistung und Spritkosten pro Kilometer sind etwa gleich geblieben.':
+       Math.abs(dk)>=Math.abs(dp)?`Vor allem <b>mehr gefahren</b> (${arrow(dk)} km pro Monat)${Math.abs(dp)>=0.05?`, dazu Sprit pro 100 km ${arrow(dp)}`:''}.`:`Vor allem <b>teurerer Sprit</b> (pro 100 km ${arrow(dp)})${Math.abs(dk)>=0.05?`, dazu ${arrow(dk)} km pro Monat`:''} – darauf hast du wenig Einfluss.`;
+     T.push({ic:'🚗',h:`Auto: ${fnum(Math.round(ka/a.length))} km und ${fmt(pa)} Sprit pro 100 km`,t:`Letzte 6 Monate gegenüber dem Jahr davor (${fnum(Math.round(kb/bset.length))} km/Monat, ${fmt(pb)}/100 km). ${why}`,go:['carpower']})}}
   // 7 Tanken
   {const f=m=>sum(S.tx.filter(t=>t.fuel&&t.ym===m.ym).map(t=>t.amt)); const a=av(l6,f), b=av(L.slice(-18,-6),f);
    if(a||b) T.push({ic:'⛽',h:`Tanken: ${fmt0(a)} pro Monat`,t:`Ø der letzten 6 Monate, vorher ${fmt0(b)} (${arrow(pc(a,b))}).`,go:['searchflag','fuel']});}
@@ -3469,6 +3478,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.71','Hinweise mit Augenmaß','Budget-Vorschläge gibt es nur noch für Gruppen, die man selbst steuern kann – nicht für Miete, Versicherungen, Unterhalt, Auto/Sprit oder Gesundheit. Neu in Einblicke: Beim Auto zeigt die App, ob die Kosten gestiegen sind, weil du mehr gefahren bist oder weil der Sprit pro 100 km teurer wurde.'],
   ['0.70','Budgets mit Sinn','Hinweise wie „Mobilität im Blick behalten“ haben jetzt einen Knopf „Budget … festlegen“ – ein Tipp genügt. Liegt eine Gruppe im laufenden Monat über 90 % oder über ihrem Budget, meldet sich die Glocke.'],
   ['0.69','Tabellen','Das × zum Löschen in den gelernten Zuordnungen wird nicht mehr abgeschnitten; Tabellenköpfe verdecken beim Scrollen die Zeilen darunter sauber.'],
   ['0.68','Ruhigeres Menü','Das ⚙︎-Menü kommt ohne Symbole aus; ↶ Rückgängig sitzt rechts neben der Glocke.'],
