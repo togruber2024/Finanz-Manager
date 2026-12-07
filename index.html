@@ -605,6 +605,11 @@ section.sheet>.sheetx{top:var(--sx-top,0px);right:0;width:34px;height:34px;z-ind
 .chart{min-width:0;max-width:100%;overflow:hidden}
 .chart canvas{max-width:100%!important}
 #iDrop,#pDrop{display:none!important}
+/* Tabellen: Löschen-× nie abgeschnitten, Kopfzeile verdeckt beim Scrollen */
+th{z-index:2}
+#iRules th:nth-child(4){width:44px}#iRules th:nth-child(5){width:52px}
+td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
+.scroll>table{width:100%}
 
 </style>
 </head>
@@ -1079,7 +1084,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 68; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 69; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3460,6 +3465,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.69','Tabellen','Das × zum Löschen in den gelernten Zuordnungen wird nicht mehr abgeschnitten; Tabellenköpfe verdecken beim Scrollen die Zeilen darunter sauber.'],
   ['0.68','Ruhigeres Menü','Das ⚙︎-Menü kommt ohne Symbole aus; ↶ Rückgängig sitzt rechts neben der Glocke.'],
   ['0.67','Mehr Platz','Die großen Ablageflächen bei Import und Gehalt sind weg – Dateien öffnest du mit ⬆ oder ziehst sie ins Fenster. Erklärungen und gelernte Zuordnungen stehen gebündelt unter ⚙︎ → „Import & Zuordnungen“.'],
   ['0.66','Diagramm-Korrektur','Die Kurve „Ausgaben im Monat“ ragte auf dem iPad teils über ihre Karte in die Posten-Liste hinein – behoben.'],
