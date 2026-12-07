@@ -551,7 +551,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
     <button class="btn" id="sCsv">CSV exportieren</button>
   </div>
   <div class="grid g4 kpis" id="sKpis"></div>
-  <div class="card mb"><h2>Verlauf der Treffer</h2><p class="desc">Summe pro Monat</p><div class="chart short"><canvas id="cSearch"></canvas></div></div>
+  <div class="card mb"><h2>Verlauf der Treffer</h2><p class="desc" id="sChartDesc">Summe pro Monat</p><div class="chart short"><canvas id="cSearch"></canvas></div></div>
   <div class="card"><div class="scroll" style="max-height:600px"><table id="sTbl"></table></div></div>
 </section>
 
@@ -821,7 +821,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 46; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 47; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1589,7 +1589,12 @@ function rSearch(){
   const tot=sum(r.map(t=>t.amt)); const yms=[...new Set(r.map(t=>t.ym))];
   $('#sKpis').innerHTML=kpi('Treffer',fnum(r.length))+kpi('Summe',fmt(tot))+kpi('Ø pro Posten',fmt(r.length?tot/r.length:0))+kpi('Ø pro Monat (mit Treffern)',fmt(yms.length?tot/yms.length:0),`${yms.length} Monate`);
   const L=agg().list.filter(o=>o.inc||o.exp); const by={};r.forEach(t=>by[t.ym]=(by[t.ym]||0)+t.amt);
-  chart('cSearch',{type:'bar',data:{labels:L.map(o=>ymLabel(o.ym)),datasets:[{label:'Summe',data:L.map(o=>by[o.ym]||0),backgroundColor:css('--s1'),...barStyle}]},options:baseOpts()});
+  const cnt={};r.forEach(t=>cnt[t.ym]=(cnt[t.ym]||0)+1);
+  const q=$('#sQ').value.trim(), fil=[q?`„${q}“`:'',$('#sCat').value?CATN[$('#sCat').value]:'',$('#sFlag').value?(FLAGS.find(f=>f[0]===$('#sFlag').value)||[])[2]:'',$('#sYear').value,($('#sMin').value||$('#sMax').value)?`Betrag ${$('#sMin').value||'…'} bis ${$('#sMax').value||'…'} €`:''].filter(Boolean);
+  const avgM=L.length?sum(L.map(o=>by[o.ym]||0))/L.length:0;
+  $('#sChartDesc').innerHTML=fil.length?`Jede Säule = was du im Monat für <b>${esc(fil.join(' · '))}</b> ausgegeben hast (Summe der gefundenen Posten). Gestrichelt: Durchschnitt pro Monat (${fmt0(avgM)}).`:`Noch kein Suchbegriff – jede Säule zeigt daher <b>alle Posten eines Monats</b>, also deine gesamten Ausgaben. Gib oben z. B. „Döner“ ein, dann siehst du, wie viel du jeden Monat dafür ausgibst.`;
+  chart('cSearch',{type:'bar',data:{labels:L.map(o=>ymLabel(o.ym)),datasets:[{type:'line',label:'Ø pro Monat',data:L.map(()=>r2(avgM)),borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,order:0},{label:'Summe',data:L.map(o=>by[o.ym]||0),backgroundColor:css('--s1'),...barStyle,order:1}]},
+    options:baseOpts({plugins:tipFooter(items=>{const o=L[items[0].dataIndex];return cnt[o.ym]?[cnt[o.ym]+' Posten']:['keine Treffer']})})});
   const k=S_SORT.k,d=S_SORT.d; r.sort((a,b)=>(k==='amt'?a.amt-b.amt:k==='desc'?a.desc.localeCompare(b.desc):k==='cat'?a.cat.localeCompare(b.cat):a.ym.localeCompare(b.ym))*d);
   const th=(k,n,cls='')=>`<th class="${cls}" style="cursor:pointer" data-sort="${k}">${n}${S_SORT.k===k?(S_SORT.d>0?' ▲':' ▼'):''}</th>`;
   $('#sTbl').innerHTML=`<thead><tr>${th('ym','Monat')}${th('desc','Beschreibung')}${th('cat','Gruppe')}<th>Merkmale</th>${th('amt','Betrag','num')}<th></th></tr></thead><tbody>`+
@@ -2657,6 +2662,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.47','Suche: Diagramm erklärt','Unter „Verlauf der Treffer“ steht jetzt, was die Säulen zeigen – passend zum Suchbegriff und den Filtern –, dazu eine gestrichelte Durchschnittslinie und die Anzahl der Posten im Tooltip.'],
   ['0.46','Abrechnungen scrollen','Die Liste der Abrechnungen ist so hoch wie das Diagramm daneben und scrollt in sich; die Spaltenköpfe bleiben stehen.'],
   ['0.45','Abrechnungen breiter','Im Reiter „Gehalt“ ist die Liste der Abrechnungen breiter, damit alle Werte in eine Zeile passen.'],
   ['0.44','Monat erfassen aufgeräumt','Gehalt, sonstige Einnahmen, Zinsen und Notiz stehen jetzt in einer schmalen Zeile über dem Vergleich – „Bearbeiten“ öffnet die Felder, ⓘ die Erklärung der Symbole.'],
