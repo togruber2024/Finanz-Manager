@@ -908,6 +908,7 @@ fieldset.bk-data legend{float:left;width:100%;padding:0;margin:0 0 8px;font-weig
 }
 @media print{html:not(.dlg-open) .msearch{display:none!important}}
 @media (min-width:701px) and (max-width:900px){nav.tabs button{padding:0 6px!important;font-size:12px!important}.hdr-tools .ht{min-width:28px;padding:0 4px}.hdr-tools .ht-sep{margin:0 2px}.top-inner{gap:6px!important}}
+.bkmenu .pr-note{padding:4px 10px 2px;font-size:11.5px;color:#8a97aa}
 
 </style>
 </head>
@@ -1397,7 +1398,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 99; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 100; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1571,7 +1572,7 @@ const SUBN={month:'Monat',search:'Suche',insights:'Einblicke',projects:'Projekte
 const LASTSUB={}; let PREV_VIEW='overview';
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
 function fitTabs(){}
-function closeTabMenu(){$('#setMenu').hidden=true;const k=document.getElementById('bkMenu');if(k)k.hidden=true}
+function closeTabMenu(){$('#setMenu').hidden=true;['bkMenu','prMenu'].forEach(i=>{const k=document.getElementById(i);if(k)k.hidden=true})}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;const g=b.dataset.g;const l=g==='book'?'month':LASTSUB[g];show(l&&!isHidden(l)?l:GROUPS[g].find(x=>!isHidden(x)))});
 $('#subnav').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)show(b.dataset.v)});
 $('#setBtn')&&($('#setBtn').onclick=e=>{e.stopPropagation();const m=$('#setMenu');if(!m.hidden){m.hidden=true;return}const r=$('#setBtn').getBoundingClientRect();m.hidden=false;m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-m.offsetWidth)+'px'});
@@ -3336,7 +3337,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bkMenu').hidden=
 $('#bkNowM').onclick=()=>{$('#bkMenu').hidden=true;quickBackup()};
 $('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;quickRestore()};
 $('#bkAllM').onclick=()=>{$('#bkMenu').hidden=true;openBackup()};
-$('#helpBtn').onclick=()=>showHelp();$('#printBtn').onclick=()=>printMenu();
+$('#helpBtn').onclick=()=>showHelp();$('#printBtn').onclick=e=>{e.stopPropagation();printMenu()};
 $('#pvBtn').onclick=()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')};
 $('#anyFile').onchange=e=>{const f=[...e.target.files];e.target.value='';routeFiles(f)};
 $('#dhBk').onclick=()=>openBackup();$('#dhImp').onclick=()=>show('import');$('#dhChk').onclick=()=>showDataCheck();$('#iOpen').onclick=()=>$('#anyFile').click();$('#setHelp').onclick=()=>showHelp();$('#setPrint').onclick=()=>printMenu();
@@ -3515,12 +3516,17 @@ function showHelp(q,chapter){
 }
 
 // ---------- Druckmenü ----------
-function printMenu(){
+function printMenu(anchor){
   const lm=lastComplete(), y=new Date().getFullYear(), ly=[y-1,y-2].map(String).find(x=>reviewYear(x));
-  const opts=[['page','📄 Diese Seite'],...(lm&&reviewMonth(lm)?[['rm','📅 Monatsrückblick '+ymLong(lm)]]:[]),...(ly?[['ry','🎆 Jahresrückblick '+ly]]:[]),['tax','🧾 Steuerjahr '+(y-1)],['tax0','🧾 Steuerjahr '+y+' (bisher)']];
-  openDlg(`<h2>Drucken</h2><p class="desc" style="text-align:left">Immer im Hochformat.</p><div class="printlist">${opts.map(([k,n])=>`<button type="button" class="btn" data-pk="${k}">${n}</button>`).join('')}</div>`,[]);
-  $('#dlgForm').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const k=b.dataset.pk;$('#dlg').close();
-    if(k==='page')setTimeout(printPage,150);else if(k==='rm'){showReviewMonth(lm);setTimeout(()=>window.print(),300)}else if(k==='ry'){showReviewYear(ly);setTimeout(()=>window.print(),300)}else{showTax(String(k==='tax'?y-1:y));setTimeout(()=>window.print(),300)}});
+  const IC={'page': '<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>', 'rm': '<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>', 'ry': '<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>', 'tax': '<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'};
+  const opts=[['page','Diese Seite'],...(lm&&reviewMonth(lm)?[['rm','Monatsrückblick '+ymLong(lm)]]:[]),...(ly?[['ry','Jahresrückblick '+ly]]:[]),['-'],['tax','Steuerjahr '+(y-1)],['tax0','Steuerjahr '+y+' (bisher)']];
+  const run=k=>{if(k==='page')setTimeout(printPage,150);else if(k==='rm'){showReviewMonth(lm);setTimeout(()=>window.print(),300)}else if(k==='ry'){showReviewYear(ly);setTimeout(()=>window.print(),300)}else{showTax(String(k==='tax'?y-1:y));setTimeout(()=>window.print(),300)}};
+  let m=$('#prMenu');if(!m){m=document.createElement('div');m.id='prMenu';m.className='tabmenu bkmenu';m.setAttribute('role','menu');m.hidden=true;document.body.append(m);
+    document.addEventListener('click',e=>{if(!e.target.closest('#prMenu,#printBtn'))m.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape')m.hidden=true})}
+  if(!m.hidden){m.hidden=true;return}
+  closeTabMenu();m.innerHTML=opts.map(([k,n])=>k==='-'?'<div class="bk-sep"></div>':`<button type="button" role="menuitem" data-pk="${k}">${IC[k==='tax0'?'tax':k]}${esc(n)}</button>`).join('')+'<div class="pr-note">Immer im Hochformat</div>';
+  m.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{m.hidden=true;run(b.dataset.pk)});
+  const a=anchor||$('#printBtn');m.hidden=false;const r=a.getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px';m.querySelector('button').focus({preventScroll:true});
 }
 function printPage(){$$('details.more').forEach(d=>{d.dataset.pw=d.open?'1':'';d.open=true});setTimeout(()=>{window.print();$$('details.more').forEach(d=>{if(!d.classList.contains('flat'))d.open=d.dataset.pw==='1'})},250)}
 
@@ -4126,6 +4132,7 @@ applyPalette(curPalette());
   matchMedia('print').addEventListener?.('change',e=>{e.matches?before():after()});}
 
 const NEWS = [
+  ['1.00','Druckmenü am Symbol','Das Druckersymbol öffnet jetzt ein kleines Menü direkt darunter – wie „Backup ⌄“ im Classroom-Manager: Diese Seite, Monatsrückblick, Jahresrückblick, Steuerjahre.'],
   ['0.99','Besseres Drucklayout, Drucker statt Zahnrad','„Drucken → Diese Seite“ sieht jetzt aus wie am Bildschirm: Kopf mit App-Symbol, Seitentitel, Zeitraum und Datum, die Kacheln nebeneinander, Diagramme in voller Breite (auch die eingeklappten), ohne Knöpfe, Zeitraum-Leiste und Eingabefelder. Im Dunkelmodus wird hell gedruckt. Das Druckersymbol sitzt jetzt in der Werkzeugleiste oben (⌘P), das Zahnrad ist entfallen – Backup, Import & Export erreichst du über „Backup ⌄ → Alle Backup-Optionen …“. Hilfe und Datenschutz-Modus stehen jetzt auch am Handy direkt in der Leiste.'],
   ['0.98','Alles rund um Daten in einem Fenster','„Backup ⌄ → Alle Backup-Optionen …“ (oder ⚙︎ → „Backup, Import & Export …“) enthält jetzt alles: Backup mit Passwort, Speicherort und automatischer Sicherung, dazu Import & Zuordnungen, Daten prüfen, Excel- und CSV-Export, die Übersicht über deine Daten und „Alle Daten löschen“. Die eigene Ansicht „Daten, Import & Export“ ist entfallen.'],
   ['0.97','Farbgestaltung wie im Classroom-Manager','Ein Tipp aufs App-Symbol oben links öffnet die Farbgestaltung: Erscheinungsbild Hell · Automatisch · Dunkel (neu: „Automatisch“ folgt der Systemeinstellung) und neun Farben – Blau, Grün, Orange, Lavendel, Grau, Gelb, Lila, Petrol, Rosé. Dasselbe steht in der Hilfe unter „App einrichten“, dort auch „Bereiche ein- und ausblenden“. Im ⚙︎-Menü sind „App einrichten“ und „Hell / Dunkel“ deshalb entfallen. „Nach Updates suchen“ steht jetzt unten in der Farbgestaltung.'],
