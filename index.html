@@ -758,7 +758,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 31; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 32; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -973,6 +973,7 @@ function rOverview(){
   const inc0=agg().list.filter(o=>!o.complete&&(o.inc||o.exp)).map(o=>ymLong(o.ym));
   $('#ovNote').textContent=CUR?(ms[0]?ymLong(ms[0].ym)+(ms[0].complete?'':' – läuft noch'):''):(inc0.length?('Laufend bzw. unvollständig, daher nicht mitgezählt: '+inc0.join(', ')+'.'):'');
   $('#ovGiro').style.display=CUR?'':'none';
+  $('#ovRecent').style.display=CUR?'':'none';
   const last12=agg().list.filter(o=>o.complete).slice(-12);
   const inc=sum(ms.map(o=>o.inc)), exp=sum(ms.map(o=>o.exp)), sv=inc-exp;
   const {months}=agg();
@@ -2478,6 +2479,7 @@ if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){navigator
 // Die App prüft beim Öffnen, beim Zurückkehren ins Fenster und alle 30 Minuten, ob auf dem Server eine neuere Version liegt
 // (VERSION in sw.js). Dann erscheint oben „Neue Version … verfügbar“ mit „Jetzt aktualisieren“ und „Später“. Es wird nie ungefragt neu geladen.
 const NEWS = [
+  ['0.32','Zuletzt erfasst','Die Liste „Zuletzt erfasst“ erscheint nur noch bei „Aktueller Monat“.'],
   ['0.31','Ausgaben-Verlauf zuverlässiger','Importierte Kontoauszüge und CSV-Dateien ergänzen sich jetzt im Ausgaben-Verlauf, statt sich gegenseitig zu überschreiben: Fehlt in einer neuen CSV eine Buchung (z. B. die Debeka), bleibt sie aus dem früheren Import erhalten. Kartenzahlungen zählen am Kauftag statt am (späteren) Buchungstag.'],
   ['0.30','Kennzahlen oben','Einnahmen, Ausgaben, Ersparnis und Nettovermögen stehen jetzt direkt unter der Zeitraum-Leiste ganz oben; auf dem iPhone kompakt zu zweit nebeneinander.'],
   ['0.29','Vorgemerkte Umsätze','Vorgemerkte Abbuchungen aus der DKB-CSV zählen jetzt schon in „Ausgaben im Monat“ mit (übernommen als Posten werden sie weiterhin erst, wenn sie gebucht sind). Vorher fehlten sie im Verlauf, z. B. die Debeka.'],
