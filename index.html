@@ -1694,7 +1694,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 162; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 163; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2979,7 +2979,7 @@ function depotData(){
   return {C,D}}
 // Aktuelle Kurse: Bitcoin über CoinGecko (ohne Schlüssel), ETFs/Aktien über API Ninjas (eigener kostenloser Schlüssel, nur auf diesem Gerät)
 const QKEY='finanz-manager-ninjakey';
-const qKey=()=>{try{return localStorage.getItem(QKEY)||''}catch(e){return ''}};
+const qKey=()=>{let k='';try{k=localStorage.getItem(QKEY)||''}catch(e){}const s=(S&&S.settings&&S.settings.ninjaKey)||'';if(k&&S&&S.settings&&s!==k&&!s){S.settings.ninjaKey=k;save()}return k||s};
 const QTICK={US0378331005:'AAPL'};
 const qId=p=>p.isin||(/bitcoin|btc/i.test(p.name||'')?'BTC':'');
 const qIsStock=p=>/aktie|stock/i.test(p.type||'');
@@ -2987,8 +2987,8 @@ function qKeyDialog(then){
   openDlg(`<h2>Schlüssel für Kurse</h2><p class="desc" style="text-align:left">ETF- und Aktienkurse holt die App bei <b>API Ninjas</b>. Dafür brauchst du einen kostenlosen Schlüssel:</p>
     <ol class="small" style="text-align:left;margin:6px 0 10px 18px;line-height:1.6"><li>api-ninjas.com öffnen → <b>Get Free API Key</b> → Konto anlegen</li><li>Im Konto-Bereich den <b>API Key</b> kopieren</li><li>Hier einfügen</li></ol>
     <label class="small muted" style="display:block;text-align:left">API Key<input name="k" autocomplete="off" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace" value="${esc(qKey())}"></label>
-    <p class="small muted" style="text-align:left;margin-top:8px">Der Schlüssel bleibt nur in diesem Browser – nicht im Backup, nicht auf GitHub. Abgefragt werden nur die ISINs, keine Stückzahlen oder Beträge. Bitcoin kommt von CoinGecko und braucht keinen Schlüssel.</p>`,
-    [['Abbrechen'],['Nur Bitcoin','',()=>then&&then(true)],['Speichern','primary',f=>{const k=f.k.value.trim();try{k?localStorage.setItem(QKEY,k):localStorage.removeItem(QKEY)}catch(e){}if(then)then(!k)}]]);}
+    <p class="small muted" style="text-align:left;margin-top:8px">Der Schlüssel wird mit deinen Daten und im Backup gespeichert – so ist er nach dem Wiederherstellen auf anderen Geräten gleich da. Er landet nie auf GitHub. Abgefragt werden nur die ISINs, keine Stückzahlen oder Beträge. Bitcoin kommt von CoinGecko und braucht keinen Schlüssel.</p>`,
+    [['Abbrechen'],['Nur Bitcoin','',()=>then&&then(true)],['Speichern','primary',f=>{const k=f.k.value.trim();try{k?localStorage.setItem(QKEY,k):localStorage.removeItem(QKEY)}catch(e){}if(k)S.settings.ninjaKey=k;else delete S.settings.ninjaKey;save();if(then)then(!k)}]]);}
 async function qFetch(onlyBtc){
   const {D}=depotData();if(!D){toast('Noch keine Depotdaten');return}
   const items=D.items.filter(p=>qId(p)&&p.qty>0);const key=qKey();
@@ -5229,6 +5229,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.63','Kurs-Schlüssel im Backup','Der API-Ninjas-Schlüssel für „Kurse abrufen“ wird jetzt mit deinen Daten im Backup gespeichert. Nach dem Wiederherstellen auf iPad oder iPhone ist er gleich da.'],
   ['1.62','Erstattungen: auch spätere Buchungen','Beim Zuordnen schlägt die App jetzt auch Ausgaben vor, die erst nach der Erstattung gebucht wurden (bis 1 Monat danach) – z. B. wenn die Eltern vorab gezahlt haben.'],
   ['1.61','Bereich „Erstattungen“','Unter Buchungen › „Erstattungen“ siehst du alle Beträge, die du zurückbekommen hast: noch zuzuordnende mit Knopf „Zuordnen“, offene Auslagen („A“) und erledigte Zuordnungen, die du dort auch wieder lösen kannst. Gutschriften ohne Bezug (z. B. Beihilfe) markierst du mit „Passt so“. Neue Beträge trägst du direkt oben ein. Auf dem iPhone zeigt die Startseite einen Hinweis, wenn etwas offen ist.'],
   ['1.60','Farbpunkt leichter antippen','Auf dem iPhone ist die Tippfläche des farbigen Punkts vor jedem Posten größer – darüber erreichst du Gruppe, Merkmale und „Erstattung zuordnen“.'],
