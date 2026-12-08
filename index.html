@@ -1135,6 +1135,9 @@ table.kz{width:100%;font-size:13px}table.kz td,table.kz th{padding:4px 6px;borde
 @media (max-width:540px){.perf-k{grid-template-columns:1fr 1fr}table.heat{font-size:10px;border-spacing:2px}table.heat td{min-width:0;padding:4px 1px}}
 @media (max-width:540px){table.heat{table-layout:fixed;font-size:10px;border-spacing:1.5px}table.heat td{padding:4px 0}table.heat td.num{padding-left:4px}table.heat th{padding:2px 0}
   table.kz-y th:nth-child(5),table.kz-y td:nth-child(5){display:none}}
+.acc-list{display:flex;flex-direction:column;gap:6px}.acc-row{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:center}
+.acc-row .num{text-align:right}
+@media (max-width:540px){.acc-row{grid-template-columns:minmax(0,1fr) auto}.acc-row .num{display:none}}
 
 </style>
 </head>
@@ -1398,7 +1401,7 @@ table.kz{width:100%;font-size:13px}table.kz td,table.kz th{padding:4px 6px;borde
       </div>
       <div class="note" id="pOut" style="margin:10px 0"></div>
       <div class="chart short"><canvas id="cProj"></canvas></div></div>
-    <div class="card"><div class="head"><div><h2>Kontostände erfassen</h2><p class="desc">Neuen Stand anlegen oder bestehenden bearbeiten</p></div><span class="flex" style="gap:6px"><button class="btn sm" id="wFF" type="button">Finanzfluss einfügen</button><button class="btn primary sm" id="wNew">+ Neuer Stand</button></span></div><div class="scroll" id="wTbl"></div></div>
+    <div class="card"><div class="head"><div><h2>Kontostände erfassen</h2><p class="desc">Neuen Stand anlegen oder bestehenden bearbeiten</p></div><span class="flex" style="gap:6px"><button class="btn sm" id="wAccBtn" type="button">Konten …</button><button class="btn sm" id="wFF" type="button">Finanzfluss einfügen</button><button class="btn primary sm" id="wNew">+ Neuer Stand</button></span></div><div class="scroll" id="wTbl"></div></div>
   </div>
 </section>
 
@@ -1626,7 +1629,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 132; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 133; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2616,7 +2619,45 @@ function wealthDialog(date){
       save();render();toast('Gespeichert')}]]);
 }
 $('#wNew').onclick=()=>wealthDialog();
-$('#wFF').onclick=()=>ffPasteDialog();$('#wFF2').onclick=()=>ffPasteDialog();
+$('#wFF').onclick=()=>ffPasteDialog();$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();
+
+// ===== Konten verwalten: umbenennen, aufteilen, neu =====
+function accRename(oldN,newN){if(!newN||oldN===newN)return;const A=S.wealth.accounts,i=A.indexOf(oldN);if(i<0)return;A[i]=newN;
+  const M=S.settings.ffMap||{};for(const k in M)if(M[k]===oldN)M[k]=newN;if(S.wealth.depot&&S.wealth.depot.acc===oldN)S.wealth.depot.acc=newN}
+function accDialog(){
+  const A=S.wealth.accounts, W=wealthSeries().filter(s=>s.values), last=W[W.length-1];
+  openDlg(`<h2>Konten</h2><p class="desc mb">Namen ändern, ein Konto in zwei aufteilen oder ein neues anlegen. Konten mit 0 € blenden Diagramme automatisch aus.</p>
+    <div class="acc-list">${A.map((a,i)=>`<div class="acc-row"><input type="text" name="n${i}" value="${esc(a)}" aria-label="Name von ${esc(a)}"><span class="small muted num">${last?fmt0(last.values[i]||0):''}</span><button type="button" class="btn sm" data-split="${i}">Aufteilen …</button></div>`).join('')}
+    <div class="acc-row"><input type="text" name="nNew" placeholder="Neues Konto, z. B. DKB Tagesgeld"><span></span><span></span></div></div>`,
+    [['Abbrechen'],['Speichern','primary',f=>{const names=A.map((a,i)=>(f['n'+i].value||'').trim()||a);
+      if(new Set(names).size!==names.length){toast('Zwei Konten haben denselben Namen');return}
+      A.slice().forEach((a,i)=>accRename(a,names[i]));const nn=(f.nNew.value||'').trim();
+      if(nn&&!S.wealth.accounts.includes(nn)){S.wealth.accounts.push(nn);S.wealth.snaps.forEach(s=>{if(s.values)s.values.push(0)})}
+      save();render();toast('Konten gespeichert')}]]);
+  $('#dlgForm').addEventListener('click',e=>{const b=e.target.closest('[data-split]');if(!b)return;e.preventDefault();$('#dlg').close();setTimeout(()=>splitDialog(+b.dataset.split),60)});
+}
+function splitDialog(i){
+  const A=S.wealth.accounts,name=A[i];const W=S.wealth.snaps.filter(s=>s.values).sort((a,b)=>a.date<b.date?-1:1);
+  // Vorschlag: Ende des ersten genutzten Abschnitts (danach 0 €, später wieder Geld)
+  let cut='';{let seen=false;for(let k=0;k<W.length;k++){const v=+W[k].values[i]||0;if(v)seen=true;else if(seen){cut=W[k-1].date;break}}}
+  const parts=name.split(/\s+\/\s+/);let older=parts.length>1?parts[0]:name+' (alt)',newer=parts.length>1?parts.slice(1).join(' / '):name;
+  if(parts.length>1){const m=newer.match(/^(\S+)/);if(m&&!/\s/.test(parts[0])&&/Bauspar|Debeka/.test(newer)&&parts[0]==='Tagesgeld')older='DKB Tagesgeld'}
+  const opts=W.map(s=>`<option value="${s.date}" ${s.date===cut?'selected':''}>${new Date(s.date).toLocaleDateString('de-DE')} · ${fmt0(+s.values[i]||0)}</option>`).join('');
+  openDlg(`<h2>„${esc(name)}“ aufteilen</h2><p class="desc mb">Die Stände bis zum gewählten Datum wandern in ein eigenes Konto, die späteren bleiben hier. Summen und Verlauf ändern sich nicht.</p>
+    <div class="formrow"><label>Stände bis einschließlich</label><select name="cut">${opts}</select></div>
+    <div class="formrow"><label>Name für die frühen Stände</label><input type="text" name="older" value="${esc(older)}" required></div>
+    <div class="formrow"><label>Name für die späteren Stände</label><input type="text" name="newer" value="${esc(newer)}" required></div>
+    <p class="small muted" id="splitPrev"></p>`,
+    [['Abbrechen'],['Aufteilen','primary',f=>{
+      const c=f.cut.value,o=f.older.value.trim(),n=f.newer.value.trim();if(!o||!n||o===n){toast('Bitte zwei verschiedene Namen');return}
+      if(S.wealth.accounts.some((a,k)=>k!==i&&(a===o||a===n))){toast('Den Namen gibt es schon');return}
+      accRename(name,n);S.wealth.accounts.splice(i,0,o);
+      for(const s of S.wealth.snaps){if(!s.values)continue;const v=+s.values[i]||0;const early=s.date<=c;s.values.splice(i,0,early?v:0);if(early)s.values[i+1]=0;
+        if(s.pending)s.pending=s.pending.map(x=>x>=i?x+1:x)}
+      save();render();toast(`Aufgeteilt: „${o}“ bis ${new Date(c).toLocaleDateString('de-DE')}, danach „${n}“`)}]]);
+  const upd=()=>{const f=$('#dlgForm'),c=f.cut.value;const a=W.filter(s=>s.date<=c&&+s.values[i]).length,b=W.filter(s=>s.date>c&&+s.values[i]).length;$('#splitPrev').textContent=`${a} ${a===1?'Stand':'Stände'} mit Betrag ${a===1?'geht':'gehen'} an „${f.older.value}“, ${b} ${b===1?'bleibt':'bleiben'} bei „${f.newer.value}“.`};
+  $('#dlgForm').addEventListener('input',upd);$('#dlgForm').addEventListener('change',upd);upd();
+}
 // ===== Rendite wie bei Finanzfluss (ohne Internet): IZF, Realrendite, TWROR, Heatmap, Kennzahlen =====
 function trSeries(){ // Trade Republic (Depot + Cash) aus den Kontoständen
   const acc=S.wealth.accounts||[], idx=acc.map((a,i)=>TR_RE.test(a)?i:-1).filter(i=>i>=0);if(!idx.length)return [];
@@ -4849,6 +4890,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.33','Konten aufteilen','Unter Vermögen → Kontostände → „Konten …“ lassen sich Konten umbenennen, neu anlegen und aufteilen: Wurde ein Konto für zwei Dinge genutzt (z. B. erst Tagesgeld, später Bausparvertrag), wandern die frühen Stände in ein eigenes Konto. Summen und Verlauf bleiben gleich, die Aufteilung „liquide / gebunden“ stimmt danach.'],
   ['1.32','Rendite wie bei Finanzfluss','Neue Karte „Rendite“ im Vermögen: IZF (interner Zinsfuß) seit Beginn und für 12 Monate, Realrendite mit einstellbarer Inflation, TWROR (aus Monatswerten genähert), Gesamtertrag, Kennzahlen seit Beginn, Erträge je Jahr und eine Rendite-Heatmap je Monat. Die Depot-Karte zeigt die Aufteilung nach Anlageklassen und – sobald zwei Finanzfluss-Stände eingefügt sind – die Entwicklung je Fonds. Alles offline, ohne Kursdaten aus dem Internet.'],
   ['1.31','Trade Republic Transaktionsexport','Die CSV aus der Trade-Republic-App (Profil → Kontoauszüge → Transaktionsexport) einfach öffnen: Depot-Karte mit Stückzahl und Einstand je Fonds, erkannter Sparplan mit Hinweis bei Änderungen, Ein- und Auszahlungen für „Trade Republic zum Jahreswechsel“ und die Zinsen je Monat. Mit den Finanzfluss-Positionen kommen die aktuellen Kurse dazu.'],
   ['1.30','Positionen einfügen','Fügst du die Finanzfluss-Seite „Positionen“ ein, zeigt das Fenster jetzt gleich die Fonds mit Wert, Anteil und Gewinn. Wurde der Depotwert heute schon aus dem Dashboard übernommen, bleibt er unangetastet – es wird nur die Karte „Depot“ gefüllt.'],
