@@ -1138,6 +1138,18 @@ table.kz{width:100%;font-size:13px}table.kz td,table.kz th{padding:4px 6px;borde
 .acc-list{display:flex;flex-direction:column;gap:6px}.acc-row{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:center}
 .acc-row .num{text-align:right}
 @media (max-width:540px){.acc-row{grid-template-columns:minmax(0,1fr) auto}.acc-row .num{display:none}}
+/* Depot mit Diagrammen */
+.dp-k{margin:10px 0 14px}.dp-g{gap:16px;margin-bottom:14px}.dp-c{min-width:0;margin-bottom:6px}
+.dp-donut{position:relative;height:220px}.dp-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dp-mid span{font-size:12px;color:var(--ink-2)}.dp-mid b{font-size:20px;font-variant-numeric:tabular-nums}
+.dp-lg{justify-content:center;margin-top:8px}.dp-lg span[data-dpos]{cursor:pointer}
+tr.dp-row{cursor:pointer}tr.dp-row:hover td{background:var(--surface-2)}tr.dp-row:focus-visible{outline:2px solid var(--ui);outline-offset:-2px}
+.dp-chev{color:var(--ink-3);margin-left:8px;font-size:16px}
+details.pd-y{border-top:1px solid var(--grid)}details.pd-y summary{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:8px 2px;cursor:pointer;list-style:none}
+details.pd-y summary::-webkit-details-marker{display:none}details.pd-y summary::before{content:'›';display:inline-block;margin-right:-4px;transition:transform .15s;color:var(--ink-3)}details.pd-y[open] summary::before{transform:rotate(90deg)}
+details.pd-y summary{grid-template-columns:10px auto 1fr auto}
+@media (max-width:540px){.dp-k{grid-template-columns:1fr 1fr}.dp-donut{height:190px}}
+@media (max-width:540px){.dp-g{grid-template-columns:1fr!important}.dp-mid b{font-size:18px}}
 
 </style>
 </head>
@@ -1629,7 +1641,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 133; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 134; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2619,7 +2631,7 @@ function wealthDialog(date){
       save();render();toast('Gespeichert')}]]);
 }
 $('#wNew').onclick=()=>wealthDialog();
-$('#wFF').onclick=()=>ffPasteDialog();$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();
+$('#wFF').onclick=()=>ffPasteDialog();$('#wDepotBody').addEventListener('click',e=>{const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)});$('#wDepotBody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)}});$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();
 
 // ===== Konten verwalten: umbenennen, aufteilen, neu =====
 function accRename(oldN,newN){if(!newN||oldN===newN)return;const A=S.wealth.accounts,i=A.indexOf(oldN);if(i<0)return;A[i]=newN;
@@ -2863,28 +2875,62 @@ function ffPasteDialog(){
 // Einfügen irgendwo in der App (nicht in Eingabefeldern)
 document.addEventListener('paste',e=>{if(!S||e.defaultPrevented)return;const t=e.target;if(t.closest&&t.closest('input,textarea,[contenteditable="true"]'))return;if($('#dlg').open)return;
   const P=ffFromClipboard(e.clipboardData);if(!P)return;e.preventDefault();ffImport(P)});
-function rDepot(){
-  const el=$('#wDepot');if(!el)return;const C=S.trx?trCalc():null;let D=S.wealth.depot;
-  const hasTR=(S.wealth.accounts||[]).some(a=>/trade ?republic|portfolio|depot/i.test(a));
+function depotData(){
+  const C=S.trx?trCalc():null;let D=S.wealth.depot;
   if((!D||!D.items||!D.items.length)&&C&&C.items.length)D={date:C.last,items:C.items,total:r2(C.items.reduce((a,p)=>a+p.value,0)),tr:true};
-  if(!D||!D.items||!D.items.length){el.hidden=!hasTR;if(hasTR)$('#wDepotBody').innerHTML=`<p class="desc">Für Positionen, Einstand und Sparplan: den <b>Transaktionsexport</b> von Trade Republic hier öffnen.</p>${trHowHtml()}<p class="small muted" style="margin-top:6px">Alternativ die Finanzfluss-Seite „Positionen“ kopieren und einfügen.</p>`;return}
+  if(!D||!D.items||!D.items.length)return {C,D:null};
+  if(C&&!D.tr)D={...D,items:D.items.map(p=>{const q=C.items.find(x=>x.isin&&x.isin===p.isin);return q?{...p,cost:p.cost??q.cost,trCost:q.cost,trQty:q.qty}:p})};
+  return {C,D}}
+const dpShort=n=>String(n||'').replace(/^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS)\s+/i,'').replace(/^Core\s+/i,'').replace(/\s+UCITS.*$/i,'').replace(/\s+USD\s*\((Acc|Dist)\)$/i,'').replace(/\s*\((Acc|Dist)\)$/i,'').replace(/\s+Exploration\s*&\s*Production/i,' E&P').trim();
+const DP_COLS=['#257de0','#00b894','#f47230','#ee7fac','#f2a600','#008a17','#6a4ce2','#ec4647'];
+function rDepot(){
+  const el=$('#wDepot');if(!el)return;const {C,D}=depotData();
+  const hasTR=(S.wealth.accounts||[]).some(a=>/trade ?republic|portfolio|depot/i.test(a));
+  if(!D){el.hidden=!hasTR;if(hasTR)$('#wDepotBody').innerHTML=`<p class="desc">Für Positionen, Einstand und Sparplan: den <b>Transaktionsexport</b> von Trade Republic hier öffnen.</p>${trHowHtml()}<p class="small muted" style="margin-top:6px">Alternativ die Finanzfluss-Seite „Positionen“ kopieren und einfügen.</p>`;return}
   el.hidden=false;
-  // Einstand aus Trade Republic ergänzen, wo Finanzfluss keinen liefert
-  if(C&&!D.tr)D={...D,items:D.items.map(p=>{if(p.cost!=null)return p;const q=C.items.find(x=>x.isin&&x.isin===p.isin);return q?{...p,cost:q.cost}:p})};
   const cost=D.items.reduce((a,p)=>a+(p.cost||0),0), val=D.total, g=val-cost;
-  const cols=['--s1','--s3','--s2','--s5','--s4','--s6','--s7','--s8'].map(css);
-  const it=D.items.slice().sort((a,b)=>b.value-a.value);
-  const short=n=>n.replace(/^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS)\s+/i,'').replace(/^Core\s+/i,'').replace(/\s+UCITS.*$/i,'').replace(/\s+USD\s*\((Acc|Dist)\)$/i,'').replace(/\s*\((Acc|Dist)\)$/i,'').trim();
-  const planH=C&&C.plan.length?`<div class="dp-plan"><b>Sparplan</b> <span class="muted small">${C.plan[0].per}</span>${C.plan.map(p=>`<span class="dp-pi">${fmt(p.amt)} ${esc(short(p.n))}</span>`).join('')}<span class="muted small">≈ ${fmt0(C.plan.reduce((a,p)=>a+p.mon,0))} pro Monat</span>${C.change?`<div class="small" style="margin-top:4px;color:var(--ink-2)">Geändert seit ${new Date(C.change.from).toLocaleDateString('de-DE')} – vorher ${C.change.before.map(p=>fmt(p.amt)+' '+esc(short(p.n))).join(', ')}</div>`:''}</div>`:'';
-  const src=D.tr?`Bestand laut Trade Republic (${new Date(D.date).toLocaleDateString('de-DE')}) · Werte mit dem Kurs des letzten Kaufs – für aktuelle Kurse die Finanzfluss-Positionen einfügen`:`laut Finanzfluss, Stand ${new Date(D.date).toLocaleDateString('de-DE')}${D.acc?' · Konto „'+esc(D.acc)+'“':''}${C?' · Einstand ergänzt aus Trade Republic':''}`;
+  const it=D.items.slice().sort((a,b)=>b.value-a.value);const col=i=>DP_COLS[i%8];
+  const key=p=>p.isin||p.name;
+  const planH=C&&C.plan.length?`<div class="dp-plan"><b>Sparplan</b> <span class="muted small">${C.plan[0].per}</span>${C.plan.map(p=>`<span class="dp-pi">${fmt(p.amt)} ${esc(dpShort(p.n))}</span>`).join('')}<span class="muted small">≈ ${fmt0(C.plan.reduce((a,p)=>a+p.mon,0))} pro Monat</span>${C.change?`<div class="small" style="margin-top:4px;color:var(--ink-2)">Geändert seit ${new Date(C.change.from).toLocaleDateString('de-DE')} – vorher ${C.change.before.map(p=>fmt(p.amt)+' '+esc(dpShort(p.n))).join(', ')}</div>`:''}</div>`:'';
+  const src=D.tr?`Bestand laut Trade Republic (${new Date(D.date).toLocaleDateString('de-DE')}) · Werte mit dem Kurs des letzten Kaufs – für aktuelle Kurse die Finanzfluss-Positionen einfügen`:`laut Finanzfluss, Stand ${new Date(D.date).toLocaleDateString('de-DE')}${D.acc?' · Konto „'+esc(D.acc)+'“':''}${C?' · Buchungen aus Trade Republic':''}`;
   const cashH=C?`<p class="small muted" style="margin:8px 0 0">Verrechnungskonto laut Buchungen: <b>${fmt(C.cash)}</b> (Stand ${new Date(C.last).toLocaleDateString('de-DE')}) · Export vom ${new Date(S.trx.at).toLocaleDateString('de-DE')}</p>`:'';
+  const cls={};it.forEach(p=>{const k=/krypto|crypto|währung/i.test(p.type)?'Krypto':/aktie/i.test(p.type)?'Aktien':'ETF';cls[k]=(cls[k]||0)+p.value});if(C&&C.cash)cls['Cash']=C.cash;const clsT=Object.values(cls).reduce((a,b)=>a+b,0);
+  const hasFlow=trSeries().length>=3;const hasBuys=C&&S.trx.rows.some(r=>r.t==='BUY');const hasAvg=it.some(p=>(p.trCost??p.cost)&&p.qty);
   $('#wDepotBody').innerHTML=`<p class="desc">${src}</p>
-   <div class="grid g2" style="gap:8px;margin:10px 0">${kpi('Wert',fmt0(val),it.length+' Positionen')}${kpi('Kursgewinn',(g>=0?'+':'')+fmt0(g),'eingesetzt '+fmt0(cost)+(cost?' · '+(g>=0?'+':'')+pct(g/cost,1):''))}</div>
-   ${(()=>{if(!C&&!S.wealth.depot)return '';const cash=C?C.cash:0;const cls={};it.forEach(p=>{const k=/krypto|crypto|währung/i.test(p.type)?'Krypto':/aktie/i.test(p.type)?'Aktien':'ETF';cls[k]=(cls[k]||0)+p.value});if(cash)cls['Cash']=cash;const tot=Object.values(cls).reduce((a,b)=>a+b,0);return `<p class="small" style="margin:0 0 4px"><b>Anlageklassen</b> ${Object.entries(cls).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${pct(v/tot,0)}`).join(' · ')}</p>`})()}
-   <div class="dp-bar">${it.map((p,i)=>`<span style="width:${p.value/val*100}%;background:${cols[i%8]}" title="${esc(p.name)}"></span>`).join('')}</div>
-   <div class="scroll-x"><table class="dp-tbl"><tr><th>Position</th><th class="num">Wert</th><th class="num">Anteil</th><th class="num">Einstand</th><th class="num">Gewinn</th></tr>${it.map((p,i)=>{const gg=p.cost!=null?p.value-p.cost:null;return `<tr><td><span class="flex"><i class="sw" style="background:${cols[i%8]}"></i><span>${esc(short(p.name))}<br><span class="small muted">${esc(p.type)}${p.isin?'<span class="dp-isin"> · '+esc(p.isin)+'</span>':''} · ${p.qty.toLocaleString('de-DE',{maximumFractionDigits:p.qty<1?6:2})} St.</span></span></span></td><td class="num">${fmt0(p.value)}</td><td class="num">${pct(p.value/val,1)}</td><td class="num muted">${p.cost!=null?fmt0(p.cost):'–'}</td><td class="num ${gg!=null&&gg<0?'down-bad':'up-good'}">${gg!=null&&p.cost?(gg>=0?'+':'')+pct(gg/p.cost,1):'–'}</td></tr>`}).join('')}</table></div>${planH}${(S.wealth.depotHist||[]).length>=2?'<h3 class="tc-t">Entwicklung je Fonds <span class="small muted" style="font-weight:400">Gewinn in % laut eingefügten Finanzfluss-Ständen</span></h3><div class="chart short"><canvas id="cDepotH"></canvas></div>':''}${cashH}`;
-  const H=S.wealth.depotHist||[];if(H.length>=2){const keys=it.map(p=>p.isin||p.name);chart('cDepotH',{type:'line',data:{labels:H.map(h=>new Date(h.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})),datasets:keys.map((k,i)=>({label:short(it[i].name),data:H.map(h=>{const x=h.i.find(z=>z[0]===k);return x&&x[2]?r2((x[1]/x[2]-1)*100):null}),borderColor:cols[i%8],backgroundColor:cols[i%8],borderWidth:2,pointRadius:2,spanGaps:true}))},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{callback:v=>v+' %'}}}})})}}
-
+   <div class="grid g4 kpis dp-k">${kpi('Depotwert',fmt0(val),it.length+' Positionen')}${kpi('Kursgewinn',(g>=0?'+':'')+fmt0(g),cost?(g>=0?'+':'')+pct(g/cost,1):'')}${kpi('Investiert',fmt0(cost),'Einstand aller Positionen')}${(()=>{const E=Object.entries(cls).sort((a,b)=>b[1]-a[1]);return kpi('Anlageklassen',E[0][0]+' '+pct(E[0][1]/clsT,0),E.slice(1).map(([k,v])=>k+' '+pct(v/clsT,0)).join(' · '))})()}</div>
+   <div class="grid g2 dp-g">
+     <div class="dp-c"><h3 class="tc-t">Aufteilung</h3><div class="dp-donut"><canvas id="cDpDonut" role="img" aria-label="Aufteilung des Depots nach Position"></canvas><div class="dp-mid"><span>Depot</span><b>${fmt0(val)}</b></div></div>
+       <div class="legend dp-lg">${it.map((p,i)=>`<span data-dpos="${esc(key(p))}"><i class="sw" style="background:${col(i)}"></i>${esc(dpShort(p.name))} <span class="muted">${pct(p.value/val,0)}</span></span>`).join('')}</div></div>
+     <div class="dp-c"><h3 class="tc-t">Gewinn je Position</h3><div class="chart" style="height:${Math.max(180,it.length*36+40)}px"><canvas id="cDpGain" role="img" aria-label="Gewinn je Position in Euro"></canvas></div></div>
+   </div>
+   ${hasFlow?`<div class="dp-c"><h3 class="tc-t">Eingezahlt und Wert <span class="small muted" style="font-weight:400">Trade Republic (Depot + Cash) – die Lücke ist dein Ertrag</span></h3><div class="legend"><span><i class="sw" style="background:${DP_COLS[0]}"></i>Wert</span><span><i class="sw" style="background:#9a9a9a"></i>eingezahlt (netto)</span></div><div class="chart"><canvas id="cDpFlow" role="img" aria-label="Wert und eingezahltes Kapital über die Zeit"></canvas></div></div>`:''}
+   <div class="grid g2 dp-g">
+     ${hasBuys?`<div class="dp-c"><h3 class="tc-t">Käufe je Monat <span class="small muted" style="font-weight:400">letzte 12 Monate</span></h3><div class="chart"><canvas id="cDpBuys" role="img" aria-label="Käufe je Monat nach Fonds"></canvas></div></div>`:''}
+     ${hasAvg?`<div class="dp-c"><h3 class="tc-t">Ø Kaufkurs und Kurs heute</h3><div class="legend"><span><i class="sw" style="background:#b4b2a9"></i>Ø Kaufkurs</span><span><i class="sw" style="background:${DP_COLS[0]}"></i>heute</span></div><div class="chart" style="height:${Math.max(160,it.filter(p=>(p.trCost??p.cost)&&p.qty).length*38+50)}px"><canvas id="cDpAvg" role="img" aria-label="Durchschnittlicher Kaufkurs und heutiger Kurs je Position"></canvas></div></div>`:''}
+   </div>
+   <h3 class="tc-t">Positionen <span class="small muted" style="font-weight:400">antippen für Details</span></h3>
+   <div class="scroll-x"><table class="dp-tbl"><tr><th>Position</th><th class="num">Wert</th><th class="num">Anteil</th><th class="num">Einstand</th><th class="num">Gewinn</th></tr>${it.map((p,i)=>{const gg=p.cost!=null?p.value-p.cost:null;return `<tr class="dp-row" data-dpos="${esc(key(p))}" tabindex="0"><td><span class="flex"><i class="sw" style="background:${col(i)}"></i><span>${esc(dpShort(p.name))}<br><span class="small muted">${esc(p.type)}${p.isin?'<span class="dp-isin"> · '+esc(p.isin)+'</span>':''} · ${p.qty.toLocaleString('de-DE',{maximumFractionDigits:p.qty<1?6:2})} St.</span></span></span></td><td class="num">${fmt0(p.value)}</td><td class="num">${pct(p.value/val,1)}</td><td class="num muted">${p.cost!=null?fmt0(p.cost):'–'}</td><td class="num ${gg!=null&&gg<0?'down-bad':'up-good'}">${gg!=null&&p.cost?(gg>=0?'+':'')+pct(gg/p.cost,1):'–'}<span class="dp-chev" aria-hidden="true">›</span></td></tr>`}).join('')}</table></div>
+   ${planH}${(S.wealth.depotHist||[]).length>=2?'<h3 class="tc-t">Entwicklung je Fonds <span class="small muted" style="font-weight:400">Gewinn in % laut eingefügten Finanzfluss-Ständen</span></h3><div class="chart short"><canvas id="cDepotH"></canvas></div>':''}${cashH}`;
+  const open=k=>posDetail(k);
+  chart('cDpDonut',{type:'doughnut',data:{labels:it.map(p=>dpShort(p.name)),datasets:[{data:it.map(p=>r2(p.value)),backgroundColor:it.map((_,i)=>col(i)),borderColor:css('--surface'),borderWidth:2,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',onClick:(e,a)=>{if(a[0])open(key(it[a[0].index]))},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+fmt0(c.parsed)+' ('+pct(c.parsed/val,1)+')'}}}}});
+  const gi=it.filter(p=>p.cost!=null).map(p=>({p,g:p.value-p.cost})).sort((a,b)=>b.g-a.g);
+  chart('cDpGain',{type:'bar',data:{labels:gi.map(x=>dpShort(x.p.name)),datasets:[{data:gi.map(x=>r2(x.g)),backgroundColor:gi.map(x=>x.g>=0?css('--pos'):css('--neg')),borderRadius:4,barThickness:16}]},
+    options:baseOpts({indexAxis:'y',onClick:(e,a)=>{if(a[0])open(key(gi[a[0].index].p))},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>' '+(c.parsed.x>=0?'+':'')+fmt0(c.parsed.x)+(gi[c.dataIndex].p.cost?' ('+pct(c.parsed.x/gi[c.dataIndex].p.cost,1)+')':'')}}},scales:{x:{...baseOpts().scales.y,ticks:{callback:v=>fmt0(v)}},y:{...baseOpts().scales.x,grid:{display:false}}}})});
+  if(hasFlow){const W=trSeries(),F=trFlows().sort((a,b)=>a.d<b.d?-1:1);const R=(S.trx&&S.trx.rows)||[];const first=R.length?R[0].d:'0000';
+    const cum=d=>F.filter(x=>x.d<d&&x.d>=first).reduce((a,x)=>a+x.a,0);const base=R.length?0:(W[0].v-cum(W[0].date));
+    chart('cDpFlow',{type:'line',data:{labels:W.map(s=>ymLabel(s.date.slice(0,7))),datasets:[{label:'Wert',data:W.map(s=>s.v),borderColor:DP_COLS[0],backgroundColor:'rgba(37,125,224,.10)',fill:true,borderWidth:2,pointRadius:0,tension:.25},{label:'eingezahlt',data:W.map(s=>r2(base+cum(s.date))),borderColor:'#9a9a9a',borderDash:[5,4],borderWidth:2,pointRadius:0,tension:.25}]},
+      options:baseOpts({interaction:{mode:'index',intersect:false},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>' '+c.dataset.label+': '+fmt0(c.parsed.y),footer:it2=>{const v=it2[0]?.parsed.y,e=it2[1]?.parsed.y;return v!=null&&e!=null?'Ertrag: '+(v-e>=0?'+':'')+fmt0(v-e):''}}}}})})}
+  if(hasBuys){const now=NOW_YM;const ms=[];let m=now;for(let i=0;i<12;i++){ms.unshift(m);m=prevYm(m)}
+    const B=S.trx.rows.filter(r=>r.t==='BUY'&&ms.includes(r.d.slice(0,7)));const syms=[...new Set(B.map(r=>r.s))].sort((a,b)=>sum(B.filter(r=>r.s===b).map(r=>-r.a))-sum(B.filter(r=>r.s===a).map(r=>-r.a)));
+    const ci=s=>{const i=it.findIndex(p=>p.isin===s||p.name===s);return col(i<0?7:i)};
+    chart('cDpBuys',{type:'bar',data:{labels:ms.map(x=>ymLabel(x)),datasets:syms.map(s=>({label:dpShort((B.find(r=>r.s===s)||{}).n||s),data:ms.map(x=>r2(sum(B.filter(r=>r.s===s&&r.d.startsWith(x)).map(r=>-r.a)))),backgroundColor:ci(s),stack:'b',...barStyle,borderSkipped:false}))},
+      options:baseOpts({scales:{...baseOpts().scales,x:{...baseOpts().scales.x,stacked:true},y:{...baseOpts().scales.y,stacked:true}},plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}}})})}
+  if(hasAvg){const A=it.filter(p=>(p.trCost??p.cost)&&p.qty).map(p=>{const q=p.trQty||p.qty;return {p,avg:(p.trCost??p.cost)/q,now:p.value/p.qty}});
+    chart('cDpAvg',{data:{labels:A.map(x=>dpShort(x.p.name)),datasets:[{type:'bar',data:A.map(x=>[x.avg/x.avg*100,x.now/x.avg*100]),backgroundColor:'rgba(37,125,224,.18)',barThickness:6,borderRadius:3},{type:'scatter',label:'Ø Kaufkurs',data:A.map(x=>({x:100,y:dpShort(x.p.name)})),backgroundColor:'#b4b2a9',pointRadius:6,pointBorderColor:css('--surface'),pointBorderWidth:2},{type:'scatter',label:'heute',data:A.map(x=>({x:x.now/x.avg*100,y:dpShort(x.p.name)})),backgroundColor:A.map(x=>x.now>=x.avg?DP_COLS[0]:'#ec4647'),pointRadius:7,pointBorderColor:css('--surface'),pointBorderWidth:2}]},
+      options:baseOpts({indexAxis:'y',onClick:(e,a)=>{if(a[0])open(key(A[a[0].index].p))},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>{const x=A[c.dataIndex];return c.dataset.type==='bar'?` Ø ${fmt(x.avg)} → heute ${fmt(x.now)}`:' '+c.dataset.label+': '+fmt(c.datasetIndex===1?x.avg:x.now)}}}},scales:{x:{...baseOpts().scales.y,type:'linear',ticks:{callback:v=>(v-100>=0?'+':'')+(v-100)+' %'}},y:{...baseOpts().scales.x,type:'category',grid:{display:false}}}})})}
+  const H=S.wealth.depotHist||[];if(H.length>=2){chart('cDepotH',{type:'line',data:{labels:H.map(h=>new Date(h.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})),datasets:it.map((p,i)=>({label:dpShort(p.name),data:H.map(h=>{const x=h.i.find(z=>z[0]===key(p));return x&&x[2]?r2((x[1]/x[2]-1)*100):null}),borderColor:col(i),backgroundColor:col(i),borderWidth:2,pointRadius:2,spanGaps:true}))},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{callback:v=>v+' %'}}}})})}
+}
 $('#pMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-pmode',e.target.value)}catch(x){}rPay()});
 $('#pYears').addEventListener('click',e=>{const b=e.target.closest('[data-py]');if(b){PAY_Y=b.dataset.py;rPay()}});
 $('#pYears').addEventListener('change',e=>{if(e.target.name==='pBes'){try{localStorage.setItem('finanz-manager-pbes',e.target.value)}catch(_){}rPay()}});
@@ -2896,7 +2942,34 @@ function seriesWithDelta(arr){
   const a=arr.slice().sort((x,y)=>x.ym.localeCompare(y.ym));
   return a.map((r,i)=>({...r,d:r.delta!=null&&r.delta!==''?+r.delta:(i>0&&r.reading!=null&&a[i-1].reading!=null?r.reading-a[i-1].reading:null)}));
 }
-function rCarPower(){
+// Detailansicht einer Position (wie bei Finanzfluss)
+function posDetail(k){
+  const {C,D}=depotData();if(!D)return;const p=D.items.find(x=>(x.isin||x.name)===k);if(!p)return;
+  const R=((S.trx&&S.trx.rows)||[]).filter(r=>p.isin?r.s===p.isin:r.n===p.name).sort((a,b)=>a.d<b.d?-1:1);
+  const buys=R.filter(r=>r.c==='TRADING'),divs=R.filter(r=>r.t==='DIVIDEND');
+  const qty=p.trQty||p.qty, cost=p.trCost??p.cost, avg=cost&&qty?cost/qty:null, now=p.qty?p.value/p.qty:null, g=p.cost!=null?p.value-p.cost:null;
+  const plan=C?C.plan.find(x=>x.s===p.isin):null;const dv=sum(divs.map(r=>r.a+r.tax));
+  const k1=(l,v,s)=>`<div class="tc-k"><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:''}</div>`;
+  const byY={};buys.forEach(r=>{(byY[r.d.slice(0,4)]=byY[r.d.slice(0,4)]||[]).push(r)});
+  const yrs=Object.keys(byY).sort().reverse();
+  const txH=yrs.length?`<h3 class="tc-t">Transaktionen <span class="small muted" style="font-weight:400">${buys.length} Käufe</span></h3>${yrs.map((y,i)=>{const L=byY[y];return `<details class="pd-y"${i===0?' open':''}><summary><b>${y}</b><span class="muted small">${L.length} ${L.length===1?'Kauf':'Käufe'} · ${fnum(r2(sum(L.map(r=>r.sh))))} St.</span><b class="num">${fmt0(sum(L.map(r=>-r.a)))}</b></summary><table class="kz">${L.slice().reverse().map(r=>`<tr><td>${new Date(r.d).toLocaleDateString('de-DE')}<span class="small muted"> ${r.sp?'Sparplan':r.t==='BUY_CANCELLED'?'storniert':'Kauf'}</span></td><td class="num small muted">${r.sh.toLocaleString('de-DE',{maximumFractionDigits:4})} × ${fmt(r.p)}</td><td class="num">${fmt(-r.a)}</td></tr>`).join('')}</table></details>`}).join('')}`:'<p class="small muted">Für Käufe und Kaufkurse den Transaktionsexport von Trade Republic öffnen.</p>';
+  openDlg(`<h2>${esc(dpShort(p.name))}</h2><p class="desc">${esc(p.name)}${p.isin?' · '+esc(p.isin):''} · ${esc(p.type)}</p>
+    <div class="tc-kpis" style="margin-top:10px">${k1('Wert',fmt0(p.value),qty.toLocaleString('de-DE',{maximumFractionDigits:6})+' Stück'+(now?' · Kurs '+fmt(now):''))}${k1('Gewinn',g!=null?(g>=0?'+':'')+fmt0(g):'–',g!=null&&p.cost?(g>=0?'+':'')+pct(g/p.cost,1):'')}${k1('Investiert',cost!=null?fmt0(cost):'–',avg?'Ø Kaufkurs '+fmt(avg):'')}${k1('Anteil am Depot',pct(p.value/D.total,1),dv?'Dividenden '+fmt(dv):plan?'Sparplan '+fmt(plan.amt)+' '+plan.per:'')}</div>
+    ${buys.length>1?`<h3 class="tc-t">Kaufkurse <span class="small muted" style="font-weight:400">jeder Punkt ein Kauf · Linien: Ø Kaufkurs und Kurs heute</span></h3><div class="chart"><canvas id="cPosBuy" role="img" aria-label="Kaufkurse über die Zeit"></canvas></div>
+    <h3 class="tc-t">Investiert und Stückzahl <span class="small muted" style="font-weight:400">aufsummiert</span></h3><div class="chart short"><canvas id="cPosCum" role="img" aria-label="Investiertes Kapital über die Zeit"></canvas></div>`:''}
+    ${plan?`<p class="small" style="margin:10px 0 0"><b>Sparplan:</b> ${fmt(plan.amt)} ${plan.per} (≈ ${fmt0(plan.mon)} pro Monat), zuletzt ausgeführt am ${new Date(plan.lastD).toLocaleDateString('de-DE')}</p>`:''}
+    ${divs.length?`<p class="small" style="margin:6px 0 0"><b>Dividenden:</b> ${divs.length} Zahlungen, zusammen ${fmt(dv)} netto · zuletzt ${new Date(divs[divs.length-1].d).toLocaleDateString('de-DE')}</p>`:''}
+    ${txH}`,[['Schließen','']]);
+  $('#dlg').style.maxWidth='760px';
+  if(buys.length>1){const B=buys.filter(r=>r.t==='BUY'&&r.p);
+    chart('cPosBuy',{type:'scatter',data:{datasets:[{label:'Kauf',data:B.map(r=>({x:+new Date(r.d),y:r.p})),backgroundColor:'rgba(37,125,224,.55)',pointRadius:B.map(r=>Math.max(3,Math.min(9,Math.sqrt(-r.a)/6))),pointHoverRadius:8},
+      ...(avg?[{type:'line',label:'Ø Kaufkurs',data:[{x:+new Date(B[0].d),y:avg},{x:Date.now(),y:avg}],borderColor:'#9a9a9a',borderDash:[5,4],borderWidth:2,pointRadius:0}]:[]),
+      ...(now?[{type:'line',label:'Kurs heute',data:[{x:+new Date(B[0].d),y:now},{x:Date.now(),y:now}],borderColor:css('--pos'),borderWidth:2,pointRadius:0}]:[])]},
+      options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{...baseOpts().plugins.tooltip,callbacks:{title:it2=>new Date(it2[0].parsed.x).toLocaleDateString('de-DE'),label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{...baseOpts().scales.x,type:'linear',ticks:{callback:v=>new Date(v).getFullYear(),maxTicksLimit:7}},y:{...baseOpts().scales.y,ticks:{callback:v=>fmt0(v)}}}})});
+    let cs=0,cq=0;const pts=buys.map(r=>{cs+=-r.a;cq+=r.sh;return {x:+new Date(r.d),y:r2(cs),q:cq}});
+    chart('cPosCum',{type:'line',data:{datasets:[{label:'investiert',data:pts,borderColor:DP_COLS[0],backgroundColor:'rgba(37,125,224,.10)',fill:true,borderWidth:2,pointRadius:0,stepped:true}]},
+      options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{title:it2=>new Date(it2[0].parsed.x).toLocaleDateString('de-DE'),label:c=>' investiert '+fmt0(c.parsed.y)+' · '+pts[c.dataIndex].q.toLocaleString('de-DE',{maximumFractionDigits:2})+' Stück'}}},scales:{x:{...baseOpts().scales.x,type:'linear',ticks:{callback:v=>new Date(v).getFullYear(),maxTicksLimit:7}},y:{...baseOpts().scales.y,ticks:{callback:v=>fmt0(v)}}}})})}
+}function rCarPower(){
   const car=seriesWithDelta(S.car), pow=seriesWithDelta(S.power); const AM=agg().months;
   const c=car.filter(r=>r.d!=null), p=pow.filter(r=>r.d!=null);
   const eur=c.map(r=>{const t=AM[r.ym]?.fuel;return t&&r.d?t/r.d*100:null});
@@ -4890,6 +4963,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.34','Depot mit Diagrammen','Die Depot-Karte zeigt jetzt – wie bei Finanzfluss – Kennzahlen-Kacheln, einen Ring mit der Aufteilung, Gewinn je Position, „Eingezahlt und Wert“ über die Zeit, Käufe je Monat und Ø Kaufkurs gegenüber dem Kurs heute. Ein Tipp auf eine Position (oder ein Stück im Diagramm) öffnet die Detailansicht mit Kennzahlen, allen Kaufkursen als Punkte, dem aufsummierten Investment und allen Transaktionen nach Jahren.'],
   ['1.33','Konten aufteilen','Unter Vermögen → Kontostände → „Konten …“ lassen sich Konten umbenennen, neu anlegen und aufteilen: Wurde ein Konto für zwei Dinge genutzt (z. B. erst Tagesgeld, später Bausparvertrag), wandern die frühen Stände in ein eigenes Konto. Summen und Verlauf bleiben gleich, die Aufteilung „liquide / gebunden“ stimmt danach.'],
   ['1.32','Rendite wie bei Finanzfluss','Neue Karte „Rendite“ im Vermögen: IZF (interner Zinsfuß) seit Beginn und für 12 Monate, Realrendite mit einstellbarer Inflation, TWROR (aus Monatswerten genähert), Gesamtertrag, Kennzahlen seit Beginn, Erträge je Jahr und eine Rendite-Heatmap je Monat. Die Depot-Karte zeigt die Aufteilung nach Anlageklassen und – sobald zwei Finanzfluss-Stände eingefügt sind – die Entwicklung je Fonds. Alles offline, ohne Kursdaten aus dem Internet.'],
   ['1.31','Trade Republic Transaktionsexport','Die CSV aus der Trade-Republic-App (Profil → Kontoauszüge → Transaktionsexport) einfach öffnen: Depot-Karte mit Stückzahl und Einstand je Fonds, erkannter Sparplan mit Hinweis bei Änderungen, Ein- und Auszahlungen für „Trade Republic zum Jahreswechsel“ und die Zinsen je Monat. Mit den Finanzfluss-Positionen kommen die aktuellen Kurse dazu.'],
