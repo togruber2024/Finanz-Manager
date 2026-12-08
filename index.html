@@ -1671,7 +1671,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 156; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 157; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3474,8 +3474,8 @@ $('#quickAdd').onclick=()=>{
       if(isNaN(v)){toast('Bitte einen Betrag eingeben');setTimeout(()=>$('#quickAdd').click(),50);return}
       const dd=f.d.value||isoDay(new Date()); const ym=dd.slice(0,7); S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
       const t={id:newId(),ym,d:dd,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
-      S.tx.push(t);save();render();checkAmount(t);
-      try{localStorage.setItem('finanz-manager-quick',JSON.stringify({cat:t.cat}))}catch(e){}
+      S.tx.push(t);save();render();if(t.amt<0)setTimeout(()=>refundMatch(t),80);else checkAmount(t);
+      if(t.amt>0)try{localStorage.setItem('finanz-manager-quick',JSON.stringify({cat:t.cat}))}catch(e){}
       toast(`${fmt(t.amt)} · ${CATN[t.cat]} · ${dmy(dd)}${dd.slice(0,4)} gespeichert`);
     }]]);
 };
@@ -4652,6 +4652,19 @@ function linkDialog(t){
   $('#dlg').style.maxWidth='620px';
   $('#dlgForm').querySelectorAll('[data-lnk]').forEach(r=>r.onclick=()=>{const o=S.tx.find(x=>x.id==r.dataset.lnk);if(!o)return;linkPair(t,o);$('#dlg').close();save();render();toast('Verknüpft – zählt jetzt zusammen ('+fmt(t.amt+o.amt)+')')});
 }
+// Nach „Geld zurück“: passende Ausgabe vorschlagen (offene Auslagen zuerst, dann ähnlicher Betrag – bis 2 € oder 10 % Abweichung, letzte 2 Monate)
+function refundMatch(c){
+  const mi=y=>+y.slice(0,4)*12+ +y.slice(5),amt=Math.abs(c.amt),tol=Math.max(2,amt*.1);
+  const C=S.tx.filter(x=>x.amt>0&&!x.link&&x.cat!=='verkauf'&&mi(c.ym)-mi(x.ym)>=0&&mi(c.ym)-mi(x.ym)<=2&&(!x.d||!c.d||x.d<=c.d)&&(x.ausl||Math.abs(x.amt-amt)<=tol))
+    .sort((a,b)=>(b.ausl?1:0)-(a.ausl?1:0)||Math.abs(a.amt-amt)-Math.abs(b.amt-amt)).slice(0,8);
+  if(!C.length)return;
+  const dif=x=>{const d=r2(amt-x.amt);return Math.abs(d)<0.005?'genau':(d>0?'+':'−')+fmt(Math.abs(d)).replace(/^-/,'')};
+  openDlg(`<h2>Gehört das zu …?</h2><p class="desc" style="text-align:left">Du hast <b>${fmt(amt)}</b> zurückbekommen${c.desc&&c.desc!=='Barzahlung'?' ('+esc(c.desc)+')':''}. Tippe auf die Ausgabe, die damit erstattet wurde – beide zählen dann zusammen, eine kleine Differenz bleibt in derselben Gruppe.</p>
+    <table class="md-t md-click">${C.map(x=>`<tr data-rm="${x.id}"><td class="small muted" style="width:62px">${x.d?dmy(x.d):ymLabel(x.ym)}</td><td>${esc(x.desc||'–')}${x.ausl?' <span class="fl on" title="Auslage">A</span>':''}<br><span class="small muted">${CATN[x.cat]||''}</span></td><td class="num">${fmt(x.amt)}<br><span class="small muted">${dif(x)}</span></td></tr>`).join('')}</table>`,
+    [['Ohne Zuordnung']]);
+  $('#dlgForm').querySelectorAll('[data-rm]').forEach(r=>r.onclick=()=>{const o=S.tx.find(x=>x.id==r.dataset.rm);if(!o)return;linkPair(o,c);$('#dlg').close();save();render();
+    const rest=r2(o.amt+c.amt);toast(`Zugeordnet: ${o.desc||'Ausgabe'}${Math.abs(rest)<0.005?' – ausgeglichen':' · Rest '+fmt(rest)}`)});
+}
 // Rücksendungen/Erstattungen automatisch zuordnen: gleicher Händler, gleicher Betrag, bis 4 Monate später
 function autoLinkRefunds(){
   const mi=y=>+y.slice(0,4)*12+ +y.slice(5); let n=0;
@@ -5145,6 +5158,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.57','Geld zurück einer Ausgabe zuordnen','Nach dem Speichern von „Geld zurück“ schlägt die App passende Ausgaben vor – offene Auslagen („A“) zuerst, dann ähnliche Beträge (bis 2 € oder 10 % Abweichung). Ein Tipp verknüpft beide, eine kleine Differenz bleibt in derselben Gruppe.'],
   ['1.56','Euro-Symbol bei „Geld zurück“','Der Knopf „Geld zurück“ auf der iPhone-Startseite hat jetzt ein Euro-Zeichen statt eines Pfeils.'],
   ['1.55','Diagramme bleiben sichtbar','Kommt die App aus dem Hintergrund zurück, zeichnet sie alle Diagramme neu. So bleiben sie nicht mehr leer, wenn im Hintergrund aktualisiert wurde.'],
   ['1.54','Zwischen Monaten blättern','Im Fenster „Käufe …“ blätterst du mit ‹ › oder den Pfeiltasten ← → zum Vor- oder Folgemonat. Außerdem zeigt der Tooltip im Monatsdiagramm wieder alle Werte.'],
