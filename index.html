@@ -1143,8 +1143,7 @@ table.taxcalc td:first-child{min-width:150px}
 </div>
 <div class="tabmenu bkmenu" id="bkMenu" role="menu" hidden>
   <button type="button" id="bkNowM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Jetzt sichern</button>
-  <button type="button" id="bkRestoreM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg>Wiederherstellen …</button>
-  <button type="button" id="bkOpenM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Datei öffnen …</button>
+  <button type="button" id="bkRestoreM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg>Öffnen …</button>
   <div class="bk-sep"></div>
   <button type="button" id="bkAllM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg>Alle Backup-Optionen …</button>
 </div>
@@ -1259,7 +1258,7 @@ table.taxcalc td:first-child{min-width:150px}
   <div class="grid g2">
     <div class="card"><h2>So funktioniert die Zuordnung</h2>
       <ul class="small" style="margin:8px 0 0;padding-left:18px;color:var(--ink-2)">
-        <li><b>Dateien öffnen</b>: „Dateien öffnen …“, „Backup ⌄ → Wiederherstellen …“ oder Datei einfach ins Fenster ziehen. Die App erkennt selbst: Kontoauszug (PDF) und DKB-CSV landen hier zur Prüfung, Gehaltsmitteilungen bei „Gehalt & Steuer“, Backups werden geladen.</li>
+        <li><b>Dateien öffnen</b>: „Dateien öffnen …“, „Backup ⌄ → Öffnen …“ oder Datei einfach ins Fenster ziehen. Die App erkennt selbst: Kontoauszug (PDF) und DKB-CSV landen hier zur Prüfung, Gehaltsmitteilungen bei „Gehalt & Steuer“, Backups werden geladen.</li>
         <li><b>Gelernte Händler</b> (z. B. Famila → Lebensmittel & Drogerie) werden automatisch vorgeschlagen; jede Korrektur merkt sich die App.</li>
         <li><b>Verträge</b> (Miete, Debeka, Unterhalt …) laufen über die Fixkosten‑Vorlage und werden nicht doppelt übernommen. Weicht ein Betrag ab, steht ein Hinweis daneben.</li>
         <li><b>Gehalt</b> wird ins Gehaltsfeld des richtigen Monats eingetragen (Bezüge für den Folgemonat).</li>
@@ -1597,7 +1596,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 125; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 126; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3615,7 +3614,7 @@ function openBackup(){
       <div class="bk-info"><span id="bkInfo"></span><button type="button" class="bk-reset" data-bkd="reset">Alle Daten löschen …</button></div>
     </fieldset>
     <p class="small muted" id="bkStatus" style="min-height:1em;margin:8px 0 0"></p>`,
-    [['Wiederherstellen','',()=>$('#dImport').click()],['Speichern','primary',async f=>{const a=f.pw.value,b=f.pw2.value;if(a!==b){toast('Die Passwörter stimmen nicht überein');setTimeout(openBackup,50);return}
+    [['Öffnen …','',()=>$('#anyFile').click()],['Speichern','primary',async f=>{const a=f.pw.value,b=f.pw2.value;if(a!==b){toast('Die Passwörter stimmen nicht überein');setTimeout(openBackup,50);return}
       try{if(await backupHtml(a||null))backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
   $('#dlg').style.maxWidth='620px'; autoDirUi();
   try{rData();$('#bkInfo').innerHTML=$('#dInfo').innerHTML}catch(e){}
@@ -3625,13 +3624,12 @@ function openBackup(){
 }
 function backupFlash(){const b=$('#backupBtn');if(!b||b.classList.contains('ok'))return;const l=b.querySelector('.lbl'),t0=l.textContent;b.classList.add('ok');l.textContent='Gesichert ✓';setTimeout(()=>{b.classList.remove('ok');l.textContent=t0},2500)}
 function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=due?backupDue()+' – jetzt sichern':'Backup · '+lastBackupText()}
-// Backup ⌄ öffnet das Menü wie im Classroom-Manager: Jetzt sichern · Wiederherstellen … · Alle Backup-Optionen …
+// Backup ⌄ öffnet das Menü wie im Classroom-Manager: Jetzt sichern · Öffnen … · Alle Backup-Optionen …
 $('#backupBtn').addEventListener('click',e=>{e.stopPropagation();$('#tipBubble')?.remove();const m=$('#bkMenu'),was=m.hidden;closeTabMenu();m.hidden=was;$('#bellMenu').hidden=true;if(!m.hidden){m.hidden=true;return}m.hidden=false;const r=$('#backupBtn').getBoundingClientRect();m.style.top=(r.bottom+8)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-8))+'px';m.querySelector('button').focus({preventScroll:true})});
 document.addEventListener('click',e=>{if(!e.target.closest('#bkMenu,#backupBtn'))$('#bkMenu').hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bkMenu').hidden=true});
 $('#bkNowM').onclick=()=>{$('#bkMenu').hidden=true;quickBackup()};
-$('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;quickRestore()};
-$('#bkOpenM').onclick=()=>{$('#bkMenu').hidden=true;$('#anyFile').click()};
+$('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;$('#anyFile').click()};
 $('#bkAllM').onclick=()=>{$('#bkMenu').hidden=true;openBackup()};
 $('#helpBtn').onclick=()=>showHelp();$('#printBtn').onclick=e=>{e.stopPropagation();printMenu()};
 $('#pvBtn').onclick=()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')};
@@ -3874,9 +3872,9 @@ function showDataCheck(){
 // ---------- Hilfe mit Suche ----------
 const HELP=[
  ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV ins Fenster ziehen oder unter Import mit „Dateien öffnen …“ öffnen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
- ['Dateien öffnen','„Backup ⌄ → Datei öffnen …“, Datei ins Fenster ziehen oder „Dateien öffnen …“ unter Import – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört.','import upload öffnen pdf csv'],
- ['Backup','„Backup ⌄“ oben rechts: „Jetzt sichern“ (⌘S / Strg+S) speichert alles als HTML-Datei mit Datum und Uhrzeit im Namen, danach steht kurz grün „Gesichert ✓“ im Knopf. „Wiederherstellen …“ öffnet ein Backup (oder jede andere Datei). „Alle Backup-Optionen …“: Speicherort (Downloads, Jedes Mal fragen, Fester Ordner), Passwort, automatisch sichern und Rückgängig. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
- ['Mac, iPad und iPhone abgleichen','Auf einem Gerät „Backup ⌄ → Jetzt sichern“, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit „Backup ⌄ → Wiederherstellen …“ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
+ ['Dateien öffnen','„Backup ⌄ → Öffnen …“, Datei ins Fenster ziehen oder „Dateien öffnen …“ unter Import – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört.','import upload öffnen pdf csv'],
+ ['Backup','„Backup ⌄“ oben rechts: „Jetzt sichern“ (⌘S / Strg+S) speichert alles als HTML-Datei mit Datum und Uhrzeit im Namen, danach steht kurz grün „Gesichert ✓“ im Knopf. „Öffnen …“ öffnet ein Backup oder jede andere Datei (Kontoauszug, CSV, Gehaltsmitteilung, Steuerbescheid). „Alle Backup-Optionen …“: Speicherort (Downloads, Jedes Mal fragen, Fester Ordner), Passwort, automatisch sichern und Rückgängig. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
+ ['Mac, iPad und iPhone abgleichen','Auf einem Gerät „Backup ⌄ → Jetzt sichern“, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit „Backup ⌄ → Öffnen …“ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
  ['PayPal und Amazon','PayPal: Aktivitätsbericht als CSV herunterladen. Amazon: „Deine Daten anfordern“ → Order History.csv. Beide zusammen mit dem Kontoauszug öffnen – die App ergänzt Händler und Artikel.','paypal amazon artikel bestellung'],
  ['Ausgabe von Hand erfassen','„+ Ausgabe“ oben rechts – z. B. Barzahlungen. „Gutschrift / Geld zurück“ für Geld, das du zurückbekommst (z. B. bar von den Eltern); es wird auch in „Ausgaben im Monat“ abgezogen.','bar gutschrift manuell erfassen'],
  ['Gruppe eines Postens ändern','In „Buchungen → Monat“ auf den Farbpunkt vor dem Posten tippen. Die App merkt sich die Zuordnung für künftige Importe.','kategorie gruppe ändern farbpunkt'],
@@ -4568,6 +4566,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.26','Öffnen …','Im Backup-Menü heißt „Wiederherstellen …“ jetzt „Öffnen …“ und öffnet – wie am iPhone – immer die Dateiauswahl: Backup, Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung oder Steuerbescheid; die App erkennt die Art selbst.'],
   ['1.25','Mein Anteil · Datei öffnen','Bei einer Zusammenveranlagung zeigt der Nachbau oben „Mein Anteil“: eigener Bruttolohn, Werbungskosten, Einkünfte, einbehaltene Steuer und – geschätzt – der eigene Teil der Steuer und der Erstattung. In „Steuerjahre“ steht „ich: …“ unter den gemeinsamen Beträgen, die Karte „Steuerjahr“ zeigt deine eigenen Werte. Behoben: Steuerbescheide (Bescheidprüfung) wurden fälschlich als „zusammen“ markiert und der Bruttolohn verdoppelt – diese Jahre bitte einmal neu ablegen. Neu im Backup-Menü: „Datei öffnen …“ öffnet jede Datei – Backup, Kontoauszug (PDF/CSV), Gehaltsmitteilung oder Steuerbescheid.'],
   ['1.24','Steuerjahr mit Bescheid','Ist für ein Jahr ein Steuerbescheid oder eine ELSTER-Kopie abgelegt, zeigt „Steuerjahr“ Bruttoarbeitslohn, einbehaltene Lohnsteuer und anerkannte Werbungskosten daraus – auch wenn Gehaltsmitteilungen fehlen. Die Summe der „W“-Posten steht klein daneben.'],
   ['1.23','Bescheid vor WISO','Weicht der Bescheid von der WISO-Berechnung ab (z. B. 2023), gilt die eingetragene Erstattung: Festgesetzte Steuer und Steuersatz werden daraus abgeleitet, die WISO-Werte stehen klein daneben, und der Nachbau zeigt den Unterschied oben an.'],
