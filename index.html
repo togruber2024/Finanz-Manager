@@ -1134,7 +1134,7 @@ table.kz{width:100%;font-size:13px}table.kz td,table.kz th{padding:4px 6px;borde
 .inflin{width:56px!important;padding:2px 6px!important;font-size:12px!important;min-height:0!important;height:24px!important;display:inline-block}
 @media (max-width:540px){.perf-k{grid-template-columns:1fr 1fr}table.heat{font-size:10px;border-spacing:2px}table.heat td{min-width:0;padding:4px 1px}}
 @media (max-width:540px){table.heat{table-layout:fixed;font-size:10px;border-spacing:1.5px}table.heat td{padding:4px 0}table.heat td.num{padding-left:4px}table.heat th{padding:2px 0}
-  table.kz-y th:nth-child(n+5),table.kz-y td:nth-child(n+5){display:none}table.kz-y td .small{display:block;font-size:11px}}
+  table.kz-y th:nth-child(n+5),table.kz-y td:nth-child(n+5){display:none}table.kz-y.kz-y-pf th:nth-child(4),table.kz-y.kz-y-pf td:nth-child(4){display:none}table.kz-y.kz-y-pf th:nth-child(6),table.kz-y.kz-y-pf td:nth-child(6){display:table-cell}table.kz-y.kz-y-pf th,table.kz-y.kz-y-pf td{padding-left:4px;padding-right:4px;font-size:12.5px}table.kz-y td .small{display:block;font-size:11px}}
 table.kz-y th,table.kz-y td{white-space:nowrap}.yv-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.yv-tools{display:flex;align-items:center;gap:8px;font-weight:400}.yv-h .seg{width:auto}.yv-h .seg>label{flex:none}.yv-btn{height:30px;border:1px solid var(--ctl-border,var(--border));background:var(--surface)}.yv-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}table.kz-y tr.kz-avg td{border-top:2px solid var(--border);font-weight:600}
 .acc-list{display:flex;flex-direction:column;gap:6px}.acc-row{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:center}
 .acc-row .num{text-align:right}
@@ -1695,7 +1695,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 172; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 173; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2849,7 +2849,7 @@ function rPerf(){
       bars:[['Einzahlungen','ein',GRAY],['Wertzuwachs','gain',BLUE]],line:['Rendite','r',ORA],geo:'r',
       note:'Trade Republic gesamt (Depot + Cash). Einzahlungen netto (Ein- minus Auszahlungen). Wertzuwachs = Kontostand Jahresende − Jahresanfang − Einzahlungen, also Kurse, Zinsen und Dividenden zusammen. Rendite zeitgewichtet aus den Monatswerten.'},
     pf:SP&&{Y:SP.PF,cols:[['Investiert','inv',sg0],['Wertzuwachs','gain',sg0],['Rendite','r',pr],['Dividenden','div',eu],['Wert Ende','end',e0f]],
-      bars:[['Investiert','inv',GRAY],['Wertzuwachs','gain',BLUE]],line:['Rendite','r',ORA],geo:'r',noAvg:['end'],
+      bars:[['Investiert','inv',GRAY],['Wertzuwachs','gain',BLUE]],line:['Rendite','r',ORA],val:['Wert Ende','end','#4a5a75'],geo:'r',noAvg:['end'],
       note:'Nur Wertpapiere. Investiert = Käufe − Verkäufe. Wertzuwachs = Kursgewinne + Dividenden. Rendite zeitgewichtet; Käufe aus dem Cash zählen dabei nicht als Gewinn.'},
     cash:SP&&{Y:SP.CA,cols:[['Einzahlungen','ein',sg0],['Zinsen','zins',sg0],['Ø-Zins','zr',pr],['ins Portfolio','pf',sg0],['Bestand Ende','end',e0f]],
       bars:[['Einzahlungen','ein',GRAY],['ins Portfolio','pf',LBLU],['Zinsen','zins',GRN]],line:['Ø-Zins','zr',ORA],noAvg:['end'],
@@ -2864,8 +2864,8 @@ function rPerf(){
   const YV=(()=>{try{return localStorage.getItem('fm-jahr-ansicht')==='chart'}catch(e){return false}})();
   const yvBtn=`<button type="button" class="ht yv-btn" id="yvBtn" title="${YV?'Als Tabelle anzeigen':'Als Diagramm anzeigen'}" aria-label="${YV?'Als Tabelle anzeigen':'Als Diagramm anzeigen'}">${YV?'<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 10h17M3.5 14.5h17M9 10v9"/></svg>':'<svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></svg>'}</button>`;
   const ymSeg=SP?`<div class="seg seg-sm yv-seg" id="ymSeg">${[['all','Gesamt'],['pf','Portfolio'],['cash','Cash']].map(([v,l])=>`<label><input type="radio" name="ymSeg" value="${v}"${YM===v?' checked':''}><span>${l}</span></label>`).join('')}</div>`:'';
-  const yvChart=`<div class="legend">${MD.bars.map(b=>`<span><i class="sw" style="background:${b[2]}"></i>${b[0]}</span>`).join('')}<span><i class="sw" style="background:${MD.line[2]}"></i>${MD.line[0]} (rechte Achse)</span><span class="muted">gestrichelt: Ø der vollen Jahre</span></div><div class="chart"><canvas id="cDpYears" role="img" aria-label="Jahresübersicht als Diagramm"></canvas></div>`;
-  const ysHtml=yl.length?`<h3 class="tc-t yv-h" style="margin-top:18px"><span>Jahresübersicht</span><span class="yv-tools">${ymSeg}${yvBtn}</span></h3>${YV?yvChart:`<div class="scroll-x"><table class="kz kz-y"><tr><th>Jahr</th>${MD.cols.map(c=>`<th class="num">${c[0]}</th>`).join('')}</tr>${yl.map(y=>yrow(y+(y===cy?' <span class="muted small">bis heute</span>':!isFull(y)?' <span class="muted small">Teiljahr</span>':''),YY[y])).join('')}${AV?yrow(`<b>Ø pro Jahr</b> <span class="muted small">${n>1?FY[0]+'–'+FY[n-1]:FY[0]}</span>`,AV,'kz-avg'):''}</table></div>`}<p class="small muted" style="margin:6px 0 0">${MD.note} ${AV?'Der Ø zählt nur volle Jahre'+(MD.geo?', die Rendite als geometrisches Mittel.':'.'):'Ein Ø erscheint, sobald ein volles Jahr erfasst ist.'}</p>`:'';
+  const yvChart=`<div class="legend">${MD.bars.map(b=>`<span><i class="sw" style="background:${b[2]}"></i>${b[0]}</span>`).join('')}<span><i class="sw" style="background:${MD.line[2]}"></i>${MD.line[0]} (rechte Achse)</span>${MD.val?`<span><i class="sw" style="background:${MD.val[2]}"></i>${MD.val[0]} (äußere linke Achse)</span>`:''}<span class="muted">gestrichelt: Ø der vollen Jahre</span></div><div class="chart"><canvas id="cDpYears" role="img" aria-label="Jahresübersicht als Diagramm"></canvas></div>`;
+  const ysHtml=yl.length?`<h3 class="tc-t yv-h" style="margin-top:18px"><span>Jahresübersicht</span><span class="yv-tools">${ymSeg}${yvBtn}</span></h3>${YV?yvChart:`<div class="scroll-x"><table class="kz kz-y${YM==='pf'?' kz-y-pf':''}"><tr><th>Jahr</th>${MD.cols.map(c=>`<th class="num">${c[0]}</th>`).join('')}</tr>${yl.map(y=>yrow(y+(y===cy?' <span class="muted small">bis heute</span>':!isFull(y)?' <span class="muted small">Teiljahr</span>':''),YY[y])).join('')}${AV?yrow(`<b>Ø pro Jahr</b> <span class="muted small">${n>1?FY[0]+'–'+FY[n-1]:FY[0]}</span>`,AV,'kz-avg'):''}</table></div>`}<p class="small muted" style="margin:6px 0 0">${MD.note} ${AV?'Der Ø zählt nur volle Jahre'+(MD.geo?', die Rendite als geometrisches Mittel.':'.'):'Ein Ø erscheint, sobald ein volles Jahr erfasst ist.'}</p>`:'';
   $('#wPerfBody').innerHTML=`<div class="grid g4 kpis perf-k" style="margin-top:8px">${tiles}</div>
    <div class="grid g2 perf-g"><div><h3 class="tc-t">Rendite je Monat</h3>${heatHtml(P.M)}<p class="small muted" style="margin:6px 0 0">Trade Republic (Depot + Cash) aus deinen Kontoständen, Ein- und Auszahlungen herausgerechnet. Grün = Gewinn, Rot = Verlust.</p></div>
    <div>${kz.length?`<h3 class="tc-t">Kennzahlen seit Beginn</h3><table class="kz">${kz.map(([a,b])=>`<tr><td>${a}</td><td class="num">${b}</td></tr>`).join('')}</table>`:''}
@@ -2878,19 +2878,22 @@ function rPerf(){
   if(YV&&yl.length){const yc=yl.slice().reverse(),O=yc.map(y=>YY[y]),N=yc.length,c2=x=>x==null?null:Math.round(x*100)/100,p1=x=>x==null?null:Math.round(x*1000)/10;
     const avgL=(v,col,ax)=>({type:'line',label:'Ø',data:Array(N).fill(v),borderColor:col,borderWidth:1.5,borderDash:[5,4],pointRadius:0,pointHoverRadius:0,yAxisID:ax,order:0,isAvg:true});
     const ds=[...MD.bars.map(([l,k,col])=>({type:'bar',label:l,data:O.map(o=>c2(o[k])),backgroundColor:col,borderRadius:4,maxBarThickness:28,yAxisID:'y',order:2})),
-      {type:'line',label:MD.line[0],data:O.map(o=>p1(o[MD.line[1]])),borderColor:MD.line[2],backgroundColor:MD.line[2],borderWidth:2,pointRadius:3,spanGaps:false,yAxisID:'y1',order:1}];
+      {type:'line',label:MD.line[0],data:O.map(o=>p1(o[MD.line[1]])),borderColor:MD.line[2],backgroundColor:MD.line[2],borderWidth:2,pointRadius:3,spanGaps:false,yAxisID:'y1',order:1},
+      ...(MD.val?[{type:'line',label:MD.val[0],data:O.map(o=>c2(o[MD.val[1]])),borderColor:MD.val[2],backgroundColor:MD.val[2],borderWidth:2,borderDash:[2,3],pointRadius:3,pointStyle:'rectRot',spanGaps:false,yAxisID:'y2',order:1}]:[])];
     if(AV){for(const [,k,col] of MD.bars)if(AV[k]!=null)ds.push(avgL(c2(AV[k]),col,'y'));if(AV[MD.line[1]]!=null)ds.push(avgL(p1(AV[MD.line[1]]),MD.line[2],'y1'))}
     // Nulllinie beider Achsen auf gleiche Höhe (negative Jahre liegen unter der Linie)
     const ext=(arr)=>{const v=arr.filter(x=>x!=null);return [Math.min(0,...v),Math.max(0,...v)]};
     let [e0,e1]=ext(ds.filter(d=>d.yAxisID==='y').flatMap(d=>d.data)),[r0,r1]=ext(ds.filter(d=>d.yAxisID==='y1').flatMap(d=>d.data));
     e1=e1*1.08||1;r1=r1*1.08||1;e0*=1.08;r0*=1.08;const f=Math.min(.9,Math.max(-e0/(e1-e0),-r0/(r1-r0)));
-    if(f>0){e0=-f*e1/(1-f);r0=-f*r1/(1-f)}
+    let [v0,v1]=ext(ds.filter(d=>d.yAxisID==='y2').flatMap(d=>d.data));v1=v1*1.08||1;v0=0;
+    if(f>0){e0=-f*e1/(1-f);r0=-f*r1/(1-f);v0=-f*v1/(1-f)}
     const b=baseOpts(),avTxt=AV?[...MD.bars.map(([l,k])=>l+' '+sg0(AV[k])),MD.line[0]+' '+pr(AV[MD.line[1]])].join(' · '):'';
     chart('cDpYears',{data:{labels:yc,datasets:ds},options:baseOpts({plugins:{...b.plugins,tooltip:{...b.plugins.tooltip,filter:i=>!i.dataset.isAvg&&i.parsed.y!=null,
         callbacks:{...b.plugins.tooltip.callbacks,title:it=>{const y=it[0]?.label;return y+(y===cy?' (bis heute)':!isFull(y)?' (Teiljahr)':'')},
           label:c=>c.dataset.yAxisID==='y1'?` ${c.dataset.label}: ${(c.parsed.y>=0?'+':'')+c.parsed.y.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})} %`:` ${c.dataset.label}: ${(c.parsed.y>0?'+':'')+fmt0(c.parsed.y)}`,
           footer:()=>AV?'Ø volle Jahre: '+avTxt:''}}},
       scales:{x:b.scales.x,y:{...b.scales.y,min:e0,max:e1,ticks:{...b.scales.y.ticks,callback:v=>v&&(v===e0||v===e1)?'':fmt0(v)}},
+        ...(MD.val?{y2:{position:'left',min:v0,max:v1,grid:{display:false},border:{display:false},ticks:{color:MD.val[2],font:{size:11},callback:v=>v<=0||v===v1?'':Math.round(v/1000).toLocaleString('de-DE')+' T€'}}}:{}),
         y1:{position:'right',min:r0,max:r1,grid:{display:false},border:{display:false},ticks:{color:css('--ink-2'),font:{size:11},callback:v=>v&&(v===r0||v===r1)?'':v.toLocaleString('de-DE')+' %'}}}})});}
 }
 // ===== Trade Republic: Transaktionsexport (CSV) =====
@@ -5306,6 +5309,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.73','Portfolio: Wert am Jahresende','Im Diagramm der Jahresübersicht (Portfolio) zeigt eine gestrichelte Linie den Wert am Jahresende mit eigener Achse ganz links. Auf dem iPhone zeigt die Portfolio-Tabelle „Wert Ende“ statt „Rendite“.'],
   ['1.72','Ø-Zins nur bei nennenswertem Bestand','Bei sehr kleinem Cash-Bestand (unter Ø 500 €) zeigt die Jahresübersicht keinen Ø-Zins mehr – sonst ergaben wenige Euro Zinsen unsinnige Prozentwerte.'],
   ['1.71','Jahresübersicht: Portfolio und Cash getrennt','Über der Jahresübersicht im Depot wählst du „Gesamt“, „Portfolio“ oder „Cash“. Portfolio zeigt Investiertes, Wertzuwachs und Rendite nur der Wertpapiere, Cash zeigt Einzahlungen, Zinsen, Ø-Zins und den Bestand. Der Cash-Bestand wird aus allen Trade-Republic-Buchungen errechnet.'],
   ['1.70','Jahresübersicht als Diagramm','Rechts neben „Jahresübersicht“ im Depot schaltet ein Knopf zwischen Tabelle und Diagramm um: Balken für Einzahlungen und Wertzuwachs, Linie für die Rendite, gestrichelt der Ø der vollen Jahre. Die App merkt sich die gewählte Ansicht.'],
