@@ -1458,7 +1458,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
       <div class="grid g5 proj-in" style="gap:8px">
         <label class="small muted">Sparrate / Monat<input type="number" id="pRate" style="width:100%"></label>
         <label class="small muted">Rendite p. a. (%)<input type="number" id="pRet" step="0.5" value="5" style="width:100%"></label>
-        <label class="small muted">Jahre<input type="number" id="pYears" data-plain value="10" style="width:100%"></label>
+        <label class="small muted">Jahre<input type="number" id="pProjYears" data-plain value="10" style="width:100%"></label>
         <label class="small muted">Ziel (€)<input type="number" id="pGoal" value="250000" style="width:100%"></label>
         <label class="small muted">Inflation p. a. (%)<input type="number" id="pInfl" step="0.5" style="width:100%"></label>
       </div>
@@ -1701,7 +1701,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 175; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 176; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2704,7 +2704,7 @@ function wealthTable(W){
 }
 function rProj(start){
   start=start??(wealthSeries().slice(-1)[0]?.total||0);
-  const rate=+$('#pRate').value||0, r=(+$('#pRet').value||0)/100, yrs=Math.max(1,Math.min(50,+$('#pYears').value||10)), goal=+$('#pGoal').value||0;
+  const rate=+$('#pRate').value||0, r=(+$('#pRet').value||0)/100, yrs=Math.max(1,Math.min(50,+$('#pProjYears').value||10)), goal=+$('#pGoal').value||0;
   const inf=(+$('#pInfl').value||0)/100;
   const mr=Math.pow(1+r,1/12)-1; let v=start, inv=start; const pts=[start], invp=[start]; let hit=null;
   for(let m=1;m<=yrs*12;m++){v=v*(1+mr)+rate;inv+=rate;if(m%12===0){pts.push(v);invp.push(inv)}if(hit===null&&goal&&v>=goal)hit=m}
@@ -2717,7 +2717,7 @@ function rProj(start){
     ...(inf?[{label:'Kaufkraft heute',data:pts.map((x,i)=>Math.round(x/Math.pow(1+inf,i))),borderColor:css('--s1'),borderDash:[2,3],borderWidth:1.5,pointRadius:0}]:[]),
     {label:'Eingezahlt',data:invp,borderColor:css('--ink-2'),borderDash:[4,3],borderWidth:2,pointRadius:0}]},options:baseOpts()});
 }
-['#pRate','#pRet','#pYears','#pGoal','#pInfl'].forEach(s=>$(s).addEventListener('input',()=>rProj()));
+['#pRate','#pRet','#pProjYears','#pGoal','#pInfl'].forEach(s=>$(s).addEventListener('input',()=>rProj()));
 // 1.74: Monatsabschluss-Assistent – Werte vorschlagen, die die App schon kennt (Depot aus Kursen, Trade-Republic-Cash aus Buchungen)
 function trCashAt(d){const R=((S.trx&&S.trx.rows)||[]);let c=0;for(const r of R)if(r.d<d)c+=r.a+r.fee+r.tax;return r2(c)}
 function wealthSuggest(d){const out={},days=(a,b)=>Math.abs(new Date(a)-new Date(b))/864e5;
@@ -5372,6 +5372,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.76','Prognose: Jahre wirken wieder','Im Vermögen-Reiter rechnet die Prognose jetzt wirklich mit der eingegebenen Anzahl Jahre (vorher immer 10).'],
   ['1.75','Strom: Montana erkannt','Zahlungen an Montana (und weitere Anbieter wie Octopus, Ostrom, E wie Einfach) zählen jetzt im Strom-Vergleich mit.'],
   ['1.74','Zielaufteilung, Prognose mit Inflation, Monatsabschluss-Assistent','Depot: Unter „Aufteilung“ legst du eine Zielaufteilung fest – die App zeigt die Abweichung und schlägt vor, wie du den Sparplan verteilst, ohne zu verkaufen. Vermögen: Die Prognose rechnet jetzt auch mit Inflation (Kaufkraft heute) und startet mit deiner bisherigen Rendite. Monatsabschluss: Beim neuen Kontostand schlägt die App Depotwert (aus den Kursen) und Trade-Republic-Cash (aus den Buchungen) vor und fragt nach, wenn sich ein Konto ungewöhnlich stark verändert hat.'],
   ['1.73','Portfolio: Wert am Jahresende','Im Diagramm der Jahresübersicht (Portfolio) zeigt eine gestrichelte Linie den Wert am Jahresende mit eigener Achse ganz links. Auf dem iPhone zeigt die Portfolio-Tabelle „Wert Ende“ statt „Rendite“.'],
