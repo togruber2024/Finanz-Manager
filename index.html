@@ -1124,6 +1124,17 @@ table.dp-tbl{width:100%;font-size:13px}table.dp-tbl td{vertical-align:top}
 table.ffpos{width:100%;font-size:13px}table.ffpos td{padding:4px 4px;border-top:1px solid var(--grid)}
 .dp-plan{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--ui-pale,var(--surface-2));font-size:13px}
 .dp-pi{background:var(--surface);border:1px solid var(--grid);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
+/* Rendite */
+table.heat{border-collapse:separate;border-spacing:3px;font-size:11.5px;font-variant-numeric:tabular-nums;width:100%}
+table.heat th{font-weight:500;color:var(--ink-2);padding:2px 4px;text-align:center}table.heat tr>th:first-child{text-align:left}
+table.heat td{text-align:center;padding:5px 2px;border-radius:5px;color:var(--ink);min-width:30px}table.heat td.e{background:var(--grid);opacity:.35}
+table.heat td.num{background:none;text-align:right;padding-left:8px;white-space:nowrap}
+table.kz{width:100%;font-size:13px}table.kz td,table.kz th{padding:4px 6px;border-top:1px solid var(--grid)}
+.perf-g{gap:20px;margin-top:6px}
+.inflin{width:56px!important;padding:2px 6px!important;font-size:12px!important;min-height:0!important;height:24px!important;display:inline-block}
+@media (max-width:540px){.perf-k{grid-template-columns:1fr 1fr}table.heat{font-size:10px;border-spacing:2px}table.heat td{min-width:0;padding:4px 1px}}
+@media (max-width:540px){table.heat{table-layout:fixed;font-size:10px;border-spacing:1.5px}table.heat td{padding:4px 0}table.heat td.num{padding-left:4px}table.heat th{padding:2px 0}
+  table.kz-y th:nth-child(5),table.kz-y td:nth-child(5){display:none}}
 
 </style>
 </head>
@@ -1375,6 +1386,7 @@ table.ffpos{width:100%;font-size:13px}table.ffpos td{padding:4px 4px;border-top:
     <div class="card"><div class="head"><div><h2>Aufteilung aktuell</h2><p class="desc" id="wAllocDesc"></p></div></div><div id="wAlloc"></div></div>
   </div>
   </div>
+  <div class="card mb" id="wPerf" hidden><div class="head"><div><h2>Rendite</h2><p class="desc">Trade Republic – wie bei Finanzfluss, berechnet aus deinen Buchungen und Kontoständen</p></div></div><div id="wPerfBody"></div></div>
   <div class="card mb" id="wDepot" hidden><div class="head"><div><h2>Depot</h2></div><button class="btn sm" id="wFF2" type="button">Aktualisieren</button></div><div id="wDepotBody"></div></div>
   <div class="grid g2 mb">
     <div class="card"><h2>Prognose</h2><p class="desc mb">Zinseszins-Rechner ab dem aktuellen Vermögen</p>
@@ -1614,7 +1626,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 131; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 132; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2535,7 +2547,7 @@ function rFixed(){
 function wealthSeries(){return S.wealth.snaps.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>({...s,total:s.values?r2(sum(s.values)):s.total}))}
 function rWealth(){
   const W=wealthSeries(), acc=S.wealth.accounts, Wv=W.filter(s=>s.values);
-  if(Wv.length<2){$('#wKpis').innerHTML=kpi('Nettovermögen',W.length?fmt0(W[W.length-1].total):'–','Für Diagramme mindestens zwei Kontostände erfassen');$('#wCharts').style.display='none';wealthTable(W);rProj();rDepot();return}
+  if(Wv.length<2){$('#wKpis').innerHTML=kpi('Nettovermögen',W.length?fmt0(W[W.length-1].total):'–','Für Diagramme mindestens zwei Kontostände erfassen');$('#wCharts').style.display='none';wealthTable(W);rProj();rDepot();rPerf();return}
   $('#wCharts').style.display='';
   const last=W[W.length-1], prev=W[W.length-2];
   const y1=W.find(x=>x.date===(+last.date.slice(0,4)-1)+last.date.slice(4));
@@ -2572,7 +2584,7 @@ function rWealth(){
   if(!$('#pRate').value){const l12=agg().list.filter(o=>o.complete).slice(-12);$('#pRate').value=Math.round(avg(l12.map(o=>o.save))/50)*50}
   rProj(last.total);
   wealthTable(W);
-  rDepot();
+  rDepot();rPerf();
 }
 function wealthTable(W){
   $('#wTbl').innerHTML='<table><tr><th>Datum</th><th class="num">Summe</th><th class="num">Δ</th><th>Notiz</th><th></th></tr>'+W.slice().reverse().map((s,i,arr)=>{const p=arr[i+1];return `<tr><td>${new Date(s.date).toLocaleDateString('de-DE')}</td><td class="num">${fmt0(s.total)}</td><td class="num ${p&&s.total<p.total?'down-bad':''}">${p?fmt0(s.total-p.total):''}</td><td class="small muted">${s.pending&&s.pending.length?'<span class="badge">vorläufig</span> ':''}${esc(s.note)}</td><td class="right">${s.values?`<button class="btn sm" data-wedit="${s.date}">Bearbeiten</button>`:''}</td></tr>`}).join('')+'</table>';
@@ -2605,6 +2617,62 @@ function wealthDialog(date){
 }
 $('#wNew').onclick=()=>wealthDialog();
 $('#wFF').onclick=()=>ffPasteDialog();$('#wFF2').onclick=()=>ffPasteDialog();
+// ===== Rendite wie bei Finanzfluss (ohne Internet): IZF, Realrendite, TWROR, Heatmap, Kennzahlen =====
+function trSeries(){ // Trade Republic (Depot + Cash) aus den Kontoständen
+  const acc=S.wealth.accounts||[], idx=acc.map((a,i)=>TR_RE.test(a)?i:-1).filter(i=>i>=0);if(!idx.length)return [];
+  return wealthSeries().filter(s=>s.values).map(s=>({date:s.date,v:r2(sum(idx.map(i=>+s.values[i]||0)))})).filter(s=>s.v>0)}
+function trFlows(){ // externe Zahlungen ins/aus dem TR-Konto (+ = eingezahlt)
+  const R=(S.trx&&S.trx.rows)||[];if(R.length)return R.filter(r=>/INBOUND|OUTBOUND/.test(r.t)||r.t==='CARD_TRANSACTION').map(r=>({d:r.d,a:r.a}));
+  return Object.values((S.bank||{}).tr||{}).map(x=>({d:x.d,a:-x.amt}))}
+function xirr(cfs){ // cfs: [{d, a}] a<0 = Einzahlung aus Anlegersicht
+  if(cfs.length<2)return null;const t0=new Date(cfs[0].d),yrs=c=>(new Date(c.d)-t0)/(365.25*864e5);
+  const f=r=>cfs.reduce((s,c)=>s+c.a/Math.pow(1+r,yrs(c)),0);let lo=-0.99,hi=5,flo=f(lo),fhi=f(hi);if(flo*fhi>0)return null;
+  for(let i=0;i<200;i++){const m=(lo+hi)/2,fm=f(m);if(Math.abs(fm)<1e-7)return m;if(flo*fm<0){hi=m;fhi=fm}else{lo=m;flo=fm}}return (lo+hi)/2}
+function perfCalc(){
+  const W=trSeries(),F=trFlows().sort((a,b)=>a.d<b.d?-1:1);if(W.length<2&&!F.length)return null;
+  const end=W[W.length-1];if(!end)return null;
+  const R=(S.trx&&S.trx.rows)||[];const first=R.length?R[0].d:(F[0]?.d||W[0].date);
+  // IZF seit Beginn: alle Zahlungen bis zum letzten Kontostand + Endwert
+  const izfAll=R.length?xirr([...F.filter(x=>x.d<end.date).map(x=>({d:x.d,a:-x.a})),{d:end.date,a:end.v}]):null;
+  // IZF 12 Monate: Startwert vor einem Jahr
+  const y1=W.filter(s=>s.date<=new Date(new Date(end.date)-365*864e5).toISOString().slice(0,10)).pop();
+  const izf12=y1?xirr([{d:y1.date,a:-y1.v},...F.filter(x=>x.d>=y1.date&&x.d<end.date).map(x=>({d:x.d,a:-x.a})),{d:end.date,a:end.v}]):null;
+  // Monatsrenditen (Modified Dietz) aus aufeinanderfolgenden Kontoständen
+  const M=[];for(let i=1;i<W.length;i++){const a=W[i-1],b=W[i];const days=(new Date(b.date)-new Date(a.date))/864e5;if(days<20||days>45)continue;
+    const fl=F.filter(x=>x.d>=a.date&&x.d<b.date),Fs=sum(fl.map(x=>x.a)),wF=sum(fl.map(x=>x.a*(1-((new Date(x.d)-new Date(a.date))/864e5)/days)));
+    const den=a.v+wF;if(den<=0)continue;M.push({ym:a.date.slice(0,7),r:(b.v-a.v-Fs)/den,g:b.v-a.v-Fs})}
+  const chain=L=>L.reduce((p,m)=>p*(1+m.r),1)-1;
+  const last12=M.slice(-12),tw12=last12.length>=6?chain(last12):null;
+  const twAll=M.length>=6?Math.pow(1+chain(M),12/M.length)-1:null;
+  // Kennzahlen aus den Buchungen
+  let div=0,zins=0,steuer=0,geb=0;for(const r of R){if(r.t==='DIVIDEND')div+=r.a;if(r.t==='INTEREST_PAYMENT'||r.t==='REFERRAL')zins+=r.a;steuer+=r.tax;geb+=r.fee}
+  const Y={};for(const r of R){const y=r.d.slice(0,4);const o=Y[y]||(Y[y]={zins:0,div:0,steuer:0,geb:0});if(r.t==='DIVIDEND')o.div+=r.a;if(r.t==='INTEREST_PAYMENT'||r.t==='REFERRAL')o.zins+=r.a;o.steuer+=r.tax;o.geb+=r.fee}
+  return {end,first,izfAll,izf12,y1,M,tw12,twAll,div,zins,steuer,geb,Y,M12:last12.length}}
+function heatHtml(M){
+  if(!M.length)return '';const nar=matchMedia('(max-width:540px)').matches;const ys=[...new Set(M.map(m=>m.ym.slice(0,4)))];const by=Object.fromEntries(M.map(m=>[m.ym,m]));
+  const col=r=>{const a=Math.min(1,Math.abs(r)/0.05);return r>=0?`rgba(46,160,90,${0.15+a*0.75})`:`rgba(214,69,65,${0.15+a*0.75})`};
+  const yr=y=>{const L=M.filter(m=>m.ym.startsWith(y));return L.reduce((p,m)=>p*(1+m.r),1)-1};
+  return `<div class="scroll-x"><table class="heat">${nar?'<colgroup><col style="width:24px">'+'<col>'.repeat(12)+'<col style="width:36px"></colgroup>':''}<tr><th></th>${MN.map(m=>`<th>${m.slice(0,1)}</th>`).join('')}<th class="num">${nar?'%':'Jahr'}</th></tr>${ys.map(y=>`<tr><th>${nar?'’'+y.slice(2):y}</th>${MN.map((_,i)=>{const o=by[y+'-'+String(i+1).padStart(2,'0')];return o?`<td style="background:${col(o.r)}" title="${MN[i]} ${y}: ${(o.r>=0?'+':'')+pct(o.r,1)} (${(o.g>=0?'+':'')+fmt0(o.g)})">${(o.r*100).toFixed(nar?0:1).replace('.',',').replace(/^-0$/,'0')}</td>`:'<td class="e"></td>'}).join('')}<td class="num ${yr(y)>=0?'up-good':'down-bad'}"><b>${nar?(yr(y)>=0?'+':'')+Math.round(yr(y)*100):(yr(y)>=0?'+':'')+pct(yr(y),1)}</b></td></tr>`).join('')}</table></div>`}
+function rPerf(){
+  const el=$('#wPerf');if(!el)return;const P=perfCalc();if(!P||(!S.trx&&P.M.length<6)){el.hidden=true;return}el.hidden=false;
+  const infl=S.settings.inflation??2.5;const real=r=>r==null?null:(1+r)/(1+infl/100)-1;
+  const pp=r=>r==null?'–':(r>=0?'+':'')+pct(r,2);
+  const C=S.trx?trCalc():null, D=S.wealth.depot;
+  const val=D&&D.items&&D.items.length?D.total:C?C.items.reduce((a,p)=>a+p.value,0):null, cost=C?C.cost:D?D.items.reduce((a,p)=>a+(p.cost||0),0):null;
+  const kg=val!=null&&cost!=null?val-cost:null, ges=kg!=null?kg+P.div+P.zins+P.steuer+P.geb:null;
+  const tiles=kpi('IZF pro Jahr',pp(P.izfAll??P.izf12),P.izfAll!=null?`seit ${new Date(P.first).toLocaleDateString('de-DE',{month:'short',year:'numeric'})} · 12 Monate: ${pp(P.izf12)}`:'letzte 12 Monate')+
+    kpi('Realrendite',pp(real(P.izfAll??P.izf12)),`nach Inflation von <input class="inflin" id="wInfl" type="number" step="0.1" value="${infl}" aria-label="Inflation in Prozent"> %`)+
+    kpi('TWROR',pp(P.tw12),P.twAll!=null?`12 Monate · seit ${new Date(P.M[0].ym+'-01').toLocaleDateString('de-DE',{month:'short',year:'numeric'})}: ${pp(P.twAll)} p. a.`:'12 Monate')+
+    kpi('Gesamtertrag',ges!=null?(ges>=0?'+':'')+fmt0(ges):'–',kg!=null?`Kursgewinn ${fmt0(kg)} · Zinsen ${fmt0(P.zins)} · Dividenden ${fmt0(P.div)}`:'');
+  const kz=C?[['Investiertes Kapital',fmt(cost)],['Kursgewinn',kg!=null?(kg>=0?'+':'')+fmt(kg)+(cost?' ('+pp(kg/cost)+')':''):'–'],['Dividenden (brutto)',fmt(P.div)],['Zinsen (brutto)',fmt(P.zins)],['Steuern',fmt(P.steuer)],['Gebühren',fmt(P.geb)],['Gesamtertrag',ges!=null?fmt(ges):'–']]:[];
+  const ys=Object.keys(P.Y).sort().reverse();
+  $('#wPerfBody').innerHTML=`<div class="grid g4 kpis perf-k" style="margin-top:8px">${tiles}</div>
+   <div class="grid g2 perf-g"><div><h3 class="tc-t">Rendite je Monat</h3>${heatHtml(P.M)}<p class="small muted" style="margin:6px 0 0">Trade Republic (Depot + Cash) aus deinen Kontoständen, Ein- und Auszahlungen herausgerechnet. Grün = Gewinn, Rot = Verlust.</p></div>
+   <div>${kz.length?`<h3 class="tc-t">Kennzahlen seit Beginn</h3><table class="kz">${kz.map(([a,b])=>`<tr><td>${a}</td><td class="num">${b}</td></tr>`).join('')}</table>`:''}
+   ${ys.length?`<h3 class="tc-t">Erträge je Jahr</h3><div class="scroll-x"><table class="kz kz-y"><tr><th>Jahr</th><th class="num">Zinsen</th><th class="num">Dividenden</th><th class="num">Steuern</th><th class="num">Gebühren</th></tr>${ys.map(y=>{const o=P.Y[y];return `<tr><td>${y}</td><td class="num">${fmt(o.zins)}</td><td class="num">${fmt(o.div)}</td><td class="num">${fmt(o.steuer)}</td><td class="num">${fmt(o.geb)}</td></tr>`}).join('')}</table></div>`:''}</div></div>
+   <p class="small muted" style="margin-top:8px"><b>IZF</b> (interner Zinsfuß): deine tatsächliche Rendite pro Jahr unter Berücksichtigung, wann wie viel eingezahlt wurde. <b>TWROR</b> (zeitgewichtet): die Rendite der Anlage selbst, unabhängig von Ein- und Auszahlungen – hier aus Monatswerten genähert. Endwert: Kontostand vom ${new Date(P.end.date).toLocaleDateString('de-DE')}.</p>`;
+  $('#wInfl').addEventListener('change',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(v)){S.settings.inflation=v;save();rPerf()}});
+}
 // ===== Trade Republic: Transaktionsexport (CSV) =====
 const isTrCsv=t=>/^﻿?"?datetime"?,"?date"?,"?account_type"?,"?category"?,"?type"?/.test(t);
 function trParseCsv(text){
@@ -2731,10 +2799,11 @@ function ffImport(P){
       const A2=S.wealth.accounts;const ex=S.wealth.snaps.find(s=>s.date===date&&s.values);
       const base=(ex?ex.values:(last?last.values:A2.map(()=>0))).slice();while(base.length<A2.length)base.push(0);
       const hit=new Set();rows.forEach((r,i)=>{const k=A2.indexOf(tgt[i]);if(k<0)return;base[k]=r2((hit.has(k)?base[k]:0)+r.amt);hit.add(k)});
-      if(!hit.size&&P.positions.length){S.wealth.depot={date,items:P.positions,total:P.total,acc:''};save();show('wealth');render();setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200);toast(P.positions.length+' Positionen in der Karte „Depot“');return}
+      if(!hit.size&&P.positions.length){S.wealth.depot={date,items:P.positions,total:P.total,acc:''};{const H=S.wealth.depotHist=(S.wealth.depotHist||[]).filter(h=>h.date!==date);H.push({date,i:P.positions.map(p=>[p.isin||p.name,p.value,p.cost])});H.sort((a,b)=>a.date<b.date?-1:1);if(H.length>60)H.shift()}save();show('wealth');render();setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200);toast(P.positions.length+' Positionen in der Karte „Depot“');return}
       if(ex){ex.values=base;delete ex.pending;delete ex.auto;if(!/Finanzfluss/.test(ex.note||''))ex.note=((ex.note||'')+' Finanzfluss').trim()}
       else {S.wealth.snaps=S.wealth.snaps.filter(x=>x.date!==date);S.wealth.snaps.push({date,values:base,note:'Finanzfluss'});S.wealth.snaps.sort((a,b)=>a.date<b.date?-1:1)}
       if(P.positions.length)S.wealth.depot={date,items:P.positions,total:P.total,acc:tgt[rows.findIndex(r=>r.kind==='depots')]||''};
+      if(P.positions.length){const H=S.wealth.depotHist=(S.wealth.depotHist||[]).filter(h=>h.date!==date);H.push({date,i:P.positions.map(p=>[p.isin||p.name,p.value,p.cost])});H.sort((a,b)=>a.date<b.date?-1:1);if(H.length>60)H.shift()}
       save();show('wealth');render();if(P.positions.length)setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200);toast(`Übernommen: ${hit.size} ${hit.size===1?'Konto':'Konten'}${P.positions.length?' · '+P.positions.length+' Positionen':''} – Stand ${new Date(date).toLocaleDateString('de-DE')}`)}]]);
   $('#dlg').style.maxWidth='560px';
   $('#dlgForm').addEventListener('change',e=>{const s=e.target.closest('[data-ffi]');if(!s)return;const td=$(`[data-ffp="${s.dataset.ffi}"]`);const p=prevOf(s.value);td.textContent=p!=null?'bisher '+fmt(p):''});
@@ -2770,8 +2839,10 @@ function rDepot(){
   const cashH=C?`<p class="small muted" style="margin:8px 0 0">Verrechnungskonto laut Buchungen: <b>${fmt(C.cash)}</b> (Stand ${new Date(C.last).toLocaleDateString('de-DE')}) · Export vom ${new Date(S.trx.at).toLocaleDateString('de-DE')}</p>`:'';
   $('#wDepotBody').innerHTML=`<p class="desc">${src}</p>
    <div class="grid g2" style="gap:8px;margin:10px 0">${kpi('Wert',fmt0(val),it.length+' Positionen')}${kpi('Kursgewinn',(g>=0?'+':'')+fmt0(g),'eingesetzt '+fmt0(cost)+(cost?' · '+(g>=0?'+':'')+pct(g/cost,1):''))}</div>
+   ${(()=>{if(!C&&!S.wealth.depot)return '';const cash=C?C.cash:0;const cls={};it.forEach(p=>{const k=/krypto|crypto|währung/i.test(p.type)?'Krypto':/aktie/i.test(p.type)?'Aktien':'ETF';cls[k]=(cls[k]||0)+p.value});if(cash)cls['Cash']=cash;const tot=Object.values(cls).reduce((a,b)=>a+b,0);return `<p class="small" style="margin:0 0 4px"><b>Anlageklassen</b> ${Object.entries(cls).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${pct(v/tot,0)}`).join(' · ')}</p>`})()}
    <div class="dp-bar">${it.map((p,i)=>`<span style="width:${p.value/val*100}%;background:${cols[i%8]}" title="${esc(p.name)}"></span>`).join('')}</div>
-   <div class="scroll-x"><table class="dp-tbl"><tr><th>Position</th><th class="num">Wert</th><th class="num">Anteil</th><th class="num">Einstand</th><th class="num">Gewinn</th></tr>${it.map((p,i)=>{const gg=p.cost!=null?p.value-p.cost:null;return `<tr><td><span class="flex"><i class="sw" style="background:${cols[i%8]}"></i><span>${esc(short(p.name))}<br><span class="small muted">${esc(p.type)}${p.isin?'<span class="dp-isin"> · '+esc(p.isin)+'</span>':''} · ${p.qty.toLocaleString('de-DE',{maximumFractionDigits:p.qty<1?6:2})} St.</span></span></span></td><td class="num">${fmt0(p.value)}</td><td class="num">${pct(p.value/val,1)}</td><td class="num muted">${p.cost!=null?fmt0(p.cost):'–'}</td><td class="num ${gg!=null&&gg<0?'down-bad':'up-good'}">${gg!=null&&p.cost?(gg>=0?'+':'')+pct(gg/p.cost,1):'–'}</td></tr>`}).join('')}</table></div>${planH}${cashH}`}
+   <div class="scroll-x"><table class="dp-tbl"><tr><th>Position</th><th class="num">Wert</th><th class="num">Anteil</th><th class="num">Einstand</th><th class="num">Gewinn</th></tr>${it.map((p,i)=>{const gg=p.cost!=null?p.value-p.cost:null;return `<tr><td><span class="flex"><i class="sw" style="background:${cols[i%8]}"></i><span>${esc(short(p.name))}<br><span class="small muted">${esc(p.type)}${p.isin?'<span class="dp-isin"> · '+esc(p.isin)+'</span>':''} · ${p.qty.toLocaleString('de-DE',{maximumFractionDigits:p.qty<1?6:2})} St.</span></span></span></td><td class="num">${fmt0(p.value)}</td><td class="num">${pct(p.value/val,1)}</td><td class="num muted">${p.cost!=null?fmt0(p.cost):'–'}</td><td class="num ${gg!=null&&gg<0?'down-bad':'up-good'}">${gg!=null&&p.cost?(gg>=0?'+':'')+pct(gg/p.cost,1):'–'}</td></tr>`}).join('')}</table></div>${planH}${(S.wealth.depotHist||[]).length>=2?'<h3 class="tc-t">Entwicklung je Fonds <span class="small muted" style="font-weight:400">Gewinn in % laut eingefügten Finanzfluss-Ständen</span></h3><div class="chart short"><canvas id="cDepotH"></canvas></div>':''}${cashH}`;
+  const H=S.wealth.depotHist||[];if(H.length>=2){const keys=it.map(p=>p.isin||p.name);chart('cDepotH',{type:'line',data:{labels:H.map(h=>new Date(h.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})),datasets:keys.map((k,i)=>({label:short(it[i].name),data:H.map(h=>{const x=h.i.find(z=>z[0]===k);return x&&x[2]?r2((x[1]/x[2]-1)*100):null}),borderColor:cols[i%8],backgroundColor:cols[i%8],borderWidth:2,pointRadius:2,spanGaps:true}))},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{callback:v=>v+' %'}}}})})}}
 
 $('#pMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-pmode',e.target.value)}catch(x){}rPay()});
 $('#pYears').addEventListener('click',e=>{const b=e.target.closest('[data-py]');if(b){PAY_Y=b.dataset.py;rPay()}});
@@ -4778,6 +4849,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.32','Rendite wie bei Finanzfluss','Neue Karte „Rendite“ im Vermögen: IZF (interner Zinsfuß) seit Beginn und für 12 Monate, Realrendite mit einstellbarer Inflation, TWROR (aus Monatswerten genähert), Gesamtertrag, Kennzahlen seit Beginn, Erträge je Jahr und eine Rendite-Heatmap je Monat. Die Depot-Karte zeigt die Aufteilung nach Anlageklassen und – sobald zwei Finanzfluss-Stände eingefügt sind – die Entwicklung je Fonds. Alles offline, ohne Kursdaten aus dem Internet.'],
   ['1.31','Trade Republic Transaktionsexport','Die CSV aus der Trade-Republic-App (Profil → Kontoauszüge → Transaktionsexport) einfach öffnen: Depot-Karte mit Stückzahl und Einstand je Fonds, erkannter Sparplan mit Hinweis bei Änderungen, Ein- und Auszahlungen für „Trade Republic zum Jahreswechsel“ und die Zinsen je Monat. Mit den Finanzfluss-Positionen kommen die aktuellen Kurse dazu.'],
   ['1.30','Positionen einfügen','Fügst du die Finanzfluss-Seite „Positionen“ ein, zeigt das Fenster jetzt gleich die Fonds mit Wert, Anteil und Gewinn. Wurde der Depotwert heute schon aus dem Dashboard übernommen, bleibt er unangetastet – es wird nur die Karte „Depot“ gefüllt.'],
   ['1.29','Finanzfluss: Einfügen repariert','Kopierte Finanzfluss-Seiten werden jetzt auch erkannt, wenn Name und Betrag im selben Link stehen oder „Portfolios & Konten“ zusätzlich oben in der Navigation vorkommt. Klappt es nicht, zeigt das Fenster an, was angekommen ist.'],
