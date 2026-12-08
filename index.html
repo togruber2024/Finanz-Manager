@@ -10,6 +10,7 @@
 <meta name="theme-color" id="themeColor" content="#f6f6f4">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finanz-Manager">
+<script>/* 1.66: iPad/iPhone – Seite fest, nur der Inhalt scrollt (wie im Classroom-Manager). Scrollt die ganze Seite, legt iPadOS 26 einen Unschärfe-Verlauf unter die Statusleiste. */if(navigator.maxTouchPoints>1&&/iPad|iPhone|Macintosh/.test(navigator.userAgent))document.documentElement.classList.add('fixlay')</script>
 <style>
 :root{
   color-scheme: light;
@@ -1189,6 +1190,13 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 .ph-rf{margin-bottom:10px}.ph-rf b{color:var(--ui,#2f5e9e)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ph-rf b{color:var(--ui-t)}
 
+/* 1.66: feste Kopfzeile, nur der Inhalt scrollt (iPad, Breite ab 701 px) */
+@media screen and (min-width:701px){
+  html.fixlay,html.fixlay body{height:100%;overflow:hidden;overscroll-behavior:none}
+  html.fixlay body{display:flex;flex-direction:column}
+  html.fixlay header.top,html.fixlay #subnav,html.fixlay .cu-banner{flex:none}
+  html.fixlay main{flex:1 1 auto;min-height:0;width:100%;max-width:none;box-sizing:border-box;padding:20px max(20px,calc((100% - 1280px)/2));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+}
 </style>
 </head>
 <body>
@@ -1927,7 +1935,7 @@ function show(v){
   sn.innerHTML=sub.length<2?'':`<div class="subnav-in">${sub.map(x=>`<button type="button" data-v="${x}" class="${x===v?'active':''}">${SUBN[x]}</button>`).join('')}</div>`;
   {const a=sn.querySelector('.active'),w=sn.querySelector('.subnav-in');if(a&&w)w.scrollLeft=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2}
   $$('section.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
-  scrollTo(0,0); render(); alignSheetX(); savePos(); rPill(); $('#tipBubble')?.remove(); setTimeout(showTip,600);
+  scrollTo(0,0); $('main').scrollTop=0; render(); alignSheetX(); savePos(); rPill(); $('#tipBubble')?.remove(); setTimeout(showTip,600);
 }
 const syncHdr=()=>document.documentElement.style.setProperty('--hdr-h',$('header.top').offsetHeight+'px');addEventListener('resize',syncHdr);setTimeout(syncHdr,0);
 function alignSheetX(){$$('section.sheet.active').forEach(s=>{const h=s.querySelector(':scope>h1');if(h)s.style.setProperty('--sx-top',(h.offsetTop+(h.offsetHeight-34)/2)+'px')})}
@@ -2720,7 +2728,7 @@ function wealthDialog(date){
       save();render();toast('Gespeichert')}]]);
 }
 $('#wNew').onclick=()=>wealthDialog();
-$('#wFF').onclick=()=>ffPasteDialog();$('#wDepotBody').addEventListener('click',e=>{const c=e.target.closest('[data-dpr]');if(c){DPR=c.dataset.dpr;try{localStorage.setItem(DPR_K,DPR)}catch(_){}const y=scrollY;rDepotView();scrollTo(0,y);return}const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)});$('#wDepotBody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)}});$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();$('#wQuote').onclick=()=>qFetch();
+$('#wFF').onclick=()=>ffPasteDialog();$('#wDepotBody').addEventListener('click',e=>{const c=e.target.closest('[data-dpr]');if(c){DPR=c.dataset.dpr;try{localStorage.setItem(DPR_K,DPR)}catch(_){}const y=scrollY,my=$('main').scrollTop;rDepotView();scrollTo(0,y);$('main').scrollTop=my;return}const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)});$('#wDepotBody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)}});$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();$('#wQuote').onclick=()=>qFetch();
 
 // ===== Konten verwalten: umbenennen, aufteilen, neu =====
 function accRename(oldN,newN){if(!newN||oldN===newN)return;const A=S.wealth.accounts,i=A.indexOf(oldN);if(i<0)return;A[i]=newN;
@@ -3992,7 +4000,7 @@ $('#catMenu').addEventListener('click',e=>{
 });
 document.addEventListener('click',e=>{if(!e.target.closest('#catMenu,[data-catmenu]'))closeCatMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCatMenu()});
-addEventListener('scroll',closeCatMenu,{passive:true});
+addEventListener('scroll',closeCatMenu,{passive:true});$('main').addEventListener('scroll',closeCatMenu,{passive:true});
 
 
 // ---------- EINBLICKE: Trends & Hinweise ----------
@@ -5229,6 +5237,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.66','Feste Kopfzeile auf dem iPad','Wie im Classroom-Manager bleibt die Kopfzeile stehen und nur der Inhalt darunter scrollt. Damit soll die Unschärfe unter der iPad-Statusleiste verschwinden.'],
   ['1.65','iPad-Kopfzeile wie vorher','Der Versuch mit einem festen Streifen unter der iPad-Statusleiste ist zurückgenommen – die Unschärfe dort erzeugt iPadOS selbst. Abhilfe: Einstellungen › Bedienungshilfen › Anzeige & Textgröße › „Transparenz reduzieren“.'],
   ['1.64','Fester Streifen unter der Statusleiste (iPad)','Versuch, die Unschärfe unter der iPad-Statusleiste abzudecken.'],
   ['1.63','Kurs-Schlüssel im Backup','Der API-Ninjas-Schlüssel für „Kurse abrufen“ wird jetzt mit deinen Daten im Backup gespeichert. Nach dem Wiederherstellen auf iPad oder iPhone ist er gleich da.'],
