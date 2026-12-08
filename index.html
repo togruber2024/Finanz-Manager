@@ -1144,6 +1144,7 @@ table.taxcalc td:first-child{min-width:150px}
 <div class="tabmenu bkmenu" id="bkMenu" role="menu" hidden>
   <button type="button" id="bkNowM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Jetzt sichern</button>
   <button type="button" id="bkRestoreM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9"/><path d="m7 14 5-5 5 5"/><path d="M5 5h14"/></svg>Wiederherstellen …</button>
+  <button type="button" id="bkOpenM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>Datei öffnen …</button>
   <div class="bk-sep"></div>
   <button type="button" id="bkAllM"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg>Alle Backup-Optionen …</button>
 </div>
@@ -1596,7 +1597,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 124; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 125; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1679,7 +1680,7 @@ function migrate(d){
 }
 
 // ---------- Zustand ----------
-function ensure(d){if(d.settings&&d.settings.stampFrom==null&&Array.isArray(d.tx))d.settings.stampFrom=d.tx.reduce((a,t)=>Math.max(a,t.id),0);d.rules=d.rules||[];d.settings=d.settings||{ownNames:[]};d.imported=d.imported||[];d.events=d.events||[];d.budgets=d.budgets||{};d.checks=d.checks||[];d.payslips=d.payslips||{};d.taxes=d.taxes||{};d.car=d.car||[];d.power=d.power||[];d.wealth=d.wealth||{accounts:[],snaps:[]};return d}
+function ensure(d){if(d.taxDocs)for(const k in d.taxDocs){const x=d.taxDocs[k];if(x&&x.joint&&x.src!=='ELSTER'){delete x.joint;delete x.brutto;delete x.eink;delete x.wk;x.redo=true}}if(d.settings&&d.settings.stampFrom==null&&Array.isArray(d.tx))d.settings.stampFrom=d.tx.reduce((a,t)=>Math.max(a,t.id),0);d.rules=d.rules||[];d.settings=d.settings||{ownNames:[]};d.imported=d.imported||[];d.events=d.events||[];d.budgets=d.budgets||{};d.checks=d.checks||[];d.payslips=d.payslips||{};d.taxes=d.taxes||{};d.car=d.car||[];d.power=d.power||[];d.wealth=d.wealth||{accounts:[],snaps:[]};return d}
 function load(){
   try{const raw=localStorage.getItem(STORE); if(raw){const d=JSON.parse(raw);const v=d.version||1;S=ensure(migrate(d));if(S.settings.stampFrom==null){S.settings.stampFrom=S.tx.reduce((a,t)=>Math.max(a,t.id),0)}if(v<2){save();setTimeout(()=>toast('Daten auf die neuen Gruppen umgestellt'),400)}return true}}catch(e){console.error(e)}
   return false;
@@ -2683,7 +2684,7 @@ function rData(){
 function rMisc(){if(!S)return;
   {const D=S.taxDocs||{},ys=[...new Set([...Object.keys(S.taxes),...Object.keys(D)])].sort(),any=Object.keys(D).length;
    $('#dTax').innerHTML=`<div class="scroll-x"><table class="taxtbl"><tr><th>Steuerjahr</th>${any?'<th class="num">Bruttolohn</th><th class="num">Lohnsteuer einbehalten</th><th class="num">tatsächlich (festgesetzt)</th>':''}<th class="num">Erstattung / Nachzahlung</th>${any?'<th class="num">Steuersatz</th><th class="num">Werbungs&shy;kosten</th>':'<th class="num">pro Monat</th>'}<th></th></tr>`+ys.map(y=>{const d=D[y]||{},v=S.taxes[y];const R=taxReal(y);const sat=R.fest!=null&&d.brutto?R.fest/d.brutto*100:null;
-     return `<tr${d.src?` data-taxdoc="${y}" class="tc-row"`:''}><td>${y}${d.src?` <span class="tax-src" title="${d.src==='ELSTER'?(R.off?'Steuerberechnung aus der ELSTER-Kopie – der Bescheid wich ab; maßgeblich ist die eingetragene Erstattung':'Steuerberechnung aus der ELSTER-Kopie (vom Finanzamt so anerkannt)'):'Steuerbescheid'+(d.date?' vom '+d.date.split('-').reverse().join('.'):'')}">${d.src==='ELSTER'?'ELSTER':'Bescheid'}</span>`:''}${d.joint?' <span class="tax-src" title="Zusammenveranlagung: Bruttolohn und Steuer beider Partner">zusammen</span>':''}</td>${any?`<td class="num">${d.brutto!=null?fmt0(d.brutto):'–'}</td><td class="num">${d.abzug!=null?fmt0(d.abzug):'–'}</td><td class="num"><b>${R.fest!=null?fmt0(R.fest):'–'}</b>${R.off?`<br><span class="small muted" title="So hatte das Steuerprogramm gerechnet; der Bescheid kam mit einer anderen Erstattung">WISO: ${fmt0(d.fest)}</span>`:''}</td>`:''}<td class="num ${v<0?'down-bad':v>0?'up-good':''}">${v!=null?(v>0?'+':'')+fmt(v):'–'}</td>${any?`<td class="num">${sat!=null?sat.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %':'–'}</td><td class="num muted">${d.wk!=null?fmt0(d.wk):'–'}</td>`:`<td class="num muted">${v!=null?fmt(v/12):''}</td>`}<td class="right">${v!=null?`<button class="btn sm danger" data-taxdel="${y}" title="Erstattung/Nachzahlung entfernen">×</button>`:''}</td></tr>`}).join('')+'</table></div>'+(any?'<p class="small muted" style="margin:8px 0 0">„tatsächlich“ = festgesetzte Einkommensteuer laut Bescheid, d. h. einbehaltene Lohnsteuer minus Erstattung. Steuersatz = tatsächliche Steuer ÷ Bruttolohn. Bescheide oder ELSTER-Kopien (PDF) einfach ins Fenster ziehen.</p>':'<p class="small muted" style="margin:8px 0 0">Tipp: Steuerbescheid oder ELSTER-Kopie (PDF) ins Fenster ziehen – dann stehen hier auch Lohnsteuer, tatsächliche Steuer und Steuersatz.</p>')}
+     return `<tr${d.src?` data-taxdoc="${y}" class="tc-row"`:''}><td>${y}${d.src?` <span class="tax-src" title="${d.src==='ELSTER'?(R.off?'Steuerberechnung aus der ELSTER-Kopie – der Bescheid wich ab; maßgeblich ist die eingetragene Erstattung':'Steuerberechnung aus der ELSTER-Kopie (vom Finanzamt so anerkannt)'):'Steuerbescheid'+(d.date?' vom '+d.date.split('-').reverse().join('.'):'')}">${d.src==='ELSTER'?'ELSTER':'Bescheid'}</span>`:''}${d.joint?' <span class="tax-src" title="Zusammenveranlagung: Bruttolohn und Steuer beider Partner">zusammen</span>':''}</td>${any?`<td class="num">${d.brutto!=null?fmt0(d.brutto):d.redo?'<span class="small muted" title="Bitte den Bescheid noch einmal ablegen">neu ablegen</span>':'–'}${d.joint&&d.me?`<br><span class="small muted">ich: ${fmt0(d.me.brutto)}</span>`:''}</td><td class="num">${d.abzug!=null?fmt0(d.abzug):'–'}${d.joint&&d.me&&d.me.abzug!=null?`<br><span class="small muted">ich: ${fmt0(d.me.abzug)}</span>`:''}</td><td class="num"><b>${R.fest!=null?fmt0(R.fest):'–'}</b>${R.off?`<br><span class="small muted" title="So hatte das Steuerprogramm gerechnet; der Bescheid kam mit einer anderen Erstattung">WISO: ${fmt0(d.fest)}</span>`:''}</td>`:''}<td class="num ${v<0?'down-bad':v>0?'up-good':''}">${v!=null?(v>0?'+':'')+fmt(v):'–'}</td>${any?`<td class="num">${sat!=null?sat.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %':'–'}</td><td class="num muted">${d.wk!=null?fmt0(d.wk):'–'}</td>`:`<td class="num muted">${v!=null?fmt(v/12):''}</td>`}<td class="right">${v!=null?`<button class="btn sm danger" data-taxdel="${y}" title="Erstattung/Nachzahlung entfernen">×</button>`:''}</td></tr>`}).join('')+'</table></div>'+(any?'<p class="small muted" style="margin:8px 0 0">„tatsächlich“ = festgesetzte Einkommensteuer laut Bescheid, d. h. einbehaltene Lohnsteuer minus Erstattung. Steuersatz = tatsächliche Steuer ÷ Bruttolohn. Bescheide oder ELSTER-Kopien (PDF) einfach ins Fenster ziehen.</p>':'<p class="small muted" style="margin:8px 0 0">Tipp: Steuerbescheid oder ELSTER-Kopie (PDF) ins Fenster ziehen – dann stehen hier auch Lohnsteuer, tatsächliche Steuer und Steuersatz.</p>')}
   $('#dOwn').value=(S.settings.ownNames||[]).join(', ');
   $('#dEvents').innerHTML='<table>'+(S.events||[]).slice().sort((a,b)=>b.ym.localeCompare(a.ym)).map(e=>`<tr><td class="muted small">${ymLabel(e.ym)}</td><td>${esc(e.text)}</td><td class="num">${e.amt!=null?fmt(e.amt):''}</td><td class="right"><button class="btn sm danger" data-evdel="${S.events.indexOf(e)}">×</button></td></tr>`).join('')+'</table>';
 }
@@ -3630,6 +3631,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#bkMenu,#backupBtn')
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bkMenu').hidden=true});
 $('#bkNowM').onclick=()=>{$('#bkMenu').hidden=true;quickBackup()};
 $('#bkRestoreM').onclick=()=>{$('#bkMenu').hidden=true;quickRestore()};
+$('#bkOpenM').onclick=()=>{$('#bkMenu').hidden=true;$('#anyFile').click()};
 $('#bkAllM').onclick=()=>{$('#bkMenu').hidden=true;openBackup()};
 $('#helpBtn').onclick=()=>showHelp();$('#printBtn').onclick=e=>{e.stopPropagation();printMenu()};
 $('#pvBtn').onclick=()=>{const on=!document.documentElement.classList.contains('privacy-on');setPrivacy(on);toast(on?'Beträge sind jetzt unkenntlich':'Beträge wieder sichtbar')};
@@ -3651,14 +3653,25 @@ function taxDocParse(lines){
   const o={year,src:/Vergleich des heruntergeladenen Bescheid/.test(all)?'Bescheid':/Festgesetzt werden/.test(all)?'ELSTER':'Bescheid'};
   const d=all.match(/Steuerbescheid vom (\d\d)\.(\d\d)\.(\d{4})/);if(d)o.date=`${d[3]}-${d[2]}-${d[1]}`;
   const nums=l=>(l.match(/-?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?(?!\d)/g)||[]).map(deAmt);
-  const joint=/Veranlagungswahl: Zusammenveranlagung|Splittingtarif/.test(all);if(joint)o.joint=true;
+  const joint=o.src==='ELSTER'&&/Veranlagungswahl: Zusammenveranlagung/.test(all);if(joint)o.joint=true;
   o.brutto=after(/^Bruttoarbeitslohn/);
   if(joint){const bl=L.find(l=>/^Bruttoarbeitslohn \d/.test(l));if(bl)o.brutto=nums(bl.slice(17)).reduce((a,b)=>a+b,0)}
   // Einkünfte: erste Zeile „Einkünfte <Zahl>“ nach dem Bruttoarbeitslohn
   {const i=L.findIndex(l=>/^Bruttoarbeitslohn/.test(l));for(let j=i+1;i>=0&&j<L.length;j++){if(/^Einkünfte \d/.test(L[j])){o.eink=joint?nums(L[j].slice(9)).reduce((a,b)=>a+b,0):num(L[j].slice(9));break}}}
   if(o.brutto!=null&&o.eink!=null)o.wk=Math.round(o.brutto-o.eink);
+  // Zusammenveranlagung: eigener Anteil (erste Spalte = erste Person, wie im Kopf der Steuerberechnung)
+  if(joint){const me={};const bl=L.find(l=>/^Bruttoarbeitslohn \d/.test(l));if(bl){const n=nums(bl.slice(17));me.brutto=n[0];o.partner={brutto:n[1]||0}}
+    {const i=L.findIndex(l=>/^Bruttoarbeitslohn \d/.test(l));for(let j=i+1;i>=0&&j<L.length;j++){if(/^Einkünfte \d/.test(L[j])){const n=nums(L[j].slice(9));me.einkN=n[0];o.partner.einkN=n[1]||0;break}}}
+    const se=L.find(l=>/^Summe der Einkünfte \d/.test(l));if(se){const n=nums(se.slice(20));me.eink=n[0];o.partner.eink=n[1]||0}
+    const ia=L.findIndex(l=>/^ab Steuerabzug vom Arbeitslohn$/.test(l));
+    if(ia>=0){const pr=[];for(let j=ia+1;j<ia+4&&j<L.length;j++){if(/^Summe/.test(L[j]))break;const m=L[j].match(/^([^\d-]+?)\s+(-?[\d.]+,\d\d)\s+(-?[\d.]+,\d\d)(?:\s+(-?[\d.]+,\d\d))?/);if(m)pr.push({name:m[1].trim(),est:deAmt(m[2]),soli:deAmt(m[3]),kist:m[4]?deAmt(m[4]):0})}
+      if(pr[0]){Object.assign(me,{name:pr[0].name,abzug:pr[0].est,soliAbzug:pr[0].soli,kistAbzug:pr[0].kist})}if(pr[1])Object.assign(o.partner,{name:pr[1].name,abzug:pr[1].est})}
+    if(me.einkN!=null&&o.partner.einkN!=null)me.wk=Math.round(me.brutto-me.einkN);
+    o.me=me}
   o.zve=after(/^Zu versteuerndes Einkommen(?: unter Berücksichtigung von| nach Abzug der Freibeträge)?(?= ?-?\d)/);
   o.fest=after(/^(?:Festgesetzte Einkommensteuer|Festgesetzt werden)/);
+  {const fl=L.find(l=>/^Festgesetzt werden/.test(l));if(fl){const n=fl.match(/-?\d{1,3}(?:\.\d{3})*,\d\d/g);if(n&&n.length>1)o.festAll=n.map(deAmt)}}
+  {const sl=L.find(l=>/^Summe \(aufgerundet|^ab Steuerabzug vom Arbeitslohn \d/.test(l));if(sl){const n=sl.match(/-?\d{1,3}(?:\.\d{3})*,\d\d/g);if(n&&n.length>1)o.abzugAll=n.map(deAmt)}}
   o.abzug=after(/^(?:Steuerabzug vom Arbeitslohn \(Einkommensteuer\)|ab Steuerabzug vom Arbeitslohn)/);
   if(o.abzug==null){const sl=L.find(l=>/^Summe \(aufgerundet/.test(l));if(sl)o.abzug=nums(sl.replace(/^Summe \(aufgerundet[^)]*\)/,''))[0]}
   {const kl=L.find(l=>/^Festzusetzende Kirchensteuer/.test(l));if(kl){const n=kl.match(/\d{1,3}(?:\.\d{3})*,\d{2}/g);o.kist=n?deAmt(n[n.length-1]):null}}o.kistAbzug=after(/^Steuerabzug vom Arbeitslohn \(Kirchensteuer\)/);
@@ -3672,6 +3685,13 @@ function taxDocParse(lines){
 function taxReal(y){const d=(S.taxDocs||{})[y]||{},v=S.taxes[y];
   const off=d.src==='ELSTER'&&v!=null&&d.erst!=null&&Math.abs(v-d.erst)>1;
   return {off,fest:d.fest!=null?(off?Math.round(d.fest+(d.erst-v)):d.fest):null,erst:v!=null?v:d.erst}}
+// Zusammenveranlagung: eigener Anteil – Steuer anteilig nach Einkünften, alternativ Erstattung nach einbehaltener Steuer
+function taxMine(y){const d=(S.taxDocs||{})[y];if(!d||!d.joint||!d.me||!d.partner)return null;const me=d.me,pa=d.partner;
+  const sh=me.eink!=null&&pa.eink!=null&&me.eink+pa.eink>0?me.eink/(me.eink+pa.eink):null;
+  const fa=d.festAll||[d.fest||0],tot=fa.reduce((a,b)=>a+b,0);const R=taxReal(y);const adj=R.off&&R.erst!=null&&d.erst!=null?(d.erst-R.erst):0;
+  const meW=r2((me.abzug||0)+(me.soliAbzug||0)+(me.kistAbzug||0)),allW=(d.abzugAll||[d.abzug||0]).reduce((a,b)=>a+b,0);
+  const meTax=sh!=null?r2((tot+adj)*sh):null;
+  return {me,pa,sh,meW,meTax,erstInc:meTax!=null?r2(meW-meTax):null,erstW:R.erst!=null&&allW?r2(R.erst*meW/allW):null}}
 // Nachbau der Steuerberechnung: Zeilen mit Beschriftung, Einrückung und Beträgen in ihren Spalten
 function taxCalcRows(pages){
   const out=[];let on=false,done=false;
@@ -3719,7 +3739,16 @@ function showTaxDoc(y){
   const pc=x=>x!=null?x.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})+' %':'–';
   const head=`<div class="tc-kpis">${k('Festgesetzte Einkommensteuer',R.fest!=null?fmt0(R.fest):'–',R.off?'laut Bescheid · WISO: '+fmt0(d.fest):d.kist?'Kirchensteuer '+fmt(d.kist):'')}${k('Einbehalten vom Lohn',d.abzug!=null?fmt0(d.abzug):'–',d.brutto?'Bruttolohn '+fmt0(d.brutto):'')}${(()=>{const e=R.erst;return k(e!=null&&e<0?'Nachzahlung':'Erstattung',e!=null?fmt(Math.abs(e)):'–',R.off?'laut Bescheid · WISO: '+fmt(d.erst):d.kist!=null||d.joint?'inkl. Soli und Kirchensteuer':'')})()}${k('Durchschnittssteuersatz',pc(R.off&&d.zve?R.fest/d.zve*100:d.satz),'auf das zu versteuernde Einkommen'+(d.grenz!=null?' · Grenzsteuersatz '+pc(d.grenz):''))}</div>
     ${R.off?`<div class="slipdiff" style="margin-top:10px"><b>Bescheid wich ab:</b> Das Finanzamt hat ${fmt(Math.abs(R.erst))} ${R.erst<0?'nachgefordert':'erstattet'} statt der von WISO berechneten ${fmt(Math.abs(d.erst))} (${R.erst-d.erst>0?'+':'−'}${fmt(Math.abs(R.erst-d.erst))}). Die Berechnung unten ist die von WISO; maßgeblich ist der Bescheid.</div>`:''}<p class="small muted" style="margin:6px 0 10px">${d.src==='ELSTER'?'Steuerberechnung aus der ELSTER-Kopie':'Steuerbescheid'+(d.date?' vom '+d.date.split('-').reverse().join('.'):'')}${d.joint?' · Zusammenveranlagung (beide Partner)':''}${d.zve!=null?' · zu versteuerndes Einkommen '+fmt0(d.zve):''}${d.wk!=null?' · Werbungskosten '+fmt0(d.wk):''}</p>`;
-  const body=d.calc?taxCalcHtml(d.calc):'<p class="muted small">Für dieses Jahr ist nur die Zusammenfassung gespeichert. Lege die PDF noch einmal ab (Import oder hierher ziehen), dann erscheint hier der vollständige Nachbau der Berechnung.</p>';
+  const M=taxMine(y);const mine=M?`<div class="tc-mine"><h3 class="tc-t" style="margin-top:4px">Mein Anteil${M.me.name?' · '+esc(M.me.name):''}</h3><table class="taxcalc"><tbody>
+    <tr><td>Bruttoarbeitslohn</td><td class="num">${fmt0(M.me.brutto)}</td><td class="num muted">${M.pa.brutto!=null?(M.pa.name?esc(M.pa.name.split(' ')[0]):'Partner')+': '+fmt0(M.pa.brutto):''}</td></tr>
+    ${M.me.wk!=null?`<tr><td>Werbungskosten</td><td class="num">${fmt0(M.me.wk)}</td><td></td></tr>`:''}
+    <tr><td>Summe der Einkünfte</td><td class="num">${fmt0(M.me.eink)}</td><td class="num muted">${M.sh!=null?'Anteil '+pc(M.sh*100):''}</td></tr>
+    <tr><td>Einbehalten (Lohnsteuer, Soli, Kirchensteuer)</td><td class="num">${fmt(M.meW)}</td><td class="num muted">Lohnsteuer ${fmt(M.me.abzug)}</td></tr>
+    ${M.meTax!=null?`<tr><td>Anteil an der festgesetzten Steuer (nach Einkünften)</td><td class="num">${fmt(M.meTax)}</td><td></td></tr>
+    <tr class="tc-s"><td>${M.erstInc<0?'Mein Anteil: Nachzahlung':'Mein Anteil: Erstattung'} (nach Einkünften)</td><td class="num ${M.erstInc<0?'down-bad':'up-good'}">${fmt(Math.abs(M.erstInc))}</td><td></td></tr>`:''}
+    ${M.erstW!=null?`<tr><td>Erstattung aufgeteilt nach einbehaltener Steuer</td><td class="num">${fmt(M.erstW)}</td><td></td></tr>`:''}
+    </tbody></table><p class="small muted" style="margin:4px 0 0">Geschätzt: Das Finanzamt teilt bei Zusammenveranlagung nicht auf. „Nach Einkünften“ zeigt, wer wirtschaftlich wie viel Steuer trägt; „nach einbehaltener Steuer“ ist die übliche einfache Aufteilung der Erstattung.</p></div>`:'';
+  const body=(mine)+(d.calc?taxCalcHtml(d.calc):'<p class="muted small">Für dieses Jahr ist nur die Zusammenfassung gespeichert. Lege die PDF noch einmal ab (Import oder hierher ziehen), dann erscheint hier der vollständige Nachbau der Berechnung.</p>');
   openDlg(`<h2>Steuer ${y}</h2><div style="max-height:70vh;overflow:auto;margin-top:10px">${head}${body}</div>`,[['Schließen',''],['Drucken','primary',()=>{showTaxDoc(y);setTimeout(()=>window.print(),300)}]]);
   $('#dlg').style.maxWidth='900px';$('#dlg').style.width='min(900px,100vw)';
 }
@@ -3727,7 +3756,7 @@ async function readTaxDocs(files){
   S.taxDocs=S.taxDocs||{};const got=[],warn=[];
   for(const f of files){try{const o=taxDocParse(await pdfLines(f));if(!o){warn.push(f.name+': nichts erkannt');continue}
     try{const c=taxCalcRows(await pdfPages(f));if(c)o.calc=c}catch(e){console.error(e)}
-    const old=S.taxDocs[o.year];if(old&&old.src==='Bescheid'&&o.src==='ELSTER')Object.keys(o).forEach(k=>{if(old[k]==null)old[k]=o[k]});else S.taxDocs[o.year]={...(old||{}),...o};
+    const old=S.taxDocs[o.year];if(old&&old.src==='Bescheid'&&o.src==='ELSTER')Object.keys(o).forEach(k=>{if(old[k]==null)old[k]=o[k]});else S.taxDocs[o.year]={...(old||{}),...o};delete S.taxDocs[o.year].redo;
     if(o.erst!=null){const cur=S.taxes[o.year];if(cur==null)S.taxes[o.year]=o.erst;else if(Math.abs(cur-o.erst)>1)warn.push(o.src==='ELSTER'?`${o.year}: eingetragen ${fmt(cur)}, WISO hatte ${fmt(o.erst)} berechnet – der eingetragene Betrag (Bescheid) bleibt maßgeblich`:`${o.year}: eingetragen ${fmt(cur)}, laut Bescheid ${fmt(o.erst)}`)}
     got.push(o.year)}catch(e){console.error(e);warn.push(f.name+': konnte nicht gelesen werden')}}
   save();show('pay');setTimeout(()=>$('#pTaxCard')?.scrollIntoView({behavior:'smooth',block:'start'}),200);
@@ -3845,7 +3874,7 @@ function showDataCheck(){
 // ---------- Hilfe mit Suche ----------
 const HELP=[
  ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV ins Fenster ziehen oder unter Import mit „Dateien öffnen …“ öffnen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
- ['Dateien öffnen','Datei ins Fenster ziehen, „Dateien öffnen …“ unter Import oder „Backup ⌄ → Wiederherstellen …“ – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört.','import upload öffnen pdf csv'],
+ ['Dateien öffnen','„Backup ⌄ → Datei öffnen …“, Datei ins Fenster ziehen oder „Dateien öffnen …“ unter Import – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört.','import upload öffnen pdf csv'],
  ['Backup','„Backup ⌄“ oben rechts: „Jetzt sichern“ (⌘S / Strg+S) speichert alles als HTML-Datei mit Datum und Uhrzeit im Namen, danach steht kurz grün „Gesichert ✓“ im Knopf. „Wiederherstellen …“ öffnet ein Backup (oder jede andere Datei). „Alle Backup-Optionen …“: Speicherort (Downloads, Jedes Mal fragen, Fester Ordner), Passwort, automatisch sichern und Rückgängig. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
  ['Mac, iPad und iPhone abgleichen','Auf einem Gerät „Backup ⌄ → Jetzt sichern“, die Datei per iCloud oder AirDrop weitergeben und auf dem anderen Gerät mit „Backup ⌄ → Wiederherstellen …“ öffnen. Hast du dort seit dem letzten Abgleich etwas eingetragen, bietet die App „Zusammenführen“ an.','sync abgleich geräte icloud zusammenführen'],
  ['PayPal und Amazon','PayPal: Aktivitätsbericht als CSV herunterladen. Amazon: „Deine Daten anfordern“ → Order History.csv. Beide zusammen mit dem Kontoauszug öffnen – die App ergänzt Händler und Artikel.','paypal amazon artikel bestellung'],
@@ -4332,7 +4361,8 @@ function taxData(y){
   const wk=tx.filter(t=>t.wk), vers=tx.filter(t=>t.cat==='versicherung'), ges=tx.filter(t=>t.cat==='gesundheit');
   const doc=(S.taxDocs||{})[y]||null, dsrc=doc?(doc.src==='ELSTER'?'laut Steuerberechnung (ELSTER)':'laut Steuerbescheid')+(doc.joint?', beide Partner':''):'';
   const bS=sj(/Stpfl\.? ?Brutto/), lS=sj(/^Lohnsteuer/);
-  return {y,last,doc,dsrc,brutto:doc&&doc.brutto!=null?doc.brutto:bS,lst:doc&&doc.abzug!=null?doc.abzug:lS,bSrc:doc&&doc.brutto!=null?dsrc:last?'laut Gehaltsmitteilung '+ymLong(last.ym):'',sonst:sj(/Sonst\. Bezug/),
+  const mine=doc&&doc.joint&&doc.me?doc.me:null;
+  return {y,last,doc,dsrc:mine?dsrc+' – dein Anteil':dsrc,mine,brutto:mine&&mine.brutto!=null?mine.brutto:doc&&doc.brutto!=null?doc.brutto:bS,lst:mine&&mine.abzug!=null?mine.abzug:doc&&doc.abzug!=null?doc.abzug:lS,bSrc:mine?'dein Anteil (zusammen '+fmt0(doc.brutto)+')':doc&&doc.brutto!=null?dsrc:last?'laut Gehaltsmitteilung '+ymLong(last.ym):'',sonst:sj(/Sonst\. Bezug/),
     netto:r2(sum(months.map(k=>S.months[k].salary||0))),nMonths:months.filter(k=>S.months[k].salary!=null).length,
     wk,wkSum:r2(sum(wk.map(t=>t.amt))),vers:grp(vers),versSum:r2(sum(vers.map(t=>t.amt))),ges:grp(ges),gesSum:r2(sum(ges.map(t=>t.amt))),refund:(S.taxes||{})[y]};
 }
@@ -4340,7 +4370,7 @@ function taxHtml(D){
   const row=(l,v,n='')=>`<tr><td>${l}</td><td class="num">${v}</td><td class="small muted">${n}</td></tr>`;
   return `<div class="taxrep">
     <h3>1 · Einkünfte aus nichtselbständiger Arbeit</h3>
-    <table>${row(D.doc&&D.doc.brutto!=null?'Bruttoarbeitslohn':'Steuerpflichtiger Arbeitslohn',D.brutto!=null?fmt(D.brutto):'–',D.doc&&D.doc.brutto!=null?D.bSrc:D.last?'Jahressumme laut Gehaltsmitteilung '+ymLong(D.last.ym):'keine Gehaltsmitteilung gespeichert')}${D.doc&&D.doc.wk!=null?row('Werbungskosten (anerkannt)',fmt(D.doc.wk),D.dsrc):''}
+    <table>${row(D.doc&&D.doc.brutto!=null?'Bruttoarbeitslohn':'Steuerpflichtiger Arbeitslohn',D.brutto!=null?fmt(D.brutto):'–',D.doc&&D.doc.brutto!=null?D.bSrc:D.last?'Jahressumme laut Gehaltsmitteilung '+ymLong(D.last.ym):'keine Gehaltsmitteilung gespeichert')}${D.doc&&D.doc.wk!=null?row('Werbungskosten (anerkannt)',fmt(D.mine&&D.mine.wk!=null?D.mine.wk:D.doc.wk),D.dsrc):''}
     ${D.sonst?row('davon sonstige Bezüge (§ 39b)',fmt(D.sonst)):''}
     ${row('Einbehaltene Lohnsteuer',D.lst!=null?fmt(D.lst):'–',D.brutto&&D.lst?'Anteil '+pct(D.lst/D.brutto):'')}
     ${row('Netto-Gehalt eingegangen',fmt(D.netto),D.nMonths+' Monate erfasst')}</table>
@@ -4361,7 +4391,7 @@ function rTaxPrev(){
   sel.innerHTML=ys.map(y=>`<option ${y===cur?'selected':''}>${y}</option>`).join('');
   if(!cur){$('#pTaxPrev').innerHTML='';return}
   const D=taxData(cur);
-  $('#pTaxPrev').innerHTML=`<div class="grid g4">${kpi(D.doc?'Bruttoarbeitslohn':'Steuerpfl. Arbeitslohn',D.brutto!=null?fmt0(D.brutto):'–',D.brutto!=null?D.bSrc.replace(/^laut /,''):D.last?'Abrechnung '+ymLong(D.last.ym)+' ohne Jahressumme':'keine Abrechnung')+kpi('Lohnsteuer',D.lst!=null?fmt0(D.lst):'–',D.doc&&D.doc.abzug!=null?'einbehalten · laut '+(D.doc.src==='ELSTER'?'ELSTER':'Bescheid'):'einbehalten')+(D.doc&&D.doc.wk!=null?kpi('Werbungskosten',fmt0(D.doc.wk),'laut '+(D.doc.src==='ELSTER'?'ELSTER':'Bescheid')+' · „W“-Posten: '+fmt0(D.wkSum)):kpi('Werbungskosten',fmt0(D.wkSum),D.wk.length+' Posten mit „W“'))+(()=>{const R=taxReal(D.y);return kpi('Steuerbescheid',D.refund==null?'–':fmt0(D.refund),(D.refund==null?'noch nicht eingetragen':D.refund<0?'Nachzahlung':'Erstattung')+(R.fest!=null?' · Steuer '+fmt0(R.fest):''))})()}</div>`;
+  $('#pTaxPrev').innerHTML=`<div class="grid g4">${kpi(D.doc?'Bruttoarbeitslohn':'Steuerpfl. Arbeitslohn',D.brutto!=null?fmt0(D.brutto):'–',D.brutto!=null?D.bSrc.replace(/^laut /,''):D.last?'Abrechnung '+ymLong(D.last.ym)+' ohne Jahressumme':'keine Abrechnung')+kpi('Lohnsteuer',D.lst!=null?fmt0(D.lst):'–',D.mine?'einbehalten · dein Anteil':D.doc&&D.doc.abzug!=null?'einbehalten · laut '+(D.doc.src==='ELSTER'?'ELSTER':'Bescheid'):'einbehalten')+(D.doc&&D.doc.wk!=null?kpi('Werbungskosten',fmt0(D.mine&&D.mine.wk!=null?D.mine.wk:D.doc.wk),(D.mine?'dein Anteil · ':'')+'laut '+(D.doc.src==='ELSTER'?'ELSTER':'Bescheid')+' · „W“-Posten: '+fmt0(D.wkSum)):kpi('Werbungskosten',fmt0(D.wkSum),D.wk.length+' Posten mit „W“'))+(()=>{const R=taxReal(D.y);return kpi('Steuerbescheid',D.refund==null?'–':fmt0(D.refund),(D.refund==null?'noch nicht eingetragen':D.refund<0?'Nachzahlung':'Erstattung')+(R.fest!=null?' · Steuer '+fmt0(R.fest):''))})()}</div>`;
 }
 function showTax(y){
   const D=taxData(y);
@@ -4385,7 +4415,7 @@ async function taxExcel(y){
   ws.addRow([]);
   H('1 · Einkünfte aus nichtselbständiger Arbeit');
   const kv=(l,v,n)=>{const r=ws.addRow([l,'',v,n||'']);ws.mergeCells(r.number,1,r.number,2);r.getCell(3).numFmt=EUR};
-  kv(D.doc&&D.doc.brutto!=null?'Bruttoarbeitslohn':'Steuerpflichtiger Arbeitslohn',D.brutto,D.bSrc);if(D.doc&&D.doc.wk!=null)kv('Werbungskosten (anerkannt)',D.doc.wk,D.dsrc);
+  kv(D.doc&&D.doc.brutto!=null?'Bruttoarbeitslohn':'Steuerpflichtiger Arbeitslohn',D.brutto,D.bSrc);if(D.doc&&D.doc.wk!=null)kv('Werbungskosten (anerkannt)',D.mine&&D.mine.wk!=null?D.mine.wk:D.doc.wk,D.dsrc);
   if(D.sonst) kv('davon sonstige Bezüge (§ 39b)',D.sonst);
   kv('Einbehaltene Lohnsteuer',D.lst); kv('Netto-Gehalt eingegangen',D.netto,D.nMonths+' Monate');
   ws.addRow([]); H('2 · Werbungskosten (Merkmal „W“)'); hd(['Monat','Beschreibung','Betrag']);
@@ -4538,6 +4568,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.25','Mein Anteil · Datei öffnen','Bei einer Zusammenveranlagung zeigt der Nachbau oben „Mein Anteil“: eigener Bruttolohn, Werbungskosten, Einkünfte, einbehaltene Steuer und – geschätzt – der eigene Teil der Steuer und der Erstattung. In „Steuerjahre“ steht „ich: …“ unter den gemeinsamen Beträgen, die Karte „Steuerjahr“ zeigt deine eigenen Werte. Behoben: Steuerbescheide (Bescheidprüfung) wurden fälschlich als „zusammen“ markiert und der Bruttolohn verdoppelt – diese Jahre bitte einmal neu ablegen. Neu im Backup-Menü: „Datei öffnen …“ öffnet jede Datei – Backup, Kontoauszug (PDF/CSV), Gehaltsmitteilung oder Steuerbescheid.'],
   ['1.24','Steuerjahr mit Bescheid','Ist für ein Jahr ein Steuerbescheid oder eine ELSTER-Kopie abgelegt, zeigt „Steuerjahr“ Bruttoarbeitslohn, einbehaltene Lohnsteuer und anerkannte Werbungskosten daraus – auch wenn Gehaltsmitteilungen fehlen. Die Summe der „W“-Posten steht klein daneben.'],
   ['1.23','Bescheid vor WISO','Weicht der Bescheid von der WISO-Berechnung ab (z. B. 2023), gilt die eingetragene Erstattung: Festgesetzte Steuer und Steuersatz werden daraus abgeleitet, die WISO-Werte stehen klein daneben, und der Nachbau zeigt den Unterschied oben an.'],
   ['1.22','Steuerberechnung als Nachbau','Tipp in „Steuerjahre“ auf ein Jahr: Oben die wichtigsten Werte (festgesetzte Steuer, einbehalten, Erstattung, Steuersatz und Grenzsteuersatz), darunter die Berechnung Zeile für Zeile wie im Original – wie bei den Gehaltsmitteilungen. Für schon übernommene Jahre die PDF einmal neu ablegen. Außerdem: Steuerberechnungen aus WISO/ELSTER von 2020 und 2021 werden jetzt vollständig gelesen – auch eine Zusammenveranlagung (Arbeitslohn beider Partner, einbehaltene Steuer aus der Summenzeile; in der Tabelle mit „zusammen“ markiert). Eine Umsatzsteuererklärung wird erkannt und übersprungen, statt als Kontoauszug zu landen.'],
