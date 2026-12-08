@@ -1701,7 +1701,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 176; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 177; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2711,11 +2711,18 @@ function rProj(start){
   if(hit===null&&goal&&rate+start*mr>0){let vv=v,m=yrs*12;while(vv<goal&&m<1200){vv=vv*(1+mr)+rate;m++}if(vv>=goal)hit=m}
   const realV=v/Math.pow(1+inf,yrs);
   $('#pOut').innerHTML=`Nach <b>${yrs} Jahren</b>: <b>${fmt0(v)}</b> (davon eingezahlt ${fmt0(inv)}, Erträge ${fmt0(v-inv)}).${inf?` In heutiger Kaufkraft: <b>${fmt0(realV)}</b>.`:''}`+(goal?` Ziel ${fmt0(goal)} ${hit?`erreicht nach ca. <b>${(hit/12).toLocaleString('de-DE',{maximumFractionDigits:1})} Jahren</b>`:'nicht in Sicht'}.`:'')+` <span class="small">Modellrechnung, keine Anlageberatung.</span>`;
-  const y0=new Date().getFullYear();
-  chart('cProj',{type:'line',data:{labels:pts.map((_,i)=>String(y0+i)),datasets:[
-    {label:'Vermögen',data:pts,borderColor:css('--s1'),backgroundColor:css('--s1'),borderWidth:2,pointRadius:2},
-    ...(inf?[{label:'Kaufkraft heute',data:pts.map((x,i)=>Math.round(x/Math.pow(1+inf,i))),borderColor:css('--s1'),borderDash:[2,3],borderWidth:1.5,pointRadius:0}]:[]),
-    {label:'Eingezahlt',data:invp,borderColor:css('--ink-2'),borderDash:[4,3],borderWidth:2,pointRadius:0}]},options:baseOpts()});
+  // Diagramm: bis zum eingestellten Zeitraum – oder bis das Ziel erreicht ist, falls das später ist (max. 50 Jahre)
+  const y0=new Date().getFullYear(),cy=Math.min(50,Math.max(yrs,hit?Math.ceil(hit/12):0));const P=[{x:y0,y:start}],I=[{x:y0,y:start}];
+  {let vv=start,ii=start;for(let m=1;m<=cy*12;m++){vv=vv*(1+mr)+rate;ii+=rate;if(m%12===0){P.push({x:y0+m/12,y:Math.round(vv)});I.push({x:y0+m/12,y:Math.round(ii)})}}}
+  const hy=hit?y0+hit/12:null,b=baseOpts();
+  chart('cProj',{type:'line',data:{datasets:[
+    {label:'Vermögen',data:P,borderColor:css('--s1'),backgroundColor:css('--s1'),borderWidth:2,pointRadius:P.map(q=>q.x-y0>yrs?0:2)},
+    ...(inf?[{label:'Kaufkraft heute',data:P.map(q=>({x:q.x,y:Math.round(q.y/Math.pow(1+inf,q.x-y0))})),borderColor:css('--s1'),borderDash:[2,3],borderWidth:1.5,pointRadius:0}]:[]),
+    {label:'Eingezahlt',data:I,borderColor:css('--ink-2'),borderDash:[4,3],borderWidth:2,pointRadius:0},
+    ...(goal?[{label:'Ziel '+fmt0(goal),data:[{x:y0,y:goal},{x:y0+cy,y:goal}],borderColor:'#d38a1f',borderDash:[6,4],borderWidth:1.5,pointRadius:0}]:[]),
+    ...(hy&&hy<=y0+cy?[{label:'Ziel erreicht '+(Math.round((hy)*10)/10).toLocaleString('de-DE'),data:[{x:hy,y:goal}],borderColor:'#d38a1f',backgroundColor:'#d38a1f',pointRadius:6,pointHoverRadius:8,showLine:false}]:[])]},
+    options:baseOpts({scales:{...b.scales,x:{...b.scales.x,type:'linear',min:y0,max:y0+cy,ticks:{...(b.scales.x.ticks||{}),stepSize:cy>20?5:cy>10?2:1,callback:v=>Number.isInteger(v)?String(v):''}}},
+      plugins:{...b.plugins,tooltip:{...b.plugins.tooltip,callbacks:{...(b.plugins.tooltip.callbacks||{}),title:it=>{const x=it[0].parsed.x;return Number.isInteger(x)?String(x):'≈ '+Math.floor(x)+' ('+(Math.round((x-y0)*10)/10).toLocaleString('de-DE')+' Jahre)'},label:c=>' '+c.dataset.label.replace(/^Ziel erreicht.*/,'Ziel erreicht')+': '+fmt0(c.parsed.y)}}}})});
 }
 ['#pRate','#pRet','#pProjYears','#pGoal','#pInfl'].forEach(s=>$(s).addEventListener('input',()=>rProj()));
 // 1.74: Monatsabschluss-Assistent – Werte vorschlagen, die die App schon kennt (Depot aus Kursen, Trade-Republic-Cash aus Buchungen)
@@ -5372,6 +5379,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.77','Prognose zeigt das Ziel','Im Prognose-Diagramm steht jetzt eine Ziellinie, und ein Punkt markiert, wann das Ziel erreicht ist. Liegt das Ziel hinter dem eingestellten Zeitraum, reicht das Diagramm bis dahin.'],
   ['1.76','Prognose: Jahre wirken wieder','Im Vermögen-Reiter rechnet die Prognose jetzt wirklich mit der eingegebenen Anzahl Jahre (vorher immer 10).'],
   ['1.75','Strom: Montana erkannt','Zahlungen an Montana (und weitere Anbieter wie Octopus, Ostrom, E wie Einfach) zählen jetzt im Strom-Vergleich mit.'],
   ['1.74','Zielaufteilung, Prognose mit Inflation, Monatsabschluss-Assistent','Depot: Unter „Aufteilung“ legst du eine Zielaufteilung fest – die App zeigt die Abweichung und schlägt vor, wie du den Sparplan verteilst, ohne zu verkaufen. Vermögen: Die Prognose rechnet jetzt auch mit Inflation (Kaufkraft heute) und startet mit deiner bisherigen Rendite. Monatsabschluss: Beim neuen Kontostand schlägt die App Depotwert (aus den Kursen) und Trade-Republic-Cash (aus den Buchungen) vor und fragt nach, wenn sich ein Konto ungewöhnlich stark verändert hat.'],
