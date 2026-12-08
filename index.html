@@ -1670,7 +1670,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 151; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 152; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3033,10 +3033,10 @@ function dpMonthDlg(ym,B,ci){const L=B.filter(r=>r.d.startsWith(ym)).sort((a,b)=
     <table class="kz" style="margin:6px 0 12px">${Object.values(by).sort((a,b)=>b.a-a.a).map(g=>`<tr><td>${esc(g.n)}<br><span class="small muted">${g.c} ${g.c===1?'Kauf':'Käufe'} · ${g.sh.toLocaleString('de-DE',{maximumFractionDigits:4})} Stück · Ø ${fmt(g.a/g.sh)}</span></td><td class="num"><b>${fmt(g.a)}</b></td></tr>`).join('')}</table>
     <div class="scroll-x"><table class="qtbl"><tr><th>Datum</th><th>Position</th><th class="num">Stück</th><th class="num">Kurs</th><th class="num">Betrag</th></tr>${L.map(r=>`<tr><td>${new Date(r.d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}${r.sp?' <span class="small muted">SP</span>':''}</td><td>${esc(dpShort(r.n||r.s))}</td><td class="num">${(r.sh||0).toLocaleString('de-DE',{maximumFractionDigits:4})}</td><td class="num">${r.p?fmt(r.p):'–'}</td><td class="num">${fmt(-r.a)}</td></tr>`).join('')}</table></div>
     <p class="small muted" style="margin-top:8px;text-align:left">SP = Sparplan-Ausführung</p>`,[['Schließen','primary']])
-  if(GL.length){const X0=+new Date(ym+'-01'),X1=+new Date(new Date(X0).getFullYear(),new Date(X0).getMonth()+1,1)-864e5;
+  if(GL.length){const XD=[...new Set(GL.flatMap(([,a])=>a.map(r=>+new Date(r.d))))].sort((a,b)=>a-b);
     chart('cDpMon',{type:'line',data:{datasets:GL.map(([s,a])=>{const c=ci?ci(s):DP_COLS[0];return {label:dpShort(a[0].n||s),data:a.map(r=>({x:+new Date(r.d),y:r2((r.p/a[0].p-1)*100),p:r.p})),borderColor:c,backgroundColor:c,borderWidth:2,pointRadius:4,pointStyle:'circle',tension:0}})},
       options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{usePointStyle:true,boxHeight:7,font:{size:11}}},tooltip:{...baseOpts().plugins.tooltip,callbacks:{title:t=>new Date(t[0].parsed.x).toLocaleDateString('de-DE'),label:c=>` ${c.dataset.label}: ${fmt(c.raw.p)} (${c.parsed.y>=0?'+':''}${String(c.parsed.y).replace('.',',')} %)`}}},
-        scales:{x:{...baseOpts().scales.x,type:'linear',min:X0,max:X1,afterBuildTicks:ax=>{const d=new Date(X0);ax.ticks=[1,8,15,22,29].map(t=>({value:+new Date(d.getFullYear(),d.getMonth(),t)})).filter(t=>t.value<=X1)},ticks:{callback:v=>new Date(v).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}},y:{...baseOpts().scales.y,ticks:{callback:v=>(v>0?'+':'')+String(Math.round(v*10)/10).replace('.',',')+' %'}}}})})}}
+        scales:{x:{...baseOpts().scales.x,type:'linear',min:XD[0]-(XD.length>1?(XD[XD.length-1]-XD[0])*.04:864e5),max:XD[XD.length-1]+(XD.length>1?(XD[XD.length-1]-XD[0])*.04:864e5),afterBuildTicks:ax=>{ax.ticks=XD.map(v=>({value:v}))},ticks:{callback:v=>new Date(v).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}},y:{...baseOpts().scales.y,ticks:{callback:v=>(v>0?'+':'')+String(Math.round(v*10)/10).replace('.',',')+' %'}}}})})}}
 function rDepotView(){rDepot();rPerf();legendsBelow();
   const e=$('#dpEmpty'),none=$('#wDepot').hidden&&$('#wPerf').hidden;e.hidden=!none;
   if(none)e.innerHTML=`<h2>Noch keine Depotdaten</h2><p class="desc">Öffne den <b>Transaktionsexport</b> von Trade Republic (Backup › Öffnen …), dann erscheinen hier Positionen, Sparplan und Rendite.</p>${trHowHtml()}`}
@@ -5130,7 +5130,8 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
-  ['1.51','Monatsachse in festen Wochenschritten','Die Zeitachse im Diagramm „Kaufkurs im Monat“ zeigt jetzt immer den 1., 8., 15., 22. und 29. des Monats.'],
+  ['1.52','Monatsachse an den Kaufdaten','Die Zeitachse im Diagramm „Kaufkurs im Monat“ ist jetzt mit den Kaufdaten beschriftet und endet beim letzten Kauf.'],
+  ['1.51','Monatsachse an den Kaufdaten','Die Zeitachse im Diagramm „Kaufkurs im Monat“ ist jetzt mit den Kaufdaten beschriftet und endet beim letzten Kauf.'],
   ['1.50','Kursverlauf im Monatsfenster','Im Fenster „Käufe …“ (Säule bei Käufe je Monat antippen) zeigt ein Diagramm, wie sich deine Kaufkurse im Monat entwickelt haben – je Position ab dem ersten Kauf bei ±0 %.'],
   ['1.49','Ø Kaufkurs: Achse wieder eng','Das Diagramm „Ø Kaufkurs und Kurs heute“ zeigt wieder nur den Bereich deiner Werte in runden Schritten.'],
   ['1.48','Käufe je Monat antippen, Ø Kaufkurs lesbarer','Ein Klick auf eine Säule bei „Käufe je Monat“ zeigt die einzelnen Käufe des Monats. „Ø Kaufkurs und Kurs heute“ zoomt jetzt auf den Bereich deiner Werte statt immer ab −100 %.'],
