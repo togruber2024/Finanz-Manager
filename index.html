@@ -1188,6 +1188,10 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 @media (max-width:600px){.rf-r>.rf-btns{grid-column:1/-1;justify-self:end}}
 .ph-rf{margin-bottom:10px}.ph-rf b{color:var(--ui,#2f5e9e)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ph-rf b{color:var(--ui-t)}
+html.ipad-pwa body{padding-top:env(safe-area-inset-top)}
+html.ipad-pwa .sb-strip{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--surface);z-index:9999;pointer-events:none}
+html.ipad-pwa header.top{top:env(safe-area-inset-top)}html.ipad-pwa .subnav{top:calc(var(--hdr-h,57px) + env(safe-area-inset-top))}html.ipad-pwa .cu-banner{top:calc(57px + env(safe-area-inset-top))}
+html.ipad-pwa .sb-strip:empty{display:block}
 
 </style>
 </head>
@@ -1694,7 +1698,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 163; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 164; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1959,6 +1963,10 @@ function deltaTxt(cur,prev,goodUp=true,suffix='ggü. Vorjahreszeitraum'){
 // ---------- iPhone: schlanke Startseite für unterwegs (wie die abgespeckte iPhone-Ansicht des Classroom-Managers) ----------
 // iPhone als App vom Home-Bildschirm: Platz für den Home-Balken unten (wie im Classroom-Manager)
 if(/iPhone|iPod/.test(navigator.userAgent)&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches))document.documentElement.classList.add('ios-pwa');
+// iPad als Home-Bildschirm-App: Inhalt bis unter die Statusleiste ziehen und dort einen festen Streifen zeigen (kein Glas-/Unschärfe-Effekt beim Scrollen)
+if((/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)){
+  const vp=document.querySelector('meta[name=viewport]');if(vp&&!/viewport-fit/.test(vp.content))vp.content+=', viewport-fit=cover';
+  document.documentElement.classList.add('ipad-pwa');const sb=document.createElement('div');sb.className='sb-strip';sb.setAttribute('aria-hidden','true');document.body.prepend(sb)}
 const isPhone=()=>matchMedia('(max-width:700px)').matches;
 function rPhoneHome(CUR){
   let el=$('#phHome');
@@ -5229,6 +5237,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.64','Fester Streifen unter der Statusleiste (iPad)','Als App vom Home-Bildschirm zeigt das iPad unter Uhrzeit und Akku jetzt einen festen Streifen – der Inhalt scheint beim Scrollen nicht mehr milchig durch, auch ohne „Transparenz reduzieren“.'],
   ['1.63','Kurs-Schlüssel im Backup','Der API-Ninjas-Schlüssel für „Kurse abrufen“ wird jetzt mit deinen Daten im Backup gespeichert. Nach dem Wiederherstellen auf iPad oder iPhone ist er gleich da.'],
   ['1.62','Erstattungen: auch spätere Buchungen','Beim Zuordnen schlägt die App jetzt auch Ausgaben vor, die erst nach der Erstattung gebucht wurden (bis 1 Monat danach) – z. B. wenn die Eltern vorab gezahlt haben.'],
   ['1.61','Bereich „Erstattungen“','Unter Buchungen › „Erstattungen“ siehst du alle Beträge, die du zurückbekommen hast: noch zuzuordnende mit Knopf „Zuordnen“, offene Auslagen („A“) und erledigte Zuordnungen, die du dort auch wieder lösen kannst. Gutschriften ohne Bezug (z. B. Beihilfe) markierst du mit „Passt so“. Neue Beträge trägst du direkt oben ein. Auf dem iPhone zeigt die Startseite einen Hinweis, wenn etwas offen ist.'],
