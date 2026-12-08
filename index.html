@@ -2922,7 +2922,7 @@ async function qFetch(onlyBtc){
       else{const j=await nin('etf?isin='+id);if(!j||j.price==null)throw new Error('nicht gefunden');const L=j.listings||[];const l=L.find(x=>x.ticker===j.etf_ticker)||L[0]||{};o.raw=j.price;o.cur=l.currency||'EUR';o.eur=await toEur(j.price,o.cur);o.src='API Ninjas ('+(j.etf_ticker||'')+(l.exchange?' · '+l.exchange:'')+')'}
       if(o.eur==null)throw new Error('Währung '+o.cur+' nicht umrechenbar');
       o.eur=Math.round(o.eur*10000)/10000;o.d=o.d||today();
-      {const lo=id==='BTC'?0.3:0.6,hi=id==='BTC'?3:1.6;o.ok=!o.ref||(o.eur/o.ref>lo&&o.eur/o.ref<hi)}}
+      {const wide=id==='BTC'||qIsStock(p),lo=wide?0.3:0.6,hi=wide?3.5:1.6;o.ok=!o.ref||(o.eur/o.ref>lo&&o.eur/o.ref<hi)}}
     catch(e){o.err=o.err||e.message;if(/api key/i.test(o.err))keyErr=o.err}
     res.push(o)}
   qResultDialog(res,keyErr)}
