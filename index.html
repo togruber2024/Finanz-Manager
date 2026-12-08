@@ -1702,7 +1702,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 178; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 179; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2716,18 +2716,18 @@ function rProj(start){
   for(let m=1;m<=yrs*12;m++){v=v*(1+mr)+rate;inv+=rate;if(m%12===0){pts.push(v);invp.push(inv)}if(hit===null&&goal&&v>=goal)hit=m}
   if(hit===null&&goal&&rate+start*mr>0){let vv=v,m=yrs*12;while(vv<goal&&m<1200){vv=vv*(1+mr)+rate;m++}if(vv>=goal)hit=m}
   const realV=v/Math.pow(1+inf,yrs);
-  $('#pOut').innerHTML=`Nach <b>${yrs} Jahren</b>: <b>${fmt0(v)}</b> (davon eingezahlt ${fmt0(inv)}, Erträge ${fmt0(v-inv)}).${inf?` In heutiger Kaufkraft: <b>${fmt0(realV)}</b>.`:''}`+(goal?` Ziel ${fmt0(goal)} ${hit?`erreicht nach ca. <b>${(hit/12).toLocaleString('de-DE',{maximumFractionDigits:1})} Jahren</b>`:'nicht in Sicht'}.`:'')+` <span class="small">Modellrechnung, keine Anlageberatung.</span>`;
+  $('#pOut').innerHTML=`Nach <b>${yrs} Jahren</b>: <b>${fmt0(v)}</b> (davon eingezahlt ${fmt0(inv)}, Erträge ${fmt0(v-inv)}).${inf?` In heutiger Kaufkraft: <b>${fmt0(realV)}</b>.`:''}`+(goal&&goal<=start?` Ziel ${fmt0(goal)} ist schon erreicht – heute ${fmt0(start)}.`:goal?` Ziel ${fmt0(goal)} ${hit?`erreicht nach ca. <b>${(hit/12).toLocaleString('de-DE',{maximumFractionDigits:1})} Jahren</b>`:'nicht in Sicht'}.`:'')+` <span class="small">Modellrechnung, keine Anlageberatung.</span>`;
   // Diagramm: bis zum eingestellten Zeitraum – oder bis das Ziel erreicht ist, falls das später ist (max. 50 Jahre)
-  const y0=new Date().getFullYear(),cy=Math.min(50,Math.max(yrs,hit?Math.ceil(hit/12):0));const P=[{x:y0,y:start}],I=[{x:y0,y:start}];
+  const y0=new Date().getFullYear(),cy0=Math.min(50,Math.max(yrs,hit?Math.ceil(hit/12):0)),stp=cy0>20?5:cy0>10?2:1,cy=Math.ceil(cy0/stp)*stp;const P=[{x:y0,y:start}],I=[{x:y0,y:start}];
   {let vv=start,ii=start;for(let m=1;m<=cy*12;m++){vv=vv*(1+mr)+rate;ii+=rate;if(m%12===0){P.push({x:y0+m/12,y:Math.round(vv)});I.push({x:y0+m/12,y:Math.round(ii)})}}}
   const hy=hit?y0+hit/12:null,b=baseOpts();
   chart('cProj',{type:'line',data:{datasets:[
     {label:'Vermögen',data:P,borderColor:css('--s1'),backgroundColor:css('--s1'),borderWidth:2,pointRadius:P.map(q=>q.x-y0>yrs?0:2)},
     ...(inf?[{label:'Kaufkraft heute',data:P.map(q=>({x:q.x,y:Math.round(q.y/Math.pow(1+inf,q.x-y0))})),borderColor:css('--s1'),borderDash:[2,3],borderWidth:1.5,pointRadius:0}]:[]),
     {label:'Eingezahlt',data:I,borderColor:css('--ink-2'),borderDash:[4,3],borderWidth:2,pointRadius:0},
-    ...(goal?[{label:'Ziel '+fmt0(goal),data:[{x:y0,y:goal},{x:y0+cy,y:goal}],borderColor:'#d38a1f',borderDash:[6,4],borderWidth:1.5,pointRadius:0}]:[]),
-    ...(hy&&hy<=y0+cy?[{label:'Ziel erreicht '+(Math.round((hy)*10)/10).toLocaleString('de-DE'),data:[{x:hy,y:goal}],borderColor:'#d38a1f',backgroundColor:'#d38a1f',pointRadius:6,pointHoverRadius:8,showLine:false}]:[])]},
-    options:baseOpts({scales:{...b.scales,x:{...b.scales.x,type:'linear',min:y0,max:y0+cy,ticks:{...(b.scales.x.ticks||{}),stepSize:cy>20?5:cy>10?2:1,callback:v=>Number.isInteger(v)&&(v-y0)%(cy>20?5:cy>10?2:1)===0?String(v):''}}},
+    ...(goal>start?[{label:'Ziel '+fmt0(goal),data:[{x:y0,y:goal},{x:y0+cy,y:goal}],borderColor:'#d38a1f',borderDash:[6,4],borderWidth:1.5,pointRadius:0}]:[]),
+    ...(goal>start&&hy&&hy<=y0+cy?[{label:'Ziel erreicht '+(Math.round((hy)*10)/10).toLocaleString('de-DE'),data:[{x:hy,y:goal}],borderColor:'#d38a1f',backgroundColor:'#d38a1f',pointRadius:6,pointHoverRadius:8,showLine:false}]:[])]},
+    options:baseOpts({scales:{...b.scales,x:{...b.scales.x,type:'linear',min:y0,max:y0+cy,ticks:{...(b.scales.x.ticks||{}),callback:v=>String(Math.round(v))},afterBuildTicks:ax=>{const t=[];for(let x=y0;x<=y0+cy;x+=stp)t.push({value:x});ax.ticks=t}}},
       plugins:{...b.plugins,tooltip:{...b.plugins.tooltip,callbacks:{...(b.plugins.tooltip.callbacks||{}),title:it=>{const x=it[0].parsed.x;return Number.isInteger(x)?String(x):'≈ '+Math.floor(x)+' ('+(Math.round((x-y0)*10)/10).toLocaleString('de-DE')+' Jahre)'},label:c=>' '+c.dataset.label.replace(/^Ziel erreicht.*/,'Ziel erreicht')+': '+fmt0(c.parsed.y)}}}})});
 }
 function projLock(){try{return localStorage.getItem('fm-proj-lock')==='years'?'years':'goal'}catch(e){return 'goal'}}
@@ -5390,6 +5390,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.79','Prognose: Achse bis zum letzten Jahr beschriftet','Das Prognose-Diagramm endet jetzt immer bei einer beschrifteten Jahreszahl. Ein Ziel unter dem heutigen Vermögen wird als „schon erreicht“ angezeigt.'],
   ['1.78','Prognose: Jahre oder Ziel festhalten','Neben „Jahre“ und „Ziel“ steht ein Schloss. Ist das Ziel fest, rechnet die App aus, wie viele Jahre es dauert; sind die Jahre fest, wie viel du dann hast. Tippst du in das berechnete Feld, wird es zum festen.'],
   ['1.77','Prognose zeigt das Ziel','Im Prognose-Diagramm steht jetzt eine Ziellinie, und ein Punkt markiert, wann das Ziel erreicht ist. Liegt das Ziel hinter dem eingestellten Zeitraum, reicht das Diagramm bis dahin.'],
   ['1.76','Prognose: Jahre wirken wieder','Im Vermögen-Reiter rechnet die Prognose jetzt wirklich mit der eingegebenen Anzahl Jahre (vorher immer 10).'],
