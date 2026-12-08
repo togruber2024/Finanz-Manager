@@ -688,6 +688,12 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   .subnav{top:0}
   .cu-banner{top:0}
 }
+/* 1.81: Auf dem iPad (Touch) muss die Kopfzeile oben kleben – sonst legt iPadOS 26 einen Glas-/Unschärfe-Effekt über die Statusleiste. Der Classroom-Manager hat dafür eine sticky Kopfzeile. */
+@media (min-width:701px) and (pointer:coarse){
+  header.top{position:sticky;top:0}
+  .subnav{top:var(--hdr-h,86px)}
+  .cu-banner{top:var(--hdr-h,86px)}
+}
 /* Markenzeile wie im Classroom-Manager */
 .top-inner .brand{display:flex;align-items:center;gap:13px}
 .brand-text{display:flex;flex-direction:column;min-width:0}
@@ -1703,7 +1709,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 180; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 181; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5394,6 +5400,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.81','iPad: Kopfzeile bleibt oben','Auf dem iPad bleibt die Kopfzeile beim Scrollen oben stehen. Dadurch übernimmt iPadOS ihre Farbe für die Statusleiste, statt sie unscharf zu zeichnen – wie im Classroom-Manager.'],
   ['1.80','Statusleiste am iPad','Die Farbe der Statusleiste ist jetzt fest hinterlegt – Weiß im hellen, Dunkelgrau im dunklen Modus – und wird nicht mehr beim Start überschrieben.'],
   ['1.79','Prognose: Achse bis zum letzten Jahr beschriftet','Das Prognose-Diagramm endet jetzt immer bei einer beschrifteten Jahreszahl. Ein Ziel unter dem heutigen Vermögen wird als „schon erreicht“ angezeigt.'],
   ['1.78','Prognose: Jahre oder Ziel festhalten','Neben „Jahre“ und „Ziel“ steht ein Schloss. Ist das Ziel fest, rechnet die App aus, wie viele Jahre es dauert; sind die Jahre fest, wie viel du dann hast. Tippst du in das berechnete Feld, wird es zum festen.'],
