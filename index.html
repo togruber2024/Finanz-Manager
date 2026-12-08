@@ -1168,7 +1168,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
     <button data-g="ana" data-s="Analysen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Auswertungen</span></button>
     <button data-g="pay" data-s="Gehalt"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Gehalt & Steuer</span></button>
     <button data-g="wealth" data-s="Vermögen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Vermögen</span></button>
-    <button data-g="depot" data-s="Depot"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></svg><span>Depot</span></button>
+    <button data-g="depot" data-s="Depot"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3.2a9 9 0 1 0 10.8 10.8a1 1 0 0 0 -1 -1h-6.8a2 2 0 0 1 -2 -2v-7a.9 .9 0 0 0 -1 -.8"/><path d="M15 3.5a9 9 0 0 1 5.5 5.5h-4.5a1 1 0 0 1 -1 -1v-4.5"/></svg><span>Depot</span></button>
   </nav>
   <input type="file" id="anyFile" multiple hidden accept=".pdf,.csv,.CSV,.html,.htm,.json,.xlsx,application/pdf,text/csv,text/html,application/json,image/*">
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
@@ -1654,7 +1654,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 139; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 140; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5062,6 +5062,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.40','Neues Depot-Symbol','Das Symbol des Depot-Reiters ist jetzt ein sauberes Tortendiagramm.'],
   ['1.39','Legenden einheitlich unten','Im Depot stehen die Legenden jetzt auch nach dem Wechsel des Zeitraums unter den Diagrammen.'],
   ['1.38','Zeiträume im Depot','Im Reiter „Depot“ wählst du oben den Zeitraum (1M, 6M, YTD, 1J, 3J, Max). Kennzahlen, Rendite und die Diagramme richten sich danach; die Auswahl wird gemerkt.'],
   ['1.37','Kurse auch für Finanzfluss-Positionen','Beim Kurse-Abruf ordnet die App eingefügte Finanzfluss-Positionen ohne ISIN jetzt über den Namen den Trade-Republic-Positionen zu.'],
