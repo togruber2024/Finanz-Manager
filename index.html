@@ -1651,7 +1651,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 136; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 137; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2888,6 +2888,9 @@ function depotData(){
   const C=S.trx?trCalc():null;let D=S.wealth.depot;
   if((!D||!D.items||!D.items.length)&&C&&C.items.length)D={date:C.last,items:C.items,total:r2(C.items.reduce((a,p)=>a+p.value,0)),tr:true};
   if(!D||!D.items||!D.items.length)return {C,D:null};
+  if(C&&!D.tr){const nz=s=>dpShort(s).toLowerCase().replace(/[^a-z0-9]/g,'');const used=new Set(D.items.map(p=>p.isin).filter(Boolean));
+    D={...D,items:D.items.map(p=>{if(p.isin)return p;const a=nz(p.name);const q=C.items.find(x=>!used.has(x.isin||x.name)&&a&&nz(x.name)&&(nz(x.name)===a||a.startsWith(nz(x.name))||nz(x.name).startsWith(a)))||(/bitcoin|krypto/i.test(p.name+p.type)?C.items.find(x=>/bitcoin/i.test(x.name)):null);
+      if(!q)return p;used.add(q.isin||q.name);return q.isin?{...p,isin:q.isin}:p})}}
   if(C&&!D.tr)D={...D,items:D.items.map(p=>{const q=C.items.find(x=>x.isin&&x.isin===p.isin);return q?{...p,cost:p.cost??q.cost,trCost:q.cost,trQty:q.qty}:p})};
   const Q=S.quotes||{};let qn=0,qd='';
   if(Object.keys(Q).length){D={...D,items:D.items.map(p=>{const q=Q[qId(p)];if(!q||!p.qty||(!D.tr&&q.d<D.date)||(p.priceD&&q.d<p.priceD))return p;qn++;if(q.d>qd)qd=q.d;return {...p,price:q.p,value:r2(p.qty*q.p),qd:q.d,qsrc:q.src}})};
@@ -5029,6 +5032,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.37','Kurse auch für Finanzfluss-Positionen','Beim Kurse-Abruf ordnet die App eingefügte Finanzfluss-Positionen ohne ISIN jetzt über den Namen den Trade-Republic-Positionen zu.'],
   ['1.36','Kurse abrufen','Im Reiter „Depot“ holt der Knopf „Kurse abrufen“ aktuelle Kurse: Bitcoin von CoinGecko, ETFs und Aktien von API Ninjas (kostenloser Schlüssel, bleibt nur auf deinem Gerät). Vor dem Übernehmen siehst du alle Kurse und kannst fehlende von Hand eintragen.'],
   ['1.35','Depot als eigener Reiter','Depot und Rendite haben jetzt oben einen eigenen Reiter neben „Vermögen“. Nach dem Öffnen des Trade-Republic-Exports springt die App direkt dorthin.'],
   ['1.34','Depot mit Diagrammen','Die Depot-Karte zeigt jetzt – wie bei Finanzfluss – Kennzahlen-Kacheln, einen Ring mit der Aufteilung, Gewinn je Position, „Eingezahlt und Wert“ über die Zeit, Käufe je Monat und Ø Kaufkurs gegenüber dem Kurs heute. Ein Tipp auf eine Position (oder ein Stück im Diagramm) öffnet die Detailansicht mit Kennzahlen, allen Kaufkursen als Punkte, dem aufsummierten Investment und allen Transaktionen nach Jahren.'],
