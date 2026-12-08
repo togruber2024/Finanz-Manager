@@ -1156,6 +1156,20 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 .dpr{display:flex;align-items:center;gap:10px;margin:16px 0 8px;flex-wrap:wrap}.dpr .chip{padding:4px 12px;font-size:13px}
 .grid.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.dpr-n{margin:6px 0 14px}
 @media (max-width:700px){.grid.g5{grid-template-columns:1fr 1fr!important}.dpr .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.dpr .chip{flex-shrink:0}}
+@media (max-width:700px){
+  .ph-pill.pp{flex-direction:column;align-items:stretch;justify-content:center;gap:4px;padding:0 12px}
+  .ph-pill.pp .pp-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;overflow:hidden}
+  .ph-pill.pp .pp-m{font-size:14px;font-weight:600}
+  .ph-pill.pp .pp-r{font-size:12px;font-weight:600;color:var(--ui,#3a5f99);white-space:nowrap}
+  .ph-pill.pp .pp-t{display:block;height:5px;border-radius:3px;background:var(--surface);overflow:hidden}
+  .ph-pill.pp .pp-t b{display:block;height:100%;border-radius:3px}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ph-pill.pp .pp-t{background:var(--page)}
+}
+@media (max-width:390px){.ph-pill.pp .pp-m{font-size:13px}.ph-pill.pp .pp-r{font-size:11px}}
+@media (max-width:700px){.ph-pill.pp .pp-row span{flex:none;overflow:visible}
+  :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ph-pill.pp .pp-r{color:var(--ui-t)}}
+@media (max-width:700px){.ph-pill.pp .pp-r{font-size:11.5px!important;letter-spacing:-.1px}.ph-pill.pp .pp-m{font-size:13.5px!important}.ph-pill.pp{padding:0 10px!important}.ph-pill.pp .pp-row{gap:6px}}
+@media (max-width:385px){.ph-pill.pp .pp-m{display:none}.ph-pill.pp .pp-row{justify-content:center}}
 
 </style>
 </head>
@@ -1654,7 +1668,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 140; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 141; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1842,8 +1856,15 @@ addEventListener('resize',closeTabMenu);
 // iPhone: Monats-Pille oben links (wie die Klassen-Pille im Classroom-Manager) – aktueller Monat und bisher ausgegeben; Tipp öffnet den Monat
 function rPill(){let p=$('#phPill');if(!p){p=document.createElement('button');p.type='button';p.id='phPill';p.className='ph-pill';p.title='Aktuellen Monat öffnen';$('.top-inner .brand').after(p);
     p.onclick=()=>{CUR_M=NOW_YM;show('month')}}
-  const o=(agg().months||{})[NOW_YM];const ex=o?o.exp:0;
-  p.innerHTML=`<span>${MNL[+NOW_YM.slice(5)-1].slice(0,3)}</span><small class="pvd">${fmt0(ex)}</small>`;}
+  const B=pillBudget();const mn=MNL[+NOW_YM.slice(5)-1];
+  if(!B.ref){p.classList.remove('pp');p.innerHTML=`<span>${mn.slice(0,3)}</span><small class="pvd">${fmt0(B.used)}</small>`;return}
+  const r=B.used/B.ref,left=B.ref-B.used,col=r>1?'var(--crit)':r>.9?'var(--warn)':'var(--ui,#3a5f99)';
+  p.classList.add('pp');p.title=`${mn}: ${fmt0(B.used)} von ${fmt0(B.ref)} ausgegeben (${B.src})`;
+  p.innerHTML=`<span class="pp-row"><span class="pp-m">${mn.slice(0,3)}</span><span class="pp-r pvd"${r>1?' style="color:var(--crit)"':''}>${left>=0?fmt0(left)+' frei':fmt0(-left)+' drüber'}</span></span><i class="pp-t"><b style="width:${Math.min(100,Math.round(r*100))}%;background:${col}"></b></i>`;}
+// Monatsrahmen für die Pille: Summe der Budgets (falls gesetzt) – sonst Ø Ausgaben der letzten 12 abgeschlossenen Monate
+function pillBudget(){const A=agg();const o=(A.months||{})[NOW_YM]||{cats:{},exp:0};const Bd=S.budgets||{};const ks=Object.keys(Bd).filter(k=>+Bd[k]>0);
+  if(ks.length)return {ref:sum(ks.map(k=>+Bd[k])),used:sum(ks.map(k=>(o.cats||{})[k]||0)),src:'Summe deiner Budgets'};
+  const l=(A.list||[]).filter(x=>x.complete).slice(-12);return {ref:l.length>=3?Math.round(avg(l.map(x=>x.exp))):0,used:o.exp||0,src:'Ø Ausgaben der letzten 12 Monate'}}
 function show(v){
   if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
   $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
@@ -5062,6 +5083,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.41','Monatsrahmen oben links','Auf dem iPhone zeigt die Pille oben links jetzt, wie viel im Monat noch frei ist – mit Balken. Der Rahmen ist die Summe deiner Budgets oder, ohne Budgets, dein Durchschnitt der letzten 12 Monate. Ab 90 % wird der Balken gelb, darüber rot.'],
   ['1.40','Neues Depot-Symbol','Das Symbol des Depot-Reiters ist jetzt ein sauberes Tortendiagramm.'],
   ['1.39','Legenden einheitlich unten','Im Depot stehen die Legenden jetzt auch nach dem Wechsel des Zeitraums unter den Diagrammen.'],
   ['1.38','Zeiträume im Depot','Im Reiter „Depot“ wählst du oben den Zeitraum (1M, 6M, YTD, 1J, 3J, Max). Kennzahlen, Rendite und die Diagramme richten sich danach; die Auswahl wird gemerkt.'],
