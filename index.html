@@ -1070,6 +1070,12 @@ html.ph-home:not(.ph-all) #ovGiro:not(:has(.spendcard)){display:none!important}
 .taxtbl td{white-space:nowrap}
 .tax-src{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--ui-pale);color:var(--ui);font-size:10.5px;font-weight:650;vertical-align:1px}
 .up-good{color:var(--good-ink)}
+/* iPhone als App: Fenster-Knöpfe über dem Home-Balken (Abstand wie in der Navileiste) */
+@media (max-width:540px){
+  html.ios-pwa .dlg-actions{padding-bottom:34px!important}
+  html.ios-pwa #dlgForm::after{height:40px}
+  .dlg-actions{padding-bottom:max(18px,calc(12px + env(safe-area-inset-bottom)))}
+}
 
 </style>
 </head>
@@ -1559,7 +1565,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 119; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 120; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4437,6 +4443,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.20','Fenster am iPhone','Die Knöpfe unten in Fenstern (z. B. Excel / Drucken beim Steuerjahr) sitzen am iPhone jetzt mit genug Abstand über dem Home-Balken.'],
   ['1.19','Steuer laut Bescheid','Steuerbescheide, Bescheidprüfungen und ELSTER-Kopien (PDF) lassen sich jetzt ins Fenster ziehen. Unter „Gehalt & Steuer“ zeigt die Tabelle der Steuerjahre dann Bruttolohn, einbehaltene Lohnsteuer, die tatsächlich gezahlte (festgesetzte) Steuer, Erstattung, echten Steuersatz und Werbungskosten. Abweichungen zur eingetragenen Erstattung werden gemeldet.'],
   ['1.18','Feste Größe am iPhone','Die App lässt sich am iPhone nicht mehr verkleinern oder seitlich verschieben (wie der Classroom-Manager). Zu breite Tabellen im Rückblick scrollen jetzt für sich, lange Bezeichnungen werden gekürzt.'],
   ['1.17','Monats-Pille','Am iPhone steht oben neben dem App-Symbol jetzt der aktuelle Monat mit dem bisher ausgegebenen Betrag (z. B. „Dez 206 €“) als graue Pille – wie die Klassen-Pille im Classroom-Manager. Ein Tipp öffnet den Monat. Damit Platz ist, zeigt „Backup“ am iPhone nur noch den Pfeil ⬇.'],
