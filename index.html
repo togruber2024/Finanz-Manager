@@ -1596,7 +1596,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 126; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 127; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2587,6 +2587,7 @@ function wealthDialog(date){
 $('#wNew').onclick=()=>wealthDialog();
 $('#pMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-pmode',e.target.value)}catch(x){}rPay()});
 $('#pYears').addEventListener('click',e=>{const b=e.target.closest('[data-py]');if(b){PAY_Y=b.dataset.py;rPay()}});
+$('#pYears').addEventListener('change',e=>{if(e.target.name==='pBes'){try{localStorage.setItem('finanz-manager-pbes',e.target.value)}catch(_){}rPay()}});
 $('#wMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-wmode',e.target.value)}catch(x){}rWealth()});
 $('#wTbl').addEventListener('click',e=>{const b=e.target.closest('[data-wedit]');if(b)wealthDialog(b.dataset.wedit)});
 
@@ -2826,12 +2827,15 @@ function showSlip(ym){
 let PAY_Y=null;
 // Jahr aus den Abrechnungen: jeder Monat übernimmt die zuletzt gültige Abrechnung (sie kommt nur bei Änderungen)
 function payYear(y,P){
-  const last=y<String(new Date().getFullYear())?12:new Date().getMonth()+1; let n=0,brutto=0,net=0,lst=0,kst=0;
+  const last=y<String(new Date().getFullYear())?12:new Date().getMonth()+1; let n=0,brutto=0,net=0,lst=0,kst=0,extra=0;
   for(let m=1;m<=last;m++){const ym=y+'-'+String(m).padStart(2,'0');const s=P.filter(x=>x.ym<=ym).pop();if(!s)continue;
-    const rows=s.rows||[], g=slipVal(s,/Gesamtbrutto/)||0, nt=slipVal(s,/Nettobez/)||0;if(!g)continue;n++;brutto+=g;net+=nt;
+    const rows=s.rows||[], sb=(s.sums||[]).find(x=>/Stpfl\.? ?Brutto/.test(x.label));
+    const g=(sb&&sb.monat)||slipVal(s,/Gesamtbrutto/)||0;if(!g)continue;
+    const nt=slipVal(s,/Überweisung|Uberweisung/)??slipVal(s,/Nettobez/)??0;n++;brutto+=g;net+=nt;
     lst+=-rows.filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0);
     kst+=-rows.filter(r=>/Kirchen|Solid|^Soli/i.test(r.label)).reduce((a,r)=>a+(r.monat||0),0)}
-  return {n,brutto,net,lst,kst,oth:Math.max(0,brutto-net-lst-kst)};
+  const rest=brutto-net-lst-kst; if(rest<0)extra=-rest;
+  return {n,brutto,net,lst,kst,oth:Math.max(0,rest),extra};
 }
 function rPay(){rMisc();
   const P=Object.values(S.payslips||{}).sort((a,b)=>a.ym.localeCompare(b.ym));
@@ -2850,12 +2854,25 @@ function rPay(){rMisc();
     const ys=[...new Set(P.map(s=>s.ym.slice(0,4)))]; const nowY=String(new Date().getFullYear()); if(!ys.includes(nowY)&&P.some(s=>s.ym<nowY))ys.push(nowY); ys.sort();
     if(!PAY_Y||!ys.includes(PAY_Y))PAY_Y=ys[ys.length-1];
     $('#pYears').innerHTML=ys.map(y=>`<button type="button" class="chip ${y===PAY_Y?'on':''}" data-py="${y}">${y}</button>`).join('');
-    const Y=payYear(PAY_Y,P); const cols=[css('--s3'),css('--s8'),css('--s5')||'#f0a03a',css('--s2')];
-    const parts=[['Netto',Y.net],['Lohnsteuer',Y.lst],['Kirchensteuer & Soli',Y.kst],['Sonstige Abzüge',Y.oth]].map((p,i)=>[...p,cols[i]]).filter(p=>p[1]>0.5);
-    $('#pChartDesc').textContent=`Gesamtbrutto ${fmt0(Y.brutto)} in ${Y.n} Monat${Y.n===1?'':'en'} ${PAY_Y}${PAY_Y===String(new Date().getFullYear())?' (bisher)':''} – laufende Bezüge laut den Abrechnungen, ohne Nachzahlungen`;
-    $('#lgPay').innerHTML=parts.map(p=>`<span><i class="sw" style="background:${p[2]}"></i>${p[0]} <b>${fmt0(p[1])}</b> <span class="muted">${pct(p[1]/Y.brutto,1)}</span></span>`).join('');
+    const doc=(S.taxDocs||{})[PAY_Y], ref=S.taxes[PAY_Y], canB=!!(doc&&doc.brutto!=null&&doc.abzug!=null&&ref!=null);
+    let PB=false;try{PB=localStorage.getItem('finanz-manager-pbes')==='1'}catch(e){} if(!canB)PB=false;
+    $('#pYears').innerHTML+=canB?`<span class="seg seg-sm" id="pBes" style="margin-left:auto"><label><input type="radio" name="pBes" value="0" ${PB?'':'checked'}><span>Abrechnungen</span></label><label><input type="radio" name="pBes" value="1" ${PB?'checked':''}><span>nach Bescheid</span></label></span>`:'';
+    const cols={n:css('--s3'),l:css('--s8'),k:css('--s5')||'#f0a03a',o:css('--s2'),e:'#86d9bb'};
+    let parts,base,desc;
+    if(PB){const R=taxReal(PAY_Y);const M=doc.joint&&doc.me?doc.me:null;
+      const bru=M?M.brutto:doc.brutto, abz=M?(M.abzug||0):doc.abzug, rf=M?(taxMine(PAY_Y)?.erstW??0):ref;
+      const fin=abz-rf;base=bru;
+      parts=[['Netto',bru-abz,cols.n],['Steuer endgültig',fin,cols.l],[rf>=0?'Erstattung (zurück)':'Nachzahlung',Math.abs(rf),rf>=0?cols.e:cols.k]];
+      if(rf<0){parts[0][1]-=Math.abs(rf);parts[1][1]=abz}
+      desc=`Bruttoarbeitslohn ${fmt0(bru)} laut ${doc.src==='ELSTER'?'ELSTER':'Bescheid'}${M?' (dein Anteil)':''}: einbehalten ${fmt0(abz)}, ${rf>=0?'davon '+fmt0(rf)+' zurück':'dazu '+fmt0(-rf)+' Nachzahlung'} – Steuer endgültig ${fmt0(fin)} (${pct(fin/bru,1)})`;
+    } else {const Y=payYear(PAY_Y,P);base=Y.net+Y.lst+Y.kst+Y.oth;
+      parts=[['Netto (überwiesen)',Y.net,cols.n],['Lohnsteuer',Y.lst,cols.l],['Kirchensteuer & Soli',Y.kst,cols.k],['Sonstige Abzüge',Y.oth,cols.o]];
+      desc=`Steuerpfl. Brutto ${fmt0(Y.brutto)} in ${Y.n} Monat${Y.n===1?'':'en'} ${PAY_Y}${PAY_Y===String(new Date().getFullYear())?' (bisher)':''} laut den Abrechnungen${Y.extra>0.5?` · überwiesen enthält ${fmt0(Y.extra)} ohne Lohnsteuer (z. B. bruttounwirksame Beträge)`:''}${canB?' · „nach Bescheid“ zeigt, wie viel Steuer am Ende blieb':''}`}
+    parts=parts.filter(p=>p[1]>0.5);
+    $('#pChartDesc').textContent=desc;
+    $('#lgPay').innerHTML=parts.map(p=>`<span><i class="sw" style="background:${p[2]}"></i>${p[0]} <b>${fmt0(p[1])}</b> <span class="muted">${pct(p[1]/base,1)}</span></span>`).join('');
     chart('cPay',{type:'doughnut',data:{labels:parts.map(p=>p[0]),datasets:[{data:parts.map(p=>r2(p[1])),backgroundColor:parts.map(p=>p[2]),borderColor:css('--surface'),borderWidth:2,hoverOffset:6}]},
-      options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.parsed)} (${pct(c.parsed/Y.brutto,1)})`}}}}});
+      options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.parsed)} (${pct(c.parsed/base,1)})`}}}}});
   } else {
   $('#pChartDesc').textContent='laufender Monat laut Abrechnung (ohne Nachzahlungen)';
   $('#lgPay').innerHTML='<span><i class="sw" style="background:var(--s1)"></i>Gesamtbrutto</span><span><i class="sw" style="background:var(--s3)"></i>Netto</span><span><i class="sw" style="background:var(--s8)"></i>Lohnsteuer</span>';
@@ -4566,6 +4583,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.27','Kreisdiagramm: vor und nach Bescheid','Das Kreisdiagramm beim Gehalt rechnet jetzt mit dem steuerpflichtigen Brutto und dem tatsächlich überwiesenen Betrag – die Anteile ergeben zusammen 100 %. Ist für das Jahr ein Bescheid abgelegt, schaltet „nach Bescheid“ um: Netto, endgültige Steuer und Erstattung – passend zu den Zahlen in „Steuerjahre“.'],
   ['1.26','Öffnen …','Im Backup-Menü heißt „Wiederherstellen …“ jetzt „Öffnen …“ und öffnet – wie am iPhone – immer die Dateiauswahl: Backup, Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung oder Steuerbescheid; die App erkennt die Art selbst.'],
   ['1.25','Mein Anteil · Datei öffnen','Bei einer Zusammenveranlagung zeigt der Nachbau oben „Mein Anteil“: eigener Bruttolohn, Werbungskosten, Einkünfte, einbehaltene Steuer und – geschätzt – der eigene Teil der Steuer und der Erstattung. In „Steuerjahre“ steht „ich: …“ unter den gemeinsamen Beträgen, die Karte „Steuerjahr“ zeigt deine eigenen Werte. Behoben: Steuerbescheide (Bescheidprüfung) wurden fälschlich als „zusammen“ markiert und der Bruttolohn verdoppelt – diese Jahre bitte einmal neu ablegen. Neu im Backup-Menü: „Datei öffnen …“ öffnet jede Datei – Backup, Kontoauszug (PDF/CSV), Gehaltsmitteilung oder Steuerbescheid.'],
   ['1.24','Steuerjahr mit Bescheid','Ist für ein Jahr ein Steuerbescheid oder eine ELSTER-Kopie abgelegt, zeigt „Steuerjahr“ Bruttoarbeitslohn, einbehaltene Lohnsteuer und anerkannte Werbungskosten daraus – auch wenn Gehaltsmitteilungen fehlen. Die Summe der „W“-Posten steht klein daneben.'],
