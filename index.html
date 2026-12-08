@@ -1671,7 +1671,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 154; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 155; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1811,6 +1811,9 @@ function eventsFor(ym){return (S.events||[]).filter(e=>e.ym===ym)}
 
 // ---------- Diagramme ----------
 const CH={};
+// Absicherung: Diagramme, die im Hintergrund (Fenster verdeckt/minimiert) gezeichnet wurden, beim Zurückkehren neu vermessen
+function chartsRefresh(){Object.values(CH).forEach(c=>{try{if(c.canvas&&c.canvas.isConnected){c.resize();c.update('none')}}catch(e){}})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(chartsRefresh,60)});addEventListener('focus',()=>setTimeout(chartsRefresh,60));addEventListener('pageshow',()=>setTimeout(chartsRefresh,60));
 function chart(id,cfg){
   if(CH[id]) CH[id].destroy();
   const el=document.getElementById(id); if(!el) return;
@@ -5142,6 +5145,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.55','Diagramme bleiben sichtbar','Kommt die App aus dem Hintergrund zurück, zeichnet sie alle Diagramme neu. So bleiben sie nicht mehr leer, wenn im Hintergrund aktualisiert wurde.'],
   ['1.54','Zwischen Monaten blättern','Im Fenster „Käufe …“ blätterst du mit ‹ › oder den Pfeiltasten ← → zum Vor- oder Folgemonat. Außerdem zeigt der Tooltip im Monatsdiagramm wieder alle Werte.'],
   ['1.53','Monatslinien laufen durch','Im Diagramm „Kaufkurs im Monat“ setzen die Linien den Verlauf bis zum Monatsanfang und -ende fort – berechnet aus dem letzten Kauf im Vormonat und dem ersten im Folgemonat.'],
   ['1.52','Monatsachse an den Kaufdaten','Die Zeitachse im Diagramm „Kaufkurs im Monat“ ist jetzt mit den Kaufdaten beschriftet und endet beim letzten Kauf.'],
