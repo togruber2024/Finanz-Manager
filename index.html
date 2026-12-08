@@ -1153,6 +1153,9 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 
 .qtbl{width:100%;border-collapse:collapse;font-size:13px}.qtbl td,.qtbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.qtbl .num{text-align:right}
 @media(max-width:600px){.qtbl th:nth-child(2),.qtbl td:nth-child(2){display:none}.qtbl input[name^=q]{width:84px!important}.qtbl td:first-child{min-width:110px}}
+.dpr{display:flex;align-items:center;gap:10px;margin:16px 0 8px;flex-wrap:wrap}.dpr .chip{padding:4px 12px;font-size:13px}
+.grid.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.dpr-n{margin:6px 0 14px}
+@media (max-width:700px){.grid.g5{grid-template-columns:1fr 1fr!important}.dpr .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.dpr .chip{flex-shrink:0}}
 
 </style>
 </head>
@@ -1651,7 +1654,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 137; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 138; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2640,7 +2643,7 @@ function wealthDialog(date){
       save();render();toast('Gespeichert')}]]);
 }
 $('#wNew').onclick=()=>wealthDialog();
-$('#wFF').onclick=()=>ffPasteDialog();$('#wDepotBody').addEventListener('click',e=>{const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)});$('#wDepotBody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)}});$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();$('#wQuote').onclick=()=>qFetch();
+$('#wFF').onclick=()=>ffPasteDialog();$('#wDepotBody').addEventListener('click',e=>{const c=e.target.closest('[data-dpr]');if(c){DPR=c.dataset.dpr;try{localStorage.setItem(DPR_K,DPR)}catch(_){}const y=scrollY;rDepotView();scrollTo(0,y);return}const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)});$('#wDepotBody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)}});$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();$('#wQuote').onclick=()=>qFetch();
 
 // ===== Konten verwalten: umbenennen, aufteilen, neu =====
 function accRename(oldN,newN){if(!newN||oldN===newN)return;const A=S.wealth.accounts,i=A.indexOf(oldN);if(i<0)return;A[i]=newN;
@@ -2722,9 +2725,10 @@ function rPerf(){
   const C=S.trx?trCalc():null, D=S.wealth.depot;
   const val=D&&D.items&&D.items.length?D.total:C?C.items.reduce((a,p)=>a+p.value,0):null, cost=C?C.cost:D?D.items.reduce((a,p)=>a+(p.cost||0),0):null;
   const kg=val!=null&&cost!=null?val-cost:null, ges=kg!=null?kg+P.div+P.zins+P.steuer+P.geb:null;
-  const tiles=kpi('IZF pro Jahr',pp(P.izfAll??P.izf12),P.izfAll!=null?`seit ${new Date(P.first).toLocaleDateString('de-DE',{month:'short',year:'numeric'})} · 12 Monate: ${pp(P.izf12)}`:'letzte 12 Monate')+
-    kpi('Realrendite',pp(real(P.izfAll??P.izf12)),`nach Inflation von <input class="inflin" id="wInfl" type="number" step="0.1" value="${infl}" aria-label="Inflation in Prozent"> %`)+
-    kpi('TWROR',pp(P.tw12),P.twAll!=null?`12 Monate · seit ${new Date(P.M[0].ym+'-01').toLocaleDateString('de-DE',{month:'short',year:'numeric'})}: ${pp(P.twAll)} p. a.`:'12 Monate')+
+  const RG=dpRange(),iz=RG&&RG.izf!=null?RG.izf:(P.izfAll??P.izf12);
+  const tiles=kpi('IZF pro Jahr',pp(iz),RG&&RG.izf!=null?`${DPR_L[DPR]} · seit Beginn: ${pp(P.izfAll??P.izf12)}`:`seit Beginn (Zeitraum unter 1 Jahr)`)+
+    kpi('Realrendite',pp(real(iz)),`nach Inflation von <input class="inflin" id="wInfl" type="number" step="0.1" value="${infl}" aria-label="Inflation in Prozent"> %`)+
+    kpi('TWROR',pp(RG?RG.tw:P.tw12),RG?`${DPR_L[DPR]}${RG.twpa!=null?' · '+pp(RG.twpa)+' p. a.':''}`:'12 Monate')+
     kpi('Gesamtertrag',ges!=null?(ges>=0?'+':'')+fmt0(ges):'–',kg!=null?`Kursgewinn ${fmt0(kg)} · Zinsen ${fmt0(P.zins)} · Dividenden ${fmt0(P.div)}`:'');
   const kz=C?[['Investiertes Kapital',fmt(cost)],['Kursgewinn',kg!=null?(kg>=0?'+':'')+fmt(kg)+(cost?' ('+pp(kg/cost)+')':''):'–'],['Dividenden (brutto)',fmt(P.div)],['Zinsen (brutto)',fmt(P.zins)],['Steuern',fmt(P.steuer)],['Gebühren',fmt(P.geb)],['Gesamtertrag',ges!=null?fmt(ges):'–']]:[];
   const ys=Object.keys(P.Y).sort().reverse();
@@ -2949,6 +2953,29 @@ function qResultDialog(res,keyErr){
   $$('#dlgForm input[name^=q]').forEach(inp=>inp.addEventListener('input',()=>{const c=$('#dlgForm input[name=u'+inp.name.slice(1)+']');if(c)c.checked=!!inp.value}))}
 const dpShort=n=>String(n||'').replace(/^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS)\s+/i,'').replace(/^Core\s+/i,'').replace(/\s+UCITS.*$/i,'').replace(/\s+USD\s*\((Acc|Dist)\)$/i,'').replace(/\s*\((Acc|Dist)\)$/i,'').replace(/\s+Exploration\s*&\s*Production/i,' E&P').trim();
 const DP_COLS=['#257de0','#00b894','#f47230','#ee7fac','#f2a600','#008a17','#6a4ce2','#ec4647'];
+// Zeitraum im Depot (wie Finanzfluss): gilt für Kennzahlen und Diagramme
+const DPR_K='finanz-manager-dprange',DPR_L={'1M':'1 Monat','6M':'6 Monate','YTD':'seit Jahresbeginn','1J':'1 Jahr','3J':'3 Jahre','Max':'seit Beginn'};
+let DPR=(()=>{try{const v=localStorage.getItem(DPR_K);return DPR_L[v]?v:'1J'}catch(e){return '1J'}})();
+function dprStart(){if(DPR==='Max')return '0000-00-00';const t=new Date();if(DPR==='YTD')return t.getFullYear()+'-01-01';const d=new Date(t);d.setMonth(d.getMonth()-{'1M':1,'6M':6,'1J':12,'3J':36}[DPR]);return d.toISOString().slice(0,10)}
+function dpSeriesNow(){const W=trSeries().slice();const {C,D}=depotData();if(C&&D&&D.qd){const last=W[W.length-1];if(last&&D.qd>last.date)W.push({date:D.qd,v:r2(D.total+C.cash),now:true})}return W}
+function dpRange(){
+  const W=dpSeriesNow(),F=trFlows().sort((a,b)=>a.d<b.d?-1:1);if(W.length<2)return null;const st=dprStart();
+  let i=0;if(DPR!=='Max')W.forEach((s,k)=>{if(s.date<=st)i=k});
+  const L=W.slice(i),a=L[0],b=L[L.length-1];if(L.length<2)return null;
+  const R=(S.trx&&S.trx.rows)||[];const all=DPR==='Max'&&R.length;
+  const fl=F.filter(x=>(all||x.d>=a.date)&&x.d<b.date),ein=sum(fl.map(x=>x.a)),ert=b.v-(all?0:a.v)-ein;
+  const yrs=(new Date(b.date)-new Date(all?R[0].d:a.date))/(365.25*864e5);
+  const izf=yrs>=0.95?xirr([...(all?[]:[{d:a.date,a:-a.v}]),...fl.map(x=>({d:x.d,a:-x.a})),{d:b.date,a:b.v}].sort((x,y)=>x.d<y.d?-1:1)):null;
+  let tw=1;for(let k=1;k<L.length;k++){const p=L[k-1],q=L[k],days=(new Date(q.date)-new Date(p.date))/864e5;if(days<=0)continue;const f2=F.filter(x=>x.d>=p.date&&x.d<q.date),Fs=sum(f2.map(x=>x.a)),wF=sum(f2.map(x=>x.a*(1-((new Date(x.d)-new Date(p.date))/864e5)/days))),den=p.v+wF;if(den>0)tw*=1+(q.v-p.v-Fs)/den}
+  const twy=(new Date(b.date)-new Date(a.date))/(365.25*864e5);
+  return {L,a,b,ein,ert,izf,tw:tw-1,twpa:twy>=1.5?Math.pow(tw,1/twy)-1:null,all}}
+// Gewinn einer Position im Zeitraum: Wert heute − Wert am Start − Käufe + Verkäufe; Startkurs = letzter Handelskurs vor dem Start (max. 62 Tage alt)
+function dpPosGain(p,st){
+  const id=qId(p),R=((S.trx&&S.trx.rows)||[]).filter(r=>r.c==='TRADING'&&r.s===id).sort((a,b)=>a.d<b.d?-1:1);if(!R.length)return null;
+  const before=R.filter(r=>r.d<st),sh0=before.reduce((s,r)=>s+(/SELL|CANCEL/.test(r.t)?-Math.abs(r.sh):r.sh),0);
+  let v0=0;if(sh0>1e-6){const lp=before.filter(r=>r.p).pop();if(!lp||(new Date(st)-new Date(lp.d))/864e5>62)return null;v0=sh0*lp.p}
+  const net=-sum(R.filter(r=>r.d>=st).map(r=>r.a));return p.value-v0-net}
+function dprBar(){return `<div class="dpr"><span class="small muted">Zeitraum</span><div class="chips">${Object.keys(DPR_L).map(k=>`<button type="button" class="chip ${k===DPR?'on':''}" data-dpr="${k}">${k}</button>`).join('')}</div></div>`}
 function rDepotView(){rDepot();rPerf();
   const e=$('#dpEmpty'),none=$('#wDepot').hidden&&$('#wPerf').hidden;e.hidden=!none;
   if(none)e.innerHTML=`<h2>Noch keine Depotdaten</h2><p class="desc">Öffne den <b>Transaktionsexport</b> von Trade Republic (Backup › Öffnen …), dann erscheinen hier Positionen, Sparplan und Rendite.</p>${trHowHtml()}`}
@@ -2965,40 +2992,43 @@ function rDepot(){
   const cashH=C?`<p class="small muted" style="margin:8px 0 0">Verrechnungskonto laut Buchungen: <b>${fmt(C.cash)}</b> (Stand ${new Date(C.last).toLocaleDateString('de-DE')}) · Export vom ${new Date(S.trx.at).toLocaleDateString('de-DE')}</p>`:'';
   const cls={};it.forEach(p=>{const k=/krypto|crypto|währung/i.test(p.type)?'Krypto':/aktie/i.test(p.type)?'Aktien':'ETF';cls[k]=(cls[k]||0)+p.value});if(C&&C.cash)cls['Cash']=C.cash;const clsT=Object.values(cls).reduce((a,b)=>a+b,0);
   const hasFlow=trSeries().length>=3;const hasBuys=C&&S.trx.rows.some(r=>r.t==='BUY');const hasAvg=it.some(p=>(p.trCost??p.cost)&&p.qty);
+  const RG=dpRange(),ST=dprStart(),GMISS=DPR==='Max'?[]:it.filter(p=>dpPosGain(p,ST)==null),sg=v=>(v>=0?'+':'−')+fmt0(Math.abs(v));
   $('#wDepotBody').innerHTML=`<p class="desc">${src}</p>
    <div class="grid g4 kpis dp-k">${kpi('Depotwert',fmt0(val),it.length+' Positionen')}${kpi('Kursgewinn',(g>=0?'+':'')+fmt0(g),cost?(g>=0?'+':'')+pct(g/cost,1):'')}${kpi('Investiert',fmt0(cost),'Einstand aller Positionen')}${(()=>{const E=Object.entries(cls).sort((a,b)=>b[1]-a[1]);return kpi('Anlageklassen',E[0][0]+' '+pct(E[0][1]/clsT,0),E.slice(1).map(([k,v])=>k+' '+pct(v/clsT,0)).join(' · '))})()}</div>
+   ${RG?`${dprBar()}<div class="grid g5 kpis dp-rk">${RG.all?kpi('Wert',fmt0(RG.b.v),'Depot + Cash'):kpi('Wertänderung',sg(RG.b.v-RG.a.v),DPR_L[DPR])}${kpi(RG.all?'Eingezahlt':'davon Einzahlungen',sg(RG.ein),'netto')}${kpi('Ertrag',sg(RG.ert),RG.all?'Wert − Einzahlungen':'Kurse, Zinsen, Dividenden')}${kpi('IZF p. a.',RG.izf==null?'–':(RG.izf>=0?'+':'')+pct(RG.izf,1),RG.izf==null?'erst ab 1 Jahr':'tatsächliche Rendite')}${kpi('TWROR',(RG.tw>=0?'+':'')+pct(RG.tw,1),RG.twpa!=null?(RG.twpa>=0?'+':'')+pct(RG.twpa,1)+' p. a.':'im Zeitraum')}</div>
+   <p class="small muted dpr-n">${new Date(RG.a.date).toLocaleDateString('de-DE')} bis ${new Date(RG.b.date).toLocaleDateString('de-DE')}${RG.b.now?' (heutige Kurse)':''} · Trade Republic Depot + Cash${DPR==='1M'?' · aus Monatsständen, kein Tagesverlauf':''}</p>`:''}
    <div class="grid g2 dp-g">
-     <div class="dp-c"><h3 class="tc-t">Aufteilung</h3><div class="dp-donut"><canvas id="cDpDonut" role="img" aria-label="Aufteilung des Depots nach Position"></canvas><div class="dp-mid"><span>Depot</span><b>${fmt0(val)}</b></div></div>
+     <div class="dp-c"><h3 class="tc-t">Aufteilung <span class="small muted" style="font-weight:400">heute</span></h3><div class="dp-donut"><canvas id="cDpDonut" role="img" aria-label="Aufteilung des Depots nach Position"></canvas><div class="dp-mid"><span>Depot</span><b>${fmt0(val)}</b></div></div>
        <div class="legend dp-lg">${it.map((p,i)=>`<span data-dpos="${esc(key(p))}"><i class="sw" style="background:${col(i)}"></i>${esc(dpShort(p.name))} <span class="muted">${pct(p.value/val,0)}</span></span>`).join('')}</div></div>
-     <div class="dp-c"><h3 class="tc-t">Gewinn je Position</h3><div class="chart" style="height:${Math.max(180,it.length*36+40)}px"><canvas id="cDpGain" role="img" aria-label="Gewinn je Position in Euro"></canvas></div></div>
+     <div class="dp-c"><h3 class="tc-t">Gewinn je Position <span class="small muted" style="font-weight:400">${DPR_L[DPR]}</span></h3><div class="chart" style="height:${Math.max(180,it.length*36+40)}px"><canvas id="cDpGain" role="img" aria-label="Gewinn je Position in Euro"></canvas></div>${DPR!=='Max'&&GMISS.length?`<p class="small muted" style="margin:4px 0 0">Ohne Kurs am Startdatum (kein Kauf kurz davor): ${GMISS.map(p=>esc(dpShort(p.name))).join(', ')}</p>`:''}</div>
    </div>
-   ${hasFlow?`<div class="dp-c"><h3 class="tc-t">Eingezahlt und Wert <span class="small muted" style="font-weight:400">Trade Republic (Depot + Cash) – die Lücke ist dein Ertrag</span></h3><div class="legend"><span><i class="sw" style="background:${DP_COLS[0]}"></i>Wert</span><span><i class="sw" style="background:#9a9a9a"></i>eingezahlt (netto)</span></div><div class="chart"><canvas id="cDpFlow" role="img" aria-label="Wert und eingezahltes Kapital über die Zeit"></canvas></div></div>`:''}
+   ${hasFlow?`<div class="dp-c"><h3 class="tc-t">Eingezahlt und Wert <span class="small muted" style="font-weight:400">${DPR_L[DPR]} · die Lücke ist dein Ertrag</span></h3><div class="legend"><span><i class="sw" style="background:${DP_COLS[0]}"></i>Wert</span><span><i class="sw" style="background:#9a9a9a"></i>eingezahlt (netto)</span></div><div class="chart"><canvas id="cDpFlow" role="img" aria-label="Wert und eingezahltes Kapital über die Zeit"></canvas></div></div>`:''}
    <div class="grid g2 dp-g">
-     ${hasBuys?`<div class="dp-c"><h3 class="tc-t">Käufe je Monat <span class="small muted" style="font-weight:400">letzte 12 Monate</span></h3><div class="chart"><canvas id="cDpBuys" role="img" aria-label="Käufe je Monat nach Fonds"></canvas></div></div>`:''}
-     ${hasAvg?`<div class="dp-c"><h3 class="tc-t">Ø Kaufkurs und Kurs heute</h3><div class="legend"><span><i class="sw" style="background:#b4b2a9"></i>Ø Kaufkurs</span><span><i class="sw" style="background:${DP_COLS[0]}"></i>heute</span></div><div class="chart" style="height:${Math.max(160,it.filter(p=>(p.trCost??p.cost)&&p.qty).length*38+50)}px"><canvas id="cDpAvg" role="img" aria-label="Durchschnittlicher Kaufkurs und heutiger Kurs je Position"></canvas></div></div>`:''}
+     ${hasBuys?`<div class="dp-c"><h3 class="tc-t">Käufe je Monat <span class="small muted" style="font-weight:400">${DPR_L[DPR]}</span></h3><div class="chart"><canvas id="cDpBuys" role="img" aria-label="Käufe je Monat nach Fonds"></canvas></div></div>`:''}
+     ${hasAvg?`<div class="dp-c"><h3 class="tc-t">Ø Kaufkurs und Kurs heute <span class="small muted" style="font-weight:400">Käufe ${DPR_L[DPR]==='seit Beginn'?'seit Beginn':'im Zeitraum'}</span></h3><div class="legend"><span><i class="sw" style="background:#b4b2a9"></i>Ø Kaufkurs</span><span><i class="sw" style="background:${DP_COLS[0]}"></i>heute</span></div><div class="chart" style="height:${Math.max(160,it.filter(p=>(p.trCost??p.cost)&&p.qty).length*38+50)}px"><canvas id="cDpAvg" role="img" aria-label="Durchschnittlicher Kaufkurs und heutiger Kurs je Position"></canvas></div></div>`:''}
    </div>
    <h3 class="tc-t">Positionen <span class="small muted" style="font-weight:400">antippen für Details</span></h3>
    <div class="scroll-x"><table class="dp-tbl"><tr><th>Position</th><th class="num">Wert</th><th class="num">Anteil</th><th class="num">Einstand</th><th class="num">Gewinn</th></tr>${it.map((p,i)=>{const gg=p.cost!=null?p.value-p.cost:null;return `<tr class="dp-row" data-dpos="${esc(key(p))}" tabindex="0"><td><span class="flex"><i class="sw" style="background:${col(i)}"></i><span>${esc(dpShort(p.name))}<br><span class="small muted">${esc(p.type)}${p.isin?'<span class="dp-isin"> · '+esc(p.isin)+'</span>':''} · ${p.qty.toLocaleString('de-DE',{maximumFractionDigits:p.qty<1?6:2})} St.</span></span></span></td><td class="num">${fmt0(p.value)}</td><td class="num">${pct(p.value/val,1)}</td><td class="num muted">${p.cost!=null?fmt0(p.cost):'–'}</td><td class="num ${gg!=null&&gg<0?'down-bad':'up-good'}">${gg!=null&&p.cost?(gg>=0?'+':'')+pct(gg/p.cost,1):'–'}<span class="dp-chev" aria-hidden="true">›</span></td></tr>`}).join('')}</table></div>
-   ${planH}${(S.wealth.depotHist||[]).length>=2?'<h3 class="tc-t">Entwicklung je Fonds <span class="small muted" style="font-weight:400">Gewinn in % laut eingefügten Finanzfluss-Ständen</span></h3><div class="chart short"><canvas id="cDepotH"></canvas></div>':''}${cashH}`;
+   ${planH}${(S.wealth.depotHist||[]).length>=2?'<h3 class="tc-t">Entwicklung je Fonds <span class="small muted" style="font-weight:400">Gewinn in % laut eingefügten Finanzfluss-Ständen · '+DPR_L[DPR]+'</span></h3><div class="chart short"><canvas id="cDepotH"></canvas></div>':''}${cashH}`;
   const open=k=>posDetail(k);
   chart('cDpDonut',{type:'doughnut',data:{labels:it.map(p=>dpShort(p.name)),datasets:[{data:it.map(p=>r2(p.value)),backgroundColor:it.map((_,i)=>col(i)),borderColor:css('--surface'),borderWidth:2,hoverOffset:6}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'68%',onClick:(e,a)=>{if(a[0])open(key(it[a[0].index]))},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+fmt0(c.parsed)+' ('+pct(c.parsed/val,1)+')'}}}}});
-  const gi=it.filter(p=>p.cost!=null).map(p=>({p,g:p.value-p.cost})).sort((a,b)=>b.g-a.g);
+  const gi=(DPR==='Max'?it.filter(p=>p.cost!=null).map(p=>({p,g:p.value-p.cost})):it.map(p=>({p,g:dpPosGain(p,ST)})).filter(x=>x.g!=null)).sort((a,b)=>b.g-a.g);
   chart('cDpGain',{type:'bar',data:{labels:gi.map(x=>dpShort(x.p.name)),datasets:[{data:gi.map(x=>r2(x.g)),backgroundColor:gi.map(x=>x.g>=0?css('--pos'):css('--neg')),borderRadius:4,barThickness:16}]},
-    options:baseOpts({indexAxis:'y',onClick:(e,a)=>{if(a[0])open(key(gi[a[0].index].p))},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>' '+(c.parsed.x>=0?'+':'')+fmt0(c.parsed.x)+(gi[c.dataIndex].p.cost?' ('+pct(c.parsed.x/gi[c.dataIndex].p.cost,1)+')':'')}}},scales:{x:{...baseOpts().scales.y,ticks:{callback:v=>fmt0(v)}},y:{...baseOpts().scales.x,grid:{display:false}}}})});
-  if(hasFlow){const W=trSeries(),F=trFlows().sort((a,b)=>a.d<b.d?-1:1);const R=(S.trx&&S.trx.rows)||[];const first=R.length?R[0].d:'0000';
-    const cum=d=>F.filter(x=>x.d<d&&x.d>=first).reduce((a,x)=>a+x.a,0);const base=R.length?0:(W[0].v-cum(W[0].date));
-    chart('cDpFlow',{type:'line',data:{labels:W.map(s=>ymLabel(s.date.slice(0,7))),datasets:[{label:'Wert',data:W.map(s=>s.v),borderColor:DP_COLS[0],backgroundColor:'rgba(37,125,224,.10)',fill:true,borderWidth:2,pointRadius:0,tension:.25},{label:'eingezahlt',data:W.map(s=>r2(base+cum(s.date))),borderColor:'#9a9a9a',borderDash:[5,4],borderWidth:2,pointRadius:0,tension:.25}]},
+    options:baseOpts({indexAxis:'y',onClick:(e,a)=>{if(a[0])open(key(gi[a[0].index].p))},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>' '+(c.parsed.x>=0?'+':'')+fmt0(c.parsed.x)+(DPR==='Max'&&gi[c.dataIndex].p.cost?' ('+pct(c.parsed.x/gi[c.dataIndex].p.cost,1)+')':'')}}},scales:{x:{...baseOpts().scales.y,ticks:{callback:v=>fmt0(v)}},y:{...baseOpts().scales.x,grid:{display:false}}}})});
+  if(hasFlow){const F=trFlows().sort((a,b)=>a.d<b.d?-1:1);const R=(S.trx&&S.trx.rows)||[];const ranged=RG&&DPR!=='Max';const W=RG?RG.L:trSeries();const first=ranged?W[0].date:R.length?R[0].d:'0000';
+    const cum=d=>F.filter(x=>x.d<d&&x.d>=first).reduce((a,x)=>a+x.a,0);const base=ranged?W[0].v:R.length?0:(W[0].v-cum(W[0].date));
+    chart('cDpFlow',{type:'line',data:{labels:W.map(s=>s.now?'heute':ymLabel(s.date.slice(0,7))),datasets:[{label:'Wert',data:W.map(s=>s.v),borderColor:DP_COLS[0],backgroundColor:'rgba(37,125,224,.10)',fill:true,borderWidth:2,pointRadius:0,tension:.25},{label:'eingezahlt',data:W.map(s=>r2(base+cum(s.date))),borderColor:'#9a9a9a',borderDash:[5,4],borderWidth:2,pointRadius:0,tension:.25}]},
       options:baseOpts({interaction:{mode:'index',intersect:false},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>' '+c.dataset.label+': '+fmt0(c.parsed.y),footer:it2=>{const v=it2[0]?.parsed.y,e=it2[1]?.parsed.y;return v!=null&&e!=null?'Ertrag: '+(v-e>=0?'+':'')+fmt0(v-e):''}}}}})})}
-  if(hasBuys){const now=NOW_YM;const ms=[];let m=now;for(let i=0;i<12;i++){ms.unshift(m);m=prevYm(m)}
+  if(hasBuys){const now=NOW_YM;const ms=[];let m=now;const m0=DPR==='Max'?S.trx.rows.find(r=>r.t==='BUY').d.slice(0,7):ST.slice(0,7);for(let i=0;i<240&&m>=m0;i++){ms.unshift(m);m=prevYm(m)}
     const B=S.trx.rows.filter(r=>r.t==='BUY'&&ms.includes(r.d.slice(0,7)));const syms=[...new Set(B.map(r=>r.s))].sort((a,b)=>sum(B.filter(r=>r.s===b).map(r=>-r.a))-sum(B.filter(r=>r.s===a).map(r=>-r.a)));
     const ci=s=>{const i=it.findIndex(p=>p.isin===s||p.name===s);return col(i<0?7:i)};
     chart('cDpBuys',{type:'bar',data:{labels:ms.map(x=>ymLabel(x)),datasets:syms.map(s=>({label:dpShort((B.find(r=>r.s===s)||{}).n||s),data:ms.map(x=>r2(sum(B.filter(r=>r.s===s&&r.d.startsWith(x)).map(r=>-r.a)))),backgroundColor:ci(s),stack:'b',...barStyle,borderSkipped:false}))},
       options:baseOpts({scales:{...baseOpts().scales,x:{...baseOpts().scales.x,stacked:true},y:{...baseOpts().scales.y,stacked:true}},plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}}})})}
-  if(hasAvg){const A=it.filter(p=>(p.trCost??p.cost)&&p.qty).map(p=>{const q=p.trQty||p.qty;return {p,avg:(p.trCost??p.cost)/q,now:p.value/p.qty}});
+  if(hasAvg){const A=DPR==='Max'?it.filter(p=>(p.trCost??p.cost)&&p.qty).map(p=>{const q=p.trQty||p.qty;return {p,avg:(p.trCost??p.cost)/q,now:p.value/p.qty}}):it.map(p=>{const B=S.trx.rows.filter(r=>r.t==='BUY'&&r.s===qId(p)&&r.d>=ST&&r.sh>0);const sh=sum(B.map(r=>r.sh));return sh>0&&p.qty?{p,avg:sum(B.map(r=>-r.a-r.fee))/sh,now:p.value/p.qty}:null}).filter(Boolean);
     chart('cDpAvg',{data:{labels:A.map(x=>dpShort(x.p.name)),datasets:[{type:'bar',data:A.map(x=>[x.avg/x.avg*100,x.now/x.avg*100]),backgroundColor:'rgba(37,125,224,.18)',barThickness:6,borderRadius:3},{type:'scatter',label:'Ø Kaufkurs',data:A.map(x=>({x:100,y:dpShort(x.p.name)})),backgroundColor:'#b4b2a9',pointRadius:6,pointBorderColor:css('--surface'),pointBorderWidth:2},{type:'scatter',label:'heute',data:A.map(x=>({x:x.now/x.avg*100,y:dpShort(x.p.name)})),backgroundColor:A.map(x=>x.now>=x.avg?DP_COLS[0]:'#ec4647'),pointRadius:7,pointBorderColor:css('--surface'),pointBorderWidth:2}]},
       options:baseOpts({indexAxis:'y',onClick:(e,a)=>{if(a[0])open(key(A[a[0].index].p))},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>{const x=A[c.dataIndex];return c.dataset.type==='bar'?` Ø ${fmt(x.avg)} → heute ${fmt(x.now)}`:' '+c.dataset.label+': '+fmt(c.datasetIndex===1?x.avg:x.now)}}}},scales:{x:{...baseOpts().scales.y,type:'linear',ticks:{callback:v=>(v-100>=0?'+':'')+(v-100)+' %'}},y:{...baseOpts().scales.x,type:'category',grid:{display:false}}}})})}
-  const H=S.wealth.depotHist||[];if(H.length>=2){chart('cDepotH',{type:'line',data:{labels:H.map(h=>new Date(h.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})),datasets:it.map((p,i)=>({label:dpShort(p.name),data:H.map(h=>{const x=h.i.find(z=>z[0]===key(p));return x&&x[2]?r2((x[1]/x[2]-1)*100):null}),borderColor:col(i),backgroundColor:col(i),borderWidth:2,pointRadius:2,spanGaps:true}))},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{callback:v=>v+' %'}}}})})}
+  const H=(S.wealth.depotHist||[]).filter(h=>h.date>=ST);if(H.length>=2){chart('cDepotH',{type:'line',data:{labels:H.map(h=>new Date(h.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})),datasets:it.map((p,i)=>({label:dpShort(p.name),data:H.map(h=>{const x=h.i.find(z=>z[0]===key(p));return x&&x[2]?r2((x[1]/x[2]-1)*100):null}),borderColor:col(i),backgroundColor:col(i),borderWidth:2,pointRadius:2,spanGaps:true}))},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{callback:v=>v+' %'}}}})})}
 }
 $('#pMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-pmode',e.target.value)}catch(x){}rPay()});
 $('#pYears').addEventListener('click',e=>{const b=e.target.closest('[data-py]');if(b){PAY_Y=b.dataset.py;rPay()}});
@@ -5032,6 +5062,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.38','Zeiträume im Depot','Im Reiter „Depot“ wählst du oben den Zeitraum (1M, 6M, YTD, 1J, 3J, Max). Kennzahlen, Rendite und die Diagramme richten sich danach; die Auswahl wird gemerkt.'],
   ['1.37','Kurse auch für Finanzfluss-Positionen','Beim Kurse-Abruf ordnet die App eingefügte Finanzfluss-Positionen ohne ISIN jetzt über den Namen den Trade-Republic-Positionen zu.'],
   ['1.36','Kurse abrufen','Im Reiter „Depot“ holt der Knopf „Kurse abrufen“ aktuelle Kurse: Bitcoin von CoinGecko, ETFs und Aktien von API Ninjas (kostenloser Schlüssel, bleibt nur auf deinem Gerät). Vor dem Übernehmen siehst du alle Kurse und kannst fehlende von Hand eintragen.'],
   ['1.35','Depot als eigener Reiter','Depot und Rendite haben jetzt oben einen eigenen Reiter neben „Vermögen“. Nach dem Öffnen des Trade-Republic-Exports springt die App direkt dorthin.'],
