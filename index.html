@@ -1695,7 +1695,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 171; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 172; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2793,7 +2793,7 @@ function perfSplit(P){
     const zins=sum(R.filter(r=>(r.t==='INTEREST_PAYMENT'||r.t==='REFERRAL')&&inY(r.d)).map(r=>r.a));
     const me=[];for(let m=1;m<=12;m++){const d=new Date(+y,m,0).toISOString().slice(0,10);if(d>=R[0].d&&d<=today)me.push(cashAt(d))}
     const avgC=me.length?sum(me)/me.length:0;
-    CA[y]={ein:sum(XF.filter(x=>inY(x.d)).map(x=>x.a)),pf:inv,zins,zr:avgC>0&&me.length?zins/avgC*12/me.length:null,end:cashAt(y+'-12-31'<today?y+'-12-31':today)}}
+    CA[y]={ein:sum(XF.filter(x=>inY(x.d)).map(x=>x.a)),pf:inv,zins,zr:avgC>=500&&me.length?zins/avgC*12/me.length:null,end:cashAt(y+'-12-31'<today?y+'-12-31':today)}}
   return {PF,CA,cashNow:cashAt(today)}}
 function perfCalc(){
   const W=trSeries(),F=trFlows().sort((a,b)=>a.d<b.d?-1:1);if(W.length<2&&!F.length)return null;
@@ -2853,7 +2853,7 @@ function rPerf(){
       note:'Nur Wertpapiere. Investiert = Käufe − Verkäufe. Wertzuwachs = Kursgewinne + Dividenden. Rendite zeitgewichtet; Käufe aus dem Cash zählen dabei nicht als Gewinn.'},
     cash:SP&&{Y:SP.CA,cols:[['Einzahlungen','ein',sg0],['Zinsen','zins',sg0],['Ø-Zins','zr',pr],['ins Portfolio','pf',sg0],['Bestand Ende','end',e0f]],
       bars:[['Einzahlungen','ein',GRAY],['ins Portfolio','pf',LBLU],['Zinsen','zins',GRN]],line:['Ø-Zins','zr',ORA],noAvg:['end'],
-      note:`Nur Cash (Tagesgeld). Einzahlungen von außen netto (inkl. Auszahlungen und Kartenzahlungen). Ø-Zins = Zinsen ÷ durchschnittlicher Bestand. Bestand aus allen Buchungen errechnet – heute ${fmt(SP.cashNow)}; zum Prüfen mit der Trade-Republic-App vergleichen.`}};
+      note:`Nur Cash (Tagesgeld). Einzahlungen von außen netto (inkl. Auszahlungen und Kartenzahlungen). Ø-Zins = Zinsen ÷ durchschnittlicher Bestand (erst ab Ø 500 € Bestand). Bestand aus allen Buchungen errechnet – heute ${fmt(SP.cashNow)}; zum Prüfen mit der Trade-Republic-App vergleichen.`}};
   const MD=MODES[YM]||MODES.all,YY=MD.Y,isFull=y=>!!(P.Y[y]&&P.Y[y].full);
   const yl=ys.filter(y=>YY[y]),FY=yl.filter(isFull).slice().sort(),n=FY.length;
   const AV=n?Object.fromEntries([...MD.cols.map(c=>c[1]),...MD.bars.map(b=>b[1]),MD.line[1]].map(k=>{
@@ -5306,6 +5306,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.72','Ø-Zins nur bei nennenswertem Bestand','Bei sehr kleinem Cash-Bestand (unter Ø 500 €) zeigt die Jahresübersicht keinen Ø-Zins mehr – sonst ergaben wenige Euro Zinsen unsinnige Prozentwerte.'],
   ['1.71','Jahresübersicht: Portfolio und Cash getrennt','Über der Jahresübersicht im Depot wählst du „Gesamt“, „Portfolio“ oder „Cash“. Portfolio zeigt Investiertes, Wertzuwachs und Rendite nur der Wertpapiere, Cash zeigt Einzahlungen, Zinsen, Ø-Zins und den Bestand. Der Cash-Bestand wird aus allen Trade-Republic-Buchungen errechnet.'],
   ['1.70','Jahresübersicht als Diagramm','Rechts neben „Jahresübersicht“ im Depot schaltet ein Knopf zwischen Tabelle und Diagramm um: Balken für Einzahlungen und Wertzuwachs, Linie für die Rendite, gestrichelt der Ø der vollen Jahre. Die App merkt sich die gewählte Ansicht.'],
   ['1.69','Jahresübersicht auf dem iPhone','Auf dem iPhone zeigt die Jahresübersicht jetzt nur Jahr, Einzahlungen, Wertzuwachs und Rendite – so passt alles ohne seitliches Wischen auf den Bildschirm.'],
