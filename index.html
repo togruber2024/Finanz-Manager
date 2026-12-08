@@ -1701,7 +1701,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 174; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 175; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3344,7 +3344,7 @@ function posDetail(k){
   const tbl=(arr,key,unit)=>'<table><tr><th>Monat</th><th class="num">Zählerstand</th><th class="num">'+unit+'/Monat</th><th>Notiz</th><th></th></tr>'+arr.slice().reverse().map(r=>`<tr><td>${ymLong(r.ym)}</td><td class="num">${fnum(r.reading)}</td><td class="num">${r.d!=null?fnum(r.d):'–'}${r.delta!=null&&r.delta!==''?' <span class="badge">manuell</span>':''}</td><td class="small muted">${esc(r.note)}</td><td class="right"><button class="btn sm" data-cpedit="${key}|${r.ym}">Bearbeiten</button></td></tr>`).join('')+'</table>';
   $('#cpCarTbl').innerHTML=tbl(car,'car','km'); $('#cpPowTbl').innerHTML=tbl(pow,'power','kWh');
   // Strom: Verbrauch ↔ Abschläge
-  {const pc=(a,b)=>b?(a-b)/Math.abs(b):0;const ST_RE=/strom|\bewe\b|stadtwerke|vattenfall|e\.?on\b|enbw|yello|tibber|lichtblick|naturstrom|eprimo|\brwe\b|energieversorg/i;
+  {const pc=(a,b)=>b?(a-b)/Math.abs(b):0;const ST_RE=/strom|\bewe\b|stadtwerke|vattenfall|e\.?on\b|enbw|yello|tibber|lichtblick|naturstrom|eprimo|\brwe\b|energieversorg|montana|ostrom|octopus|e wie einfach|extraenergie|stromio|grünwelt|gruenwelt/i;
    const SL=S.tx.filter(t=>(t.cat==='wohnen'||t.cat==='abos')&&ST_RE.test(t.desc||'')&&!/heiz|nebenkost|miete/i.test(t.desc||''));
    const ys=[...new Set([...p.map(r=>r.ym.slice(0,4)),...SL.map(t=>t.ym.slice(0,4))])].sort();
    const kwhY=y=>sum(p.filter(r=>r.ym.startsWith(y)).map(r=>r.d)), payY=y=>sum(SL.filter(t=>t.ym.startsWith(y)).map(t=>t.amt));
@@ -5372,6 +5372,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.75','Strom: Montana erkannt','Zahlungen an Montana (und weitere Anbieter wie Octopus, Ostrom, E wie Einfach) zählen jetzt im Strom-Vergleich mit.'],
   ['1.74','Zielaufteilung, Prognose mit Inflation, Monatsabschluss-Assistent','Depot: Unter „Aufteilung“ legst du eine Zielaufteilung fest – die App zeigt die Abweichung und schlägt vor, wie du den Sparplan verteilst, ohne zu verkaufen. Vermögen: Die Prognose rechnet jetzt auch mit Inflation (Kaufkraft heute) und startet mit deiner bisherigen Rendite. Monatsabschluss: Beim neuen Kontostand schlägt die App Depotwert (aus den Kursen) und Trade-Republic-Cash (aus den Buchungen) vor und fragt nach, wenn sich ein Konto ungewöhnlich stark verändert hat.'],
   ['1.73','Portfolio: Wert am Jahresende','Im Diagramm der Jahresübersicht (Portfolio) zeigt eine gestrichelte Linie den Wert am Jahresende mit eigener Achse ganz links. Auf dem iPhone zeigt die Portfolio-Tabelle „Wert Ende“ statt „Rendite“.'],
   ['1.72','Ø-Zins nur bei nennenswertem Bestand','Bei sehr kleinem Cash-Bestand (unter Ø 500 €) zeigt die Jahresübersicht keinen Ø-Zins mehr – sonst ergaben wenige Euro Zinsen unsinnige Prozentwerte.'],
