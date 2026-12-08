@@ -1076,6 +1076,18 @@ html.ph-home:not(.ph-all) #ovGiro:not(:has(.spendcard)){display:none!important}
   html.ios-pwa #dlgForm::after{height:40px}
   .dlg-actions{padding-bottom:max(18px,calc(12px + env(safe-area-inset-bottom)))}
 }
+/* iPhone: Gehaltsliste schlank, Steuerjahr-Kopf untereinander */
+@media (max-width:540px){
+  .sliptbl th:nth-child(3),.sliptbl td:nth-child(3),.sliptbl th:nth-child(4),.sliptbl td:nth-child(4),.sliptbl th:nth-child(5),.sliptbl td:nth-child(5){display:none}
+  .sliptbl td,.sliptbl th{padding-left:6px;padding-right:6px}
+  .sliptbl td:nth-child(2){min-width:0!important}
+  #v-pay .card>.head:has(#pTaxY){flex-direction:column;align-items:stretch;gap:10px}
+  #v-pay .card>.head:has(#pTaxY)>.flex{display:flex;flex-wrap:nowrap;gap:8px}
+  #v-pay .card>.head:has(#pTaxY)>.flex>*{flex:1 1 auto;min-width:0}
+  #pTaxY{flex:0 0 auto!important;width:auto}
+}
+.sliptbl tr[data-slip]{cursor:pointer}.sliptbl .sl-s{display:none}
+@media (max-width:540px){.sliptbl .sl-l{display:none}.sliptbl .sl-s{display:inline;font-size:18px;line-height:1}.sliptbl td:last-child .btn{padding:4px 10px}.sliptbl td:first-child .sl-s{font-size:inherit}}
 
 </style>
 </head>
@@ -1565,7 +1577,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 120; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 121; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2833,10 +2845,10 @@ function rPay(){rMisc();
     {label:'Netto',data:P.map(s=>slipVal(s,/Nettobez/)),backgroundColor:css('--s3'),...barStyle},
     {label:'Lohnsteuer',data:P.map(s=>-(P&&((s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0)))),backgroundColor:css('--s8'),...barStyle}]},options:baseOpts()});
   }
-  $('#pList').innerHTML=P.length?'<table><tr><th>Monat</th><th>Änderung</th><th class="num">Brutto</th><th class="num">Lohnsteuer</th><th class="num">Netto</th><th class="num">Überweisung</th><th></th></tr>'+P.slice().reverse().map(s=>{
+  $('#pList').innerHTML=P.length?'<div class="scroll-x"><table class="sliptbl"><tr><th>Monat</th><th>Änderung</th><th class="num">Brutto</th><th class="num">Lohnsteuer</th><th class="num">Netto</th><th class="num">Überweisung</th><th></th></tr>'+P.slice().reverse().map(s=>{
     const ub=slipVal(s,/Überweisung|Uberweisung/), sal=S.months[s.ym]?.salary; const ok=ub!=null&&sal!=null&&Math.abs(ub-sal)<0.005;
     const lst=(s.rows||[]).filter(r=>/^Lohnsteuer/.test(r.label)).reduce((a,r)=>a+(r.monat||0),0);
-    return `<tr><td style="white-space:nowrap">${MN[+s.ym.slice(5)-1]} ${s.ym.slice(0,4)}</td><td class="small muted" style="min-width:110px">${esc(slipDiffShort(s))||'–'}</td><td class="num">${fmt(slipVal(s,/Gesamtbrutto/))}</td><td class="num">${fmt(lst)}</td><td class="num">${fmt(slipVal(s,/Nettobez/))}</td><td class="num">${fmt(ub)} ${sal==null?'':ok?'<span class="up-good" title="stimmt mit dem Gehalt im Monat überein">✓</span>':`<span class="down-bad" title="Gehalt im Monat: ${fmt(sal)}">≠</span>`}</td><td class="right"><button class="btn sm" data-slip="${s.ym}">Ansehen</button></td></tr>`}).join('')+'</table>':'<p class="muted">Noch keine Abrechnungen. Lege oben eine gescannte Gehaltsmitteilung ab.</p>';
+    return `<tr data-slip="${s.ym}"><td style="white-space:nowrap">${MN[+s.ym.slice(5)-1]} <span class="sl-l">${s.ym.slice(0,4)}</span><span class="sl-s">’${s.ym.slice(2,4)}</span></td><td class="small muted" style="min-width:110px">${esc(slipDiffShort(s))||'–'}</td><td class="num">${fmt(slipVal(s,/Gesamtbrutto/))}</td><td class="num">${fmt(lst)}</td><td class="num">${fmt(slipVal(s,/Nettobez/))}</td><td class="num">${fmt(ub)} ${sal==null?'':ok?'<span class="up-good" title="stimmt mit dem Gehalt im Monat überein">✓</span>':`<span class="down-bad" title="Gehalt im Monat: ${fmt(sal)}">≠</span>`}</td><td class="right"><button class="btn sm" data-slip="${s.ym}"><span class="sl-l">Ansehen</span><span class="sl-s" aria-label="Ansehen">›</span></button></td></tr>`}).join('')+'</table></div>':'<p class="muted">Noch keine Abrechnungen. Lege oben eine gescannte Gehaltsmitteilung ab.</p>';
 }
 $('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-slip]');if(b)showSlip(b.dataset.slip)});
 (()=>{const d=$('#pDrop');['dragover','dragenter'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',e=>readPayslips([...e.dataTransfer.files]));$('#pFile').onchange=e=>{readPayslips([...e.target.files]);e.target.value=''}})();
@@ -4443,7 +4455,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
-  ['1.20','Fenster am iPhone','Die Knöpfe unten in Fenstern (z. B. Excel / Drucken beim Steuerjahr) sitzen am iPhone jetzt mit genug Abstand über dem Home-Balken.'],
+  ['1.21','Gehalt & Steuer am iPhone','Die Liste der Gehaltsmitteilungen passt am iPhone jetzt auf den Bildschirm: Monat, Änderung, Überweisung und „Ansehen“ Tipp auf eine Zeile zeigt die ganze Abrechnung mit Brutto, Lohnsteuer und Netto. Beim Steuerjahr stehen Titel und Knöpfe sauber untereinander. Fenster-Knöpfe sitzen mit Abstand über dem Home-Balken.'],
   ['1.19','Steuer laut Bescheid','Steuerbescheide, Bescheidprüfungen und ELSTER-Kopien (PDF) lassen sich jetzt ins Fenster ziehen. Unter „Gehalt & Steuer“ zeigt die Tabelle der Steuerjahre dann Bruttolohn, einbehaltene Lohnsteuer, die tatsächlich gezahlte (festgesetzte) Steuer, Erstattung, echten Steuersatz und Werbungskosten. Abweichungen zur eingetragenen Erstattung werden gemeldet.'],
   ['1.18','Feste Größe am iPhone','Die App lässt sich am iPhone nicht mehr verkleinern oder seitlich verschieben (wie der Classroom-Manager). Zu breite Tabellen im Rückblick scrollen jetzt für sich, lange Bezeichnungen werden gekürzt.'],
   ['1.17','Monats-Pille','Am iPhone steht oben neben dem App-Symbol jetzt der aktuelle Monat mit dem bisher ausgegebenen Betrag (z. B. „Dez 206 €“) als graue Pille – wie die Klassen-Pille im Classroom-Manager. Ein Tipp öffnet den Monat. Damit Platz ist, zeigt „Backup“ am iPhone nur noch den Pfeil ⬇.'],
