@@ -1162,6 +1162,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
     <button data-g="ana" data-s="Analysen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-7"/></svg><span>Auswertungen</span></button>
     <button data-g="pay" data-s="Gehalt"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Gehalt & Steuer</span></button>
     <button data-g="wealth" data-s="Vermögen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Vermögen</span></button>
+    <button data-g="depot" data-s="Depot"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></svg><span>Depot</span></button>
   </nav>
   <input type="file" id="anyFile" multiple hidden accept=".pdf,.csv,.CSV,.html,.htm,.json,.xlsx,application/pdf,text/csv,text/html,application/json,image/*">
   <button class="btn primary sm" id="quickAdd" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl">Ausgabe</span></button>
@@ -1401,8 +1402,6 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
     <div class="card"><div class="head"><div><h2>Aufteilung aktuell</h2><p class="desc" id="wAllocDesc"></p></div></div><div id="wAlloc"></div></div>
   </div>
   </div>
-  <div class="card mb" id="wPerf" hidden><div class="head"><div><h2>Rendite</h2><p class="desc">Trade Republic – wie bei Finanzfluss, berechnet aus deinen Buchungen und Kontoständen</p></div></div><div id="wPerfBody"></div></div>
-  <div class="card mb" id="wDepot" hidden><div class="head"><div><h2>Depot</h2></div><button class="btn sm" id="wFF2" type="button">Aktualisieren</button></div><div id="wDepotBody"></div></div>
   <div class="grid g2 mb">
     <div class="card"><h2>Prognose</h2><p class="desc mb">Zinseszins-Rechner ab dem aktuellen Vermögen</p>
       <div class="grid g4" style="gap:8px">
@@ -1418,6 +1417,14 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 </section>
 
 <!-- AUTO & STROM -->
+<section class="view" id="v-depot">
+  <h1>Depot</h1>
+  <p class="sub">Positionen, Sparplan und Rendite – aus dem Trade-Republic-Export.</p>
+  <div class="card mb" id="dpEmpty" hidden></div>
+  <div class="card mb" id="wDepot" hidden><div class="head"><div><h2>Positionen</h2></div><button class="btn sm" id="wFF2" type="button">Aktualisieren</button></div><div id="wDepotBody"></div></div>
+  <div class="card mb" id="wPerf" hidden><div class="head"><div><h2>Rendite</h2><p class="desc">Trade Republic – wie bei Finanzfluss, berechnet aus deinen Buchungen und Kontoständen</p></div></div><div id="wPerfBody"></div></div>
+</section>
+
 <section class="view" id="v-carpower">
   <h1>Auto & Strom</h1>
   <p class="sub">Kilometer, Tankkosten pro 100 km (Posten mit Merkmal „T“), Stromverbrauch.</p>
@@ -1641,7 +1648,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 134; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 135; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1812,7 +1819,7 @@ const stackStyle={borderRadius:0,borderWidth:{top:1},borderColor:()=>css('--surf
 // ---------- Navigation ----------
 let VIEW='overview';
 // Fünf Bereiche; Unterpunkte als Leiste unter dem Kopf
-const GROUPS={overview:['overview'],book:['month','search'],ana:['insights','projects','analysis','budget','fixed','carpower'],pay:['pay'],wealth:['wealth']};
+const GROUPS={overview:['overview'],book:['month','search'],ana:['insights','projects','analysis','budget','fixed','carpower'],pay:['pay'],wealth:['wealth'],depot:['depot']};
 const SUBN={month:'Monat',search:'Suche',insights:'Einblicke',projects:'Projekte',analysis:'Analysen',budget:'Budget & Prognose',fixed:'Fixkosten',carpower:'Auto & Strom'};
 const LASTSUB={}; let PREV_VIEW='overview';
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
@@ -1850,7 +1857,7 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
 // Legenden grundsätzlich unter das Diagramm
 function legendsBelow(){$$('.legend').forEach(l=>{const n=l.nextElementSibling;if(n&&n.classList.contains('chart')){n.after(l);l.classList.add('below')}})}
-function render(){if(!S)return;try{rPill()}catch(e){}({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
+function render(){if(!S)return;try{rPill()}catch(e){}({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,depot:rDepotView,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeColor();render()});
 
 // ---------- ÜBERSICHT ----------
@@ -2562,7 +2569,7 @@ function rFixed(){
 function wealthSeries(){return S.wealth.snaps.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>({...s,total:s.values?r2(sum(s.values)):s.total}))}
 function rWealth(){
   const W=wealthSeries(), acc=S.wealth.accounts, Wv=W.filter(s=>s.values);
-  if(Wv.length<2){$('#wKpis').innerHTML=kpi('Nettovermögen',W.length?fmt0(W[W.length-1].total):'–','Für Diagramme mindestens zwei Kontostände erfassen');$('#wCharts').style.display='none';wealthTable(W);rProj();rDepot();rPerf();return}
+  if(Wv.length<2){$('#wKpis').innerHTML=kpi('Nettovermögen',W.length?fmt0(W[W.length-1].total):'–','Für Diagramme mindestens zwei Kontostände erfassen');$('#wCharts').style.display='none';wealthTable(W);rProj();return}
   $('#wCharts').style.display='';
   const last=W[W.length-1], prev=W[W.length-2];
   const y1=W.find(x=>x.date===(+last.date.slice(0,4)-1)+last.date.slice(4));
@@ -2599,7 +2606,6 @@ function rWealth(){
   if(!$('#pRate').value){const l12=agg().list.filter(o=>o.complete).slice(-12);$('#pRate').value=Math.round(avg(l12.map(o=>o.save))/50)*50}
   rProj(last.total);
   wealthTable(W);
-  rDepot();rPerf();
 }
 function wealthTable(W){
   $('#wTbl').innerHTML='<table><tr><th>Datum</th><th class="num">Summe</th><th class="num">Δ</th><th>Notiz</th><th></th></tr>'+W.slice().reverse().map((s,i,arr)=>{const p=arr[i+1];return `<tr><td>${new Date(s.date).toLocaleDateString('de-DE')}</td><td class="num">${fmt0(s.total)}</td><td class="num ${p&&s.total<p.total?'down-bad':''}">${p?fmt0(s.total-p.total):''}</td><td class="small muted">${s.pending&&s.pending.length?'<span class="badge">vorläufig</span> ':''}${esc(s.note)}</td><td class="right">${s.values?`<button class="btn sm" data-wedit="${s.date}">Bearbeiten</button>`:''}</td></tr>`}).join('')+'</table>';
@@ -2773,7 +2779,7 @@ function trImport(text){
     <li>Sparplan: ${C.plan.map(p=>fmt(p.amt)+' '+esc(p.n.replace(/^Core\s+/,'').replace(/\s+USD\s*\((Acc|Dist)\)$|\s*\((Acc|Dist)\)$/,''))).join(', ')||'–'} (${C.plan[0]?.per||''})</li>
     <li>Zinsen: ${filled?filled+' Monate ergänzt':'alle Monate waren schon eingetragen'}${diff.length?`, ${diff.length} weichen ab`:''}</li></ul>
     ${diff.length?`<details class="small" style="margin-top:6px"><summary>Abweichende Zinsen</summary><p class="muted">${diff.slice(-12).map(esc).join('<br>')}</p><p class="muted">Deine Einträge bleiben. Sie enthalten evtl. Zinsen weiterer Konten.</p></details>`:''}`;
-  openDlg('<h2>Trade Republic übernommen</h2>'+msg,[['Zum Depot','primary',()=>{show('wealth');setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200)}]]);
+  openDlg('<h2>Trade Republic übernommen</h2>'+msg,[['Zum Depot','primary',()=>{show('depot')}]]);
 }
 function trHowHtml(){return `<ol class="small" style="margin:6px 0 0 18px;line-height:1.7"><li>Trade-Republic-App öffnen, oben rechts auf dein <b>Profil</b> tippen</li><li><b>Kontoauszüge</b> → <b>Transaktionsexport</b></li><li>Zeitraum wählen (für den Anfang: alles) → <b>Erstellen</b> → Datei sichern</li><li>Die Datei hier mit <b>Backup ⌄ → Öffnen …</b> wählen oder ins Fenster ziehen</li></ol>`}
 // ===== Finanzfluss Copilot: Dashboard / Positionen per Kopieren & Einfügen =====
@@ -2852,12 +2858,12 @@ function ffImport(P){
       const A2=S.wealth.accounts;const ex=S.wealth.snaps.find(s=>s.date===date&&s.values);
       const base=(ex?ex.values:(last?last.values:A2.map(()=>0))).slice();while(base.length<A2.length)base.push(0);
       const hit=new Set();rows.forEach((r,i)=>{const k=A2.indexOf(tgt[i]);if(k<0)return;base[k]=r2((hit.has(k)?base[k]:0)+r.amt);hit.add(k)});
-      if(!hit.size&&P.positions.length){S.wealth.depot={date,items:P.positions,total:P.total,acc:''};{const H=S.wealth.depotHist=(S.wealth.depotHist||[]).filter(h=>h.date!==date);H.push({date,i:P.positions.map(p=>[p.isin||p.name,p.value,p.cost])});H.sort((a,b)=>a.date<b.date?-1:1);if(H.length>60)H.shift()}save();show('wealth');render();setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200);toast(P.positions.length+' Positionen in der Karte „Depot“');return}
+      if(!hit.size&&P.positions.length){S.wealth.depot={date,items:P.positions,total:P.total,acc:''};{const H=S.wealth.depotHist=(S.wealth.depotHist||[]).filter(h=>h.date!==date);H.push({date,i:P.positions.map(p=>[p.isin||p.name,p.value,p.cost])});H.sort((a,b)=>a.date<b.date?-1:1);if(H.length>60)H.shift()}save();show('depot');toast(P.positions.length+' Positionen in der Karte „Depot“');return}
       if(ex){ex.values=base;delete ex.pending;delete ex.auto;if(!/Finanzfluss/.test(ex.note||''))ex.note=((ex.note||'')+' Finanzfluss').trim()}
       else {S.wealth.snaps=S.wealth.snaps.filter(x=>x.date!==date);S.wealth.snaps.push({date,values:base,note:'Finanzfluss'});S.wealth.snaps.sort((a,b)=>a.date<b.date?-1:1)}
       if(P.positions.length)S.wealth.depot={date,items:P.positions,total:P.total,acc:tgt[rows.findIndex(r=>r.kind==='depots')]||''};
       if(P.positions.length){const H=S.wealth.depotHist=(S.wealth.depotHist||[]).filter(h=>h.date!==date);H.push({date,i:P.positions.map(p=>[p.isin||p.name,p.value,p.cost])});H.sort((a,b)=>a.date<b.date?-1:1);if(H.length>60)H.shift()}
-      save();show('wealth');render();if(P.positions.length)setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200);toast(`Übernommen: ${hit.size} ${hit.size===1?'Konto':'Konten'}${P.positions.length?' · '+P.positions.length+' Positionen':''} – Stand ${new Date(date).toLocaleDateString('de-DE')}`)}]]);
+      save();show(P.positions.length?'depot':'wealth');toast(`Übernommen: ${hit.size} ${hit.size===1?'Konto':'Konten'}${P.positions.length?' · '+P.positions.length+' Positionen':''} – Stand ${new Date(date).toLocaleDateString('de-DE')}`)}]]);
   $('#dlg').style.maxWidth='560px';
   $('#dlgForm').addEventListener('change',e=>{const s=e.target.closest('[data-ffi]');if(!s)return;const td=$(`[data-ffp="${s.dataset.ffi}"]`);const p=prevOf(s.value);td.textContent=p!=null?'bisher '+fmt(p):''});
 }
@@ -2883,6 +2889,9 @@ function depotData(){
   return {C,D}}
 const dpShort=n=>String(n||'').replace(/^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS)\s+/i,'').replace(/^Core\s+/i,'').replace(/\s+UCITS.*$/i,'').replace(/\s+USD\s*\((Acc|Dist)\)$/i,'').replace(/\s*\((Acc|Dist)\)$/i,'').replace(/\s+Exploration\s*&\s*Production/i,' E&P').trim();
 const DP_COLS=['#257de0','#00b894','#f47230','#ee7fac','#f2a600','#008a17','#6a4ce2','#ec4647'];
+function rDepotView(){rDepot();rPerf();
+  const e=$('#dpEmpty'),none=$('#wDepot').hidden&&$('#wPerf').hidden;e.hidden=!none;
+  if(none)e.innerHTML=`<h2>Noch keine Depotdaten</h2><p class="desc">Öffne den <b>Transaktionsexport</b> von Trade Republic (Backup › Öffnen …), dann erscheinen hier Positionen, Sparplan und Rendite.</p>${trHowHtml()}`}
 function rDepot(){
   const el=$('#wDepot');if(!el)return;const {C,D}=depotData();
   const hasTR=(S.wealth.accounts||[]).some(a=>/trade ?republic|portfolio|depot/i.test(a));
@@ -4206,7 +4215,7 @@ function savePos(){try{localStorage.setItem(POS_KEY,JSON.stringify({v:VIEW,m:CUR
 function restorePos(){try{const p=JSON.parse(localStorage.getItem(POS_KEY)||'null');if(!p||!S)return;if(p.m&&allYms().includes(p.m))CUR_M=p.m;if(p.v&&p.v!=='import'&&p.v!=='data'&&groupOf(p.v)&&!isHidden(p.v))show(p.v)}catch(e){}}
 
 // ---------- App einrichten: Bereiche ausblenden ----------
-const HIDEABLE=[['insights','Einblicke'],['projects','Projekte & Reisen'],['analysis','Analysen'],['budget','Budget & Prognose'],['fixed','Fixkosten'],['carpower','Auto & Strom'],['search','Suche'],['pay','Gehalt & Steuer'],['wealth','Vermögen']];
+const HIDEABLE=[['insights','Einblicke'],['projects','Projekte & Reisen'],['analysis','Analysen'],['budget','Budget & Prognose'],['fixed','Fixkosten'],['carpower','Auto & Strom'],['search','Suche'],['pay','Gehalt & Steuer'],['wealth','Vermögen'],['depot','Depot']];
 const isHidden=v=>!!(S&&(S.settings.hide||[]).includes(v));
 function applyHidden(){$$('#tabs button[data-g]').forEach(b=>{b.hidden=GROUPS[b.dataset.g].every(isHidden)});}
 function setupDialog(){
@@ -4308,7 +4317,7 @@ function showHelp(q,chapter){
   const nav=D.querySelector('.help-nav'),content=D.querySelector('.help-content'),search=$('#helpQ');
   const H=Object.fromEntries(HELP.map(h=>[h[0],h]));
   const CH=[['neu','Neu'],...HELP_CH.map(c=>[c[0],c[1]])];
-  let active=chapter||(newsUnseen()?'neu':({overview:'start',month:'book',search:'book',import:'start',pay:'pay',wealth:'wealth',data:'backup'}[VIEW]||(['insights','projects','analysis','budget','fixed','carpower'].includes(VIEW)?'ana':'start')));
+  let active=chapter||(newsUnseen()?'neu':({overview:'start',month:'book',search:'book',import:'start',pay:'pay',wealth:'wealth',depot:'wealth',data:'backup'}[VIEW]||(['insights','projects','analysis','budget','fixed','carpower'].includes(VIEW)?'ana':'start')));
   const renderNav=()=>{const qq=search.value.trim();nav.innerHTML=CH.map(([id,n])=>`<button type="button" data-hc="${id}"${id==='neu'&&newsUnseen()?' class="help-nav-new"':''} aria-current="${id===active&&!qq}">${esc(n)}</button>`).join('')};
   const renderChapter=id=>{active=id;
     if(id==='neu'){content.innerHTML=`<h3>Neu</h3><p class="help-cards-sub">Die letzten zehn Neuerungen – die neueste steht oben.</p><div class="help-cards">${NEWS.slice(0,10).map(n=>`<div class="help-card"><h4><span class="help-new" title="Version ${n[0]}">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></div>`).join('')}</div>${NEWS.length>10?'<p style="margin-top:14px"><button type="button" class="btn sm" id="helpAllNews">Alle Versionen …</button></p>':''}`;
@@ -4389,7 +4398,7 @@ function notifs(){
   // Sicherung
   const bk=backupDue(); if(bk) out.push({id:'bk',ic:'💾',h:'Backup fällig',t:bk+' Deine Daten liegen nur in diesem Browser.',sticky:true,act:()=>openBackup()});
   // Sparplan geändert (Trade Republic)
-  {const C=S.trx?trCalc():null;if(C&&C.change){const id='sp-'+C.change.from;out.push({id,ic:'🔁',h:'Sparplan geändert',t:'Jetzt '+fmt0(C.plan.reduce((a,p)=>a+p.mon,0))+' pro Monat (vorher '+fmt0(C.change.before.reduce((a,p)=>a+p.mon,0))+')',old:nRead(id),act:()=>{show('wealth');setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth'}),200)}})}}
+  {const C=S.trx?trCalc():null;if(C&&C.change){const id='sp-'+C.change.from;out.push({id,ic:'🔁',h:'Sparplan geändert',t:'Jetzt '+fmt0(C.plan.reduce((a,p)=>a+p.mon,0))+' pro Monat (vorher '+fmt0(C.change.before.reduce((a,p)=>a+p.mon,0))+')',old:nRead(id),act:()=>{show('depot')}})}}
   // Monatsabschluss
   {const it=closingState(pm).filter(i=>!((i.k==='car'||i.k==='power')&&isHidden('carpower'))&&!(i.k==='slip'&&isHidden('pay'))&&!(i.k==='wealth'&&isHidden('wealth'))), open=it.filter(i=>!(i.auto||i.man)); if(open.length) out.push({id:'cl-'+pm,ic:'✅',h:`Monatsabschluss ${ymLong(pm)}`,t:`${open.length} von ${it.length} offen: ${open.map(i=>i.label).join(', ')}`,sticky:true,act:()=>{show('overview');setTimeout(()=>$('#ovClose')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}})}
   // Jahresrückblick (ab 1. Januar) + frühere
@@ -4963,6 +4972,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.35','Depot als eigener Reiter','Depot und Rendite haben jetzt oben einen eigenen Reiter neben „Vermögen“. Nach dem Öffnen des Trade-Republic-Exports springt die App direkt dorthin.'],
   ['1.34','Depot mit Diagrammen','Die Depot-Karte zeigt jetzt – wie bei Finanzfluss – Kennzahlen-Kacheln, einen Ring mit der Aufteilung, Gewinn je Position, „Eingezahlt und Wert“ über die Zeit, Käufe je Monat und Ø Kaufkurs gegenüber dem Kurs heute. Ein Tipp auf eine Position (oder ein Stück im Diagramm) öffnet die Detailansicht mit Kennzahlen, allen Kaufkursen als Punkte, dem aufsummierten Investment und allen Transaktionen nach Jahren.'],
   ['1.33','Konten aufteilen','Unter Vermögen → Kontostände → „Konten …“ lassen sich Konten umbenennen, neu anlegen und aufteilen: Wurde ein Konto für zwei Dinge genutzt (z. B. erst Tagesgeld, später Bausparvertrag), wandern die frühen Stände in ein eigenes Konto. Summen und Verlauf bleiben gleich, die Aufteilung „liquide / gebunden“ stimmt danach.'],
   ['1.32','Rendite wie bei Finanzfluss','Neue Karte „Rendite“ im Vermögen: IZF (interner Zinsfuß) seit Beginn und für 12 Monate, Realrendite mit einstellbarer Inflation, TWROR (aus Monatswerten genähert), Gesamtertrag, Kennzahlen seit Beginn, Erträge je Jahr und eine Rendite-Heatmap je Monat. Die Depot-Karte zeigt die Aufteilung nach Anlageklassen und – sobald zwei Finanzfluss-Stände eingefügt sind – die Entwicklung je Fonds. Alles offline, ohne Kursdaten aus dem Internet.'],
