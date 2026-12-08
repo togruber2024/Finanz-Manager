@@ -1121,6 +1121,7 @@ table.dp-tbl{width:100%;font-size:13px}table.dp-tbl td{vertical-align:top}
 @media (max-width:540px){.ffrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n a" "s s" "p p"}.ffp{text-align:left}
   table.dp-tbl th:nth-child(3),table.dp-tbl td:nth-child(3){display:none}.dp-isin{display:none}#wDepotBody .grid.g2{grid-template-columns:1fr 1fr}}
 @media (max-width:540px){#wDepotBody .tile .val{font-size:22px;white-space:nowrap}}
+table.ffpos{width:100%;font-size:13px}table.ffpos td{padding:4px 4px;border-top:1px solid var(--grid)}
 
 </style>
 </head>
@@ -1611,7 +1612,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 129; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 130; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2661,23 +2662,28 @@ function ffImport(P){
   const rows=P.accounts.map(a=>({...a}));
   if(P.positions.length&&!rows.some(r=>r.kind==='depots'))rows.unshift({name:'Depot laut Positionen',amt:P.total,kind:'depots',pos:true});
   const used=new Set();rows.forEach(r=>{r.to=ffGuess(r,used);const i=A.indexOf(r.to);if(i>=0)used.add(i)});
+  {const pr=rows.find(r=>r.pos);const todaySnap=S.wealth.snaps.find(s=>s.date===today()&&s.values);
+   if(pr&&pr.to&&todaySnap&&/Finanzfluss/.test(todaySnap.note||'')){const i=A.indexOf(pr.to);if(i>=0&&todaySnap.values[i]){pr.to='';pr.skip=fmt(todaySnap.values[i])}}}
   const opt=r=>`<option value="">nicht übernehmen</option>${A.map(a=>`<option ${a===r.to?'selected':''}>${esc(a)}</option>`).join('')}<option value="+">+ neues Konto „${esc(r.name)}“</option>`;
   const prevOf=n=>{const i=A.indexOf(n);return i>=0&&last?last.values[i]:null};
-  const posH=P.positions.length?`<p class="small muted" style="margin:12px 0 4px">${P.positions.length} Positionen erkannt (${fmt(P.total)}) – sie erscheinen in der Karte „Depot“.</p>`:'';
-  openDlg(`<h2>Finanzfluss übernehmen</h2><p class="desc mb">${rows.length===1&&rows[0].pos?'Depotwert aus den Positionen erkannt.':rows.length+' '+(rows.length===1?'Konto':'Konten')+' erkannt.'} Zuordnung prüfen – die App merkt sie sich fürs nächste Mal. Nicht aufgeführte Konten bleiben wie im letzten Stand${last?' ('+new Date(last.date).toLocaleDateString('de-DE')+')':''}.</p>
+  const posCost=P.positions.reduce((a,p)=>a+(p.cost||0),0),posG=P.total-posCost;
+  const posH=P.positions.length?`<h3 style="font-size:14px;margin:14px 0 2px">Depot-Karte: ${P.positions.length} Positionen</h3><p class="small muted" style="margin:0 0 6px">Wert ${fmt0(P.total)} · eingesetzt ${fmt0(posCost)} · Kursgewinn <b class="${posG<0?'down-bad':'up-good'}">${posG>=0?'+':''}${fmt0(posG)}${posCost?' ('+(posG>=0?'+':'')+pct(posG/posCost,1)+')':''}</b></p>
+    <table class="ffpos">${P.positions.slice().sort((a,b)=>b.value-a.value).map(p=>{const g=p.cost?p.value/p.cost-1:null;return `<tr><td>${esc(p.name.replace(/\s+UCITS.*$/i,'').replace(/^(iShares|Xtrackers)\s+(Core\s+)?/i,''))}</td><td class="num">${fmt0(p.value)}</td><td class="num muted">${pct(p.value/P.total,0)}</td><td class="num ${g!=null&&g<0?'down-bad':'up-good'}">${g!=null?(g>=0?'+':'')+pct(g,1):'–'}</td></tr>`}).join('')}</table>`:'';
+  openDlg(`<h2>Finanzfluss übernehmen</h2><p class="desc mb">${rows.length===1&&rows[0].pos?(rows[0].skip?'Die Positionen füllen die Karte „Depot“ im Vermögen. Den Depotwert hast du heute schon aus dem Dashboard übernommen ('+rows[0].skip+') – er bleibt, außer du wählst unten ein Konto.':'Die Positionen füllen die Karte „Depot“. Den Depotwert kannst du dabei gleich als Kontostand übernehmen.'):rows.length+' '+(rows.length===1?'Konto':'Konten')+' erkannt. Zuordnung prüfen – die App merkt sie sich fürs nächste Mal. Nicht aufgeführte Konten bleiben wie im letzten Stand'+(last?' ('+new Date(last.date).toLocaleDateString('de-DE')+')':'')+'.'}</p>
     <div class="formrow"><label>Stand vom</label><input type="date" name="date" value="${today()}" required></div>
     <div class="ffrows">${rows.map((r,i)=>`<div class="ffrow"><span class="ffn">${esc(r.name)}</span><b class="ffa">${fmt(r.amt)}</b><select name="m${i}" data-ffi="${i}" aria-label="Konto für ${esc(r.name)}">${opt(r)}</select><span class="ffp small muted" data-ffp="${i}">${prevOf(r.to)!=null?'bisher '+fmt(prevOf(r.to)):''}</span></div>`).join('')}</div>${posH}`,
-    [['Abbrechen'],['Übernehmen','primary',f=>{
+    [['Abbrechen'],[rows.length===1&&rows[0].pos?'Depot-Karte füllen':'Übernehmen','primary',f=>{
       const date=f.date.value||today();S.settings.ffMap=S.settings.ffMap||{};
       const tgt=rows.map((r,i)=>{let v=f['m'+i].value;if(v==='+'){let n=r.name,k=2;while(S.wealth.accounts.includes(n))n=r.name+' '+k++;S.wealth.accounts.push(n);S.wealth.snaps.forEach(s=>{if(s.values)s.values.push(0)});v=n}
         if(!r.pos)S.settings.ffMap[r.id?'id:'+r.id:'n:'+r.name]=v;return v});
       const A2=S.wealth.accounts;const ex=S.wealth.snaps.find(s=>s.date===date&&s.values);
       const base=(ex?ex.values:(last?last.values:A2.map(()=>0))).slice();while(base.length<A2.length)base.push(0);
       const hit=new Set();rows.forEach((r,i)=>{const k=A2.indexOf(tgt[i]);if(k<0)return;base[k]=r2((hit.has(k)?base[k]:0)+r.amt);hit.add(k)});
+      if(!hit.size&&P.positions.length){S.wealth.depot={date,items:P.positions,total:P.total,acc:''};save();show('wealth');render();setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200);toast(P.positions.length+' Positionen in der Karte „Depot“');return}
       if(ex){ex.values=base;delete ex.pending;delete ex.auto;if(!/Finanzfluss/.test(ex.note||''))ex.note=((ex.note||'')+' Finanzfluss').trim()}
       else {S.wealth.snaps=S.wealth.snaps.filter(x=>x.date!==date);S.wealth.snaps.push({date,values:base,note:'Finanzfluss'});S.wealth.snaps.sort((a,b)=>a.date<b.date?-1:1)}
       if(P.positions.length)S.wealth.depot={date,items:P.positions,total:P.total,acc:tgt[rows.findIndex(r=>r.kind==='depots')]||''};
-      save();show('wealth');render();toast(`Übernommen: ${hit.size} ${hit.size===1?'Konto':'Konten'}${P.positions.length?' · '+P.positions.length+' Positionen':''} – Stand ${new Date(date).toLocaleDateString('de-DE')}`)}]]);
+      save();show('wealth');render();if(P.positions.length)setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200);toast(`Übernommen: ${hit.size} ${hit.size===1?'Konto':'Konten'}${P.positions.length?' · '+P.positions.length+' Positionen':''} – Stand ${new Date(date).toLocaleDateString('de-DE')}`)}]]);
   $('#dlg').style.maxWidth='560px';
   $('#dlgForm').addEventListener('change',e=>{const s=e.target.closest('[data-ffi]');if(!s)return;const td=$(`[data-ffp="${s.dataset.ffi}"]`);const p=prevOf(s.value);td.textContent=p!=null?'bisher '+fmt(p):''});
 }
@@ -4704,6 +4710,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.30','Positionen einfügen','Fügst du die Finanzfluss-Seite „Positionen“ ein, zeigt das Fenster jetzt gleich die Fonds mit Wert, Anteil und Gewinn. Wurde der Depotwert heute schon aus dem Dashboard übernommen, bleibt er unangetastet – es wird nur die Karte „Depot“ gefüllt.'],
   ['1.29','Finanzfluss: Einfügen repariert','Kopierte Finanzfluss-Seiten werden jetzt auch erkannt, wenn Name und Betrag im selben Link stehen oder „Portfolios & Konten“ zusätzlich oben in der Navigation vorkommt. Klappt es nicht, zeigt das Fenster an, was angekommen ist.'],
   ['1.28','Finanzfluss einfügen','Im Finanzfluss Copilot das Dashboard oder die Seite „Positionen“ markieren (⌘A) und kopieren (⌘C), dann im Finanz-Manager einfügen (⌘V oder „Vermögen → Finanzfluss einfügen“). Aus dem Dashboard werden alle Kontostände als neuer Stand übernommen – die Zuordnung zu deinen Konten prüfst du einmal, danach merkt die App sie sich. Aus „Positionen“ entsteht die neue Karte „Depot“ mit Wert, Einstand, Gewinn und Aufteilung je Fonds. Ohne Plus-Abo.'],
   ['1.27','Kreisdiagramm: vor und nach Bescheid','Das Kreisdiagramm beim Gehalt rechnet jetzt mit dem steuerpflichtigen Brutto und dem tatsächlich überwiesenen Betrag – die Anteile ergeben zusammen 100 %. Ist für das Jahr ein Bescheid abgelegt, schaltet „nach Bescheid“ um: Netto, endgültige Steuer und Erstattung – passend zu den Zahlen in „Steuerjahre“.'],
