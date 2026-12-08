@@ -1611,7 +1611,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 128; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 129; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2603,7 +2603,7 @@ function wealthDialog(date){
 $('#wNew').onclick=()=>wealthDialog();
 $('#wFF').onclick=()=>ffPasteDialog();$('#wFF2').onclick=()=>ffPasteDialog();
 // ===== Finanzfluss Copilot: Dashboard / Positionen per Kopieren & Einfügen =====
-const FF_AMT=/^[-−+]?\d{1,3}(?:\.\d{3})*,\d{2}\s?€$/;
+const FF_AMT=/^[-−+]?\d{1,3}(?:\.\d{3})*,\d{2}[\s\u00a0\u202f]?€$/;
 const ffNum=s=>deAmt(String(s).replace(/[€\s]/g,'').replace('−','-').replace(/^\+/,''));
 function ffTokens(text){
   return String(text).replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/\r/g,'').split(/[\n\t]+/)
@@ -2611,14 +2611,29 @@ function ffTokens(text){
 function ffParse(text,html){
   const T=ffTokens(text), out={accounts:[],positions:[],total:null};
   // Konten: aus HTML über die Links (sicher), sonst aus dem Text-Abschnitt „Portfolios & Konten“
+  const AMT2=/^[-−]?\d{1,3}(?:\.\d{3})*,\d{2}$/;
   if(html){try{const doc=new DOMParser().parseFromString(html,'text/html');const by=new Map();
     for(const a of doc.querySelectorAll('a[href]')){const m=a.getAttribute('href').match(/\/user\/(depots|accounts)\/(\d+)/);if(!m)continue;
-      const tx=a.textContent.replace(/ /g,' ').trim();if(!tx)continue;if(!by.has(m[2]))by.set(m[2],{id:m[2],kind:m[1]});const o=by.get(m[2]);
-      if(FF_AMT.test(tx))o.amt=ffNum(tx);else if(!o.name)o.name=tx}
+      if(!by.has(m[2]))by.set(m[2],{id:m[2],kind:m[1]});const o=by.get(m[2]);
+      // Blätter des Links einzeln lesen: Name und Betrag können im selben Link stecken
+      const leaves=[...a.querySelectorAll('*')].filter(e=>!e.children.length).map(e=>e.textContent.replace(/\u00a0|\u202f/g,' ').trim()).filter(Boolean);
+      if(!leaves.length)leaves.push(a.textContent.replace(/\u00a0|\u202f/g,' ').trim());
+      for(let k=0;k<leaves.length;k++){const s=leaves[k];
+        if(FF_AMT.test(s)){if(o.amt==null)o.amt=ffNum(s)}
+        else if(AMT2.test(s)&&(leaves[k+1]||'')==='€'){if(o.amt==null)o.amt=ffNum(s);k++}
+        else {const mm=s.match(/^(.+?)\s+([-−]?\d{1,3}(?:\.\d{3})*,\d{2})\s?€$/);const m2=mm||s.match(/^(.*?[^\d\s.,+−-])([-−]?\d{1,3}(?:\.\d{3})*,\d{2})\s?€$/);if(m2){if(!o.name)o.name=m2[1].trim();if(o.amt==null)o.amt=ffNum(m2[2])}
+          else if(!o.name&&!/^[\d.,\s%+−-]+$/.test(s)&&s!=='€')o.name=s}}}
     out.accounts=[...by.values()].filter(o=>o.name&&o.amt!=null)}catch(e){}}
-  if(!out.accounts.length){const i=T.findIndex(t=>/^Portfolios (&|und) Konten$/.test(t)&&T.slice(T.indexOf(t)+1,T.indexOf(t)+3).some(x=>FF_AMT.test(x)));
-    const j=i<0?-1:T.findIndex((t,k)=>k>i&&/Ungeprüfte Transaktionen|^Einnahmen (&|und) Ausgaben$|^Impressum$/.test(t));
-    if(i>=0)for(let k=i+1;k<(j<0?T.length:j)-1;k++){if(!FF_AMT.test(T[k])&&FF_AMT.test(T[k+1])&&!/^\d/.test(T[k])){out.accounts.push({name:T[k],amt:ffNum(T[k+1]),kind:/Depot|Portfolio/i.test(T[k])?'depots':'accounts'});k++}}}
+  const viaHtml=out.accounts;out.accounts=[];
+  {
+    // Textweg: Abschnitt „Portfolios & Konten“, auf den Beträge folgen (oben in der Navigation steht derselbe Name ohne Beträge)
+    let i=-1;for(let k=0;k<T.length;k++){if(/^Portfolios (&|und) Konten$/.test(T[k])&&T.slice(k+1,k+3).some(x=>FF_AMT.test(x)||/\d,\d\d\s?€$/.test(x)))i=k}
+    let j=-1;if(i>=0)for(let k=i+1;k<T.length;k++)if(/Ungeprüfte Transaktionen|^Einnahmen (&|und) Ausgaben$|^Impressum$|^Budgets$/.test(T[k])){j=k;break}
+    if(i>=0)for(let k=i+1;k<(j<0?T.length:j);k++){const s=T[k];
+      const same=s.match(/^(.+?)\s+([-−]?\d{1,3}(?:\.\d{3})*,\d{2})\s?€$/);
+      if(same&&!FF_AMT.test(s)){out.accounts.push({name:same[1].trim(),amt:ffNum(same[2]),kind:/Depot|Portfolio/i.test(same[1])?'depots':'accounts'});continue}
+      if(!FF_AMT.test(s)&&FF_AMT.test(T[k+1]||'')&&!/^[\d.,]+$/.test(s)){out.accounts.push({name:s,amt:ffNum(T[k+1]),kind:/Depot|Portfolio/i.test(s)?'depots':'accounts'});k++}}}
+  if(viaHtml.length>=out.accounts.length)out.accounts=viaHtml;
   // Positionen: Zeile „475,43 St. zu 128,30€“
   const TYPES=/^(ETF|Aktie|Aktien|Fonds|Anleihe|Anleihen|ETC|Zertifikat|Derivat|Rohstoff|Währungen \/ Krypto|Krypto|Kryptowährung|Sonstige)$/;
   for(let i=0;i<T.length;i++){const m=T[i].match(/^([\d.,]+) St(?:\.|ück)? zu ([\d.,]+)\s?€$/);if(!m)continue;
@@ -2672,7 +2687,8 @@ function ffPasteDialog(){
     <div class="ffpaste" contenteditable="true" role="textbox" aria-label="Hier einfügen" data-ph="Hier einfügen (⌘V)"></div><p class="small muted" id="ffMsg" style="margin-top:6px"></p>`,[['Abbrechen']]);
   const box=$('.ffpaste');setTimeout(()=>box.focus(),50);
   box.addEventListener('paste',e=>{e.preventDefault();const P=ffFromClipboard(e.clipboardData);
-    if(!P){$('#ffMsg').textContent='Darin habe ich keine Finanzfluss-Konten oder -Positionen gefunden. Bitte das Dashboard oder die Seite „Positionen“ kopieren.';return}
+    if(!P){const tx=e.clipboardData.getData('text/plain')||'',hl=e.clipboardData.getData('text/html')||'';const T=ffTokens(tx);
+      $('#ffMsg').innerHTML='Darin habe ich keine Finanzfluss-Konten oder -Positionen gefunden. Bitte das Dashboard oder die Seite „Positionen“ kopieren.<br><span class="small">Empfangen: '+T.length+' Zeilen Text'+(hl?', '+(hl.match(/<a\s/gi)||[]).length+' Links':', keine Formatierung')+(T.length?' · Anfang: „'+esc(T.slice(0,6).join(' | ').slice(0,140))+'“':'')+'</span>';return}
     $('#dlg').close();setTimeout(()=>ffImport(P),60)});
   box.addEventListener('input',()=>{box.textContent=''});
 }
@@ -4688,6 +4704,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.29','Finanzfluss: Einfügen repariert','Kopierte Finanzfluss-Seiten werden jetzt auch erkannt, wenn Name und Betrag im selben Link stehen oder „Portfolios & Konten“ zusätzlich oben in der Navigation vorkommt. Klappt es nicht, zeigt das Fenster an, was angekommen ist.'],
   ['1.28','Finanzfluss einfügen','Im Finanzfluss Copilot das Dashboard oder die Seite „Positionen“ markieren (⌘A) und kopieren (⌘C), dann im Finanz-Manager einfügen (⌘V oder „Vermögen → Finanzfluss einfügen“). Aus dem Dashboard werden alle Kontostände als neuer Stand übernommen – die Zuordnung zu deinen Konten prüfst du einmal, danach merkt die App sie sich. Aus „Positionen“ entsteht die neue Karte „Depot“ mit Wert, Einstand, Gewinn und Aufteilung je Fonds. Ohne Plus-Abo.'],
   ['1.27','Kreisdiagramm: vor und nach Bescheid','Das Kreisdiagramm beim Gehalt rechnet jetzt mit dem steuerpflichtigen Brutto und dem tatsächlich überwiesenen Betrag – die Anteile ergeben zusammen 100 %. Ist für das Jahr ein Bescheid abgelegt, schaltet „nach Bescheid“ um: Netto, endgültige Steuer und Erstattung – passend zu den Zahlen in „Steuerjahre“.'],
   ['1.26','Öffnen …','Im Backup-Menü heißt „Wiederherstellen …“ jetzt „Öffnen …“ und öffnet – wie am iPhone – immer die Dateiauswahl: Backup, Kontoauszug (PDF/CSV), PayPal, Amazon, Gehaltsmitteilung oder Steuerbescheid; die App erkennt die Art selbst.'],
