@@ -7,7 +7,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="app-icon-192.png">
 <link rel="apple-touch-icon" href="app-icon-180.png">
-<meta name="theme-color" id="themeColor" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Finanz-Manager">
 <style>
@@ -1702,7 +1703,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 179; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 180; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5326,7 +5327,10 @@ try{const t=localStorage.getItem('finanz-manager-theme');if(t)document.documentE
 Chart.defaults.font.family='system-ui,-apple-system,"Segoe UI",sans-serif';
 fitTabs();document.fonts&&document.fonts.ready.then(fitTabs);
 // Fensterleiste (installierte App) in der Farbe der Kopfzeile statt Blau – wie im Classroom-Manager
-function syncThemeColor(){try{const c=getComputedStyle($('header.top')).backgroundColor;$('#themeColor').setAttribute('content',c)}catch(e){}}
+// 1.80: Statusleisten-Farbe nur als Hex. Automatisch → feste Werte je Modus (Meta-Tags mit media); von Hand Hell/Dunkel → beide Tags auf denselben Wert
+function syncThemeColor(){try{const t=document.documentElement.dataset.theme;if(t!=='light'&&t!=='dark')return;
+  const c=t==='dark'?'#191919':'#ffffff';document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',c))}catch(e){}}
+function resetThemeColor(){try{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',/dark/.test(m.getAttribute('media')||'')?'#191919':'#ffffff'))}catch(e){}}
 syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
 if(load()){const nm=fixMigrate();cleanupExcel();{const al=autoLinkRefunds();if(al)setTimeout(()=>toast(al+' Erstattungen/Rücksendungen automatisch ihrer Ausgabe zugeordnet'),2500)}if(nm||S.settings.fixFrom){save()}UNDO=[];rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
@@ -5345,7 +5349,7 @@ function curPalette(){let p='blue';try{p=localStorage.getItem(PAL_KEY)||'blue'}c
 function curAppearance(){let v='';try{v=localStorage.getItem(THEME_KEY)||''}catch(e){}return v==='light'||v==='dark'?v:'auto'}
 function applyPalette(name){const p=PALETTES[name]||PALETTES.blue,s=document.documentElement.style;
   [['--ui',p.accent],['--ui-dark',p.dark],['--ui-bg',p.bg],['--ui-pale',p.pale],['--ui-tabs',p.tabs],['--ui-line',p.line],['--ui-border',p.border],['--ui-ink',p.ink],['--ui-muted',p.muted]].forEach(([k,v])=>s.setProperty(k,v))}
-function setAppearance(v){const d=document.documentElement;if(v==='auto')delete d.dataset.theme;else d.dataset.theme=v;try{if(v==='auto')localStorage.removeItem(THEME_KEY);else localStorage.setItem(THEME_KEY,v)}catch(e){}syncThemeColor();render();themeSync()}
+function setAppearance(v){const d=document.documentElement;if(v==='auto'){delete d.dataset.theme;resetThemeColor()}else d.dataset.theme=v;try{if(v==='auto')localStorage.removeItem(THEME_KEY);else localStorage.setItem(THEME_KEY,v)}catch(e){}syncThemeColor();render();themeSync()}
 function setPalette(n){try{localStorage.setItem(PAL_KEY,n)}catch(e){}applyPalette(n);syncThemeColor();render();themeSync()}
 function themeChooserHtml(){const ap=curAppearance(),pal=curPalette();
   return `<div class="appearance-row"><span>Erscheinungsbild</span><div class="appearance-seg" role="radiogroup" aria-label="Erscheinungsbild">${[['light','Hell'],['auto','Automatisch'],['dark','Dunkel']].map(([k,l])=>`<button type="button" role="radio" data-appearance="${k}" aria-checked="${k===ap}"${k==='auto'?' title="Wie in den Systemeinstellungen"':''}>${l}</button>`).join('')}</div></div>
@@ -5390,6 +5394,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.80','Statusleiste am iPad','Die Farbe der Statusleiste ist jetzt fest hinterlegt – Weiß im hellen, Dunkelgrau im dunklen Modus – und wird nicht mehr beim Start überschrieben.'],
   ['1.79','Prognose: Achse bis zum letzten Jahr beschriftet','Das Prognose-Diagramm endet jetzt immer bei einer beschrifteten Jahreszahl. Ein Ziel unter dem heutigen Vermögen wird als „schon erreicht“ angezeigt.'],
   ['1.78','Prognose: Jahre oder Ziel festhalten','Neben „Jahre“ und „Ziel“ steht ein Schloss. Ist das Ziel fest, rechnet die App aus, wie viele Jahre es dauert; sind die Jahre fest, wie viel du dann hast. Tippst du in das berechnete Feld, wird es zum festen.'],
   ['1.77','Prognose zeigt das Ziel','Im Prognose-Diagramm steht jetzt eine Ziellinie, und ein Punkt markiert, wann das Ziel erreicht ist. Liegt das Ziel hinter dem eingestellten Zeitraum, reicht das Diagramm bis dahin.'],
