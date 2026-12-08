@@ -1134,7 +1134,8 @@ table.kz{width:100%;font-size:13px}table.kz td,table.kz th{padding:4px 6px;borde
 .inflin{width:56px!important;padding:2px 6px!important;font-size:12px!important;min-height:0!important;height:24px!important;display:inline-block}
 @media (max-width:540px){.perf-k{grid-template-columns:1fr 1fr}table.heat{font-size:10px;border-spacing:2px}table.heat td{min-width:0;padding:4px 1px}}
 @media (max-width:540px){table.heat{table-layout:fixed;font-size:10px;border-spacing:1.5px}table.heat td{padding:4px 0}table.heat td.num{padding-left:4px}table.heat th{padding:2px 0}
-  table.kz-y th:nth-child(5),table.kz-y td:nth-child(5){display:none}}
+  table.kz-y th:nth-child(n+7),table.kz-y td:nth-child(n+7){display:none}}
+table.kz-y th,table.kz-y td{white-space:nowrap}table.kz-y tr.kz-avg td{border-top:2px solid var(--border);font-weight:600}
 .acc-list{display:flex;flex-direction:column;gap:6px}.acc-row{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:center}
 .acc-row .num{text-align:right}
 @media (max-width:540px){.acc-row{grid-template-columns:minmax(0,1fr) auto}.acc-row .num{display:none}}
@@ -1694,7 +1695,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 167; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 168; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2789,6 +2790,13 @@ function perfCalc(){
   // Kennzahlen aus den Buchungen
   let div=0,zins=0,steuer=0,geb=0;for(const r of R){if(r.t==='DIVIDEND')div+=r.a;if(r.t==='INTEREST_PAYMENT'||r.t==='REFERRAL')zins+=r.a;steuer+=r.tax;geb+=r.fee}
   const Y={};for(const r of R){const y=r.d.slice(0,4);const o=Y[y]||(Y[y]={zins:0,div:0,steuer:0,geb:0});if(r.t==='DIVIDEND')o.div+=r.a;if(r.t==='INTEREST_PAYMENT'||r.t==='REFERRAL')o.zins+=r.a;o.steuer+=r.tax;o.geb+=r.fee}
+  // 1.68: Jahresübersicht – Einzahlungen (netto), Wertzuwachs aus Kontoständen, Rendite (zeitgewichtet) je Kalenderjahr
+  for(const x of F){const y=x.d.slice(0,4);(Y[y]||(Y[y]={zins:0,div:0,steuer:0,geb:0}));Y[y].ein=(Y[y].ein||0)+x.a}
+  for(const m of M){const y=m.ym.slice(0,4);(Y[y]||(Y[y]={zins:0,div:0,steuer:0,geb:0}));const o=Y[y];o.rf=(o.rf??1)*(1+m.r);o.mn=(o.mn||0)+1}
+  for(const y of Object.keys(Y)){const o=Y[y];o.ein=o.ein||0;o.r=o.mn?o.rf-1:null;
+    const a=W.filter(w=>w.date<y+'-01-01').pop(),b=W.filter(w=>w.date<=y+'-12-31').pop();
+    o.gain=b&&(!a||b.date>a.date)?b.v-(a?a.v:0)-sum(F.filter(x=>(!a||x.d>=a.date)&&x.d<b.date).map(x=>x.a)):null;
+    o.full=!!a&&y+'-12-31'<=end.date&&(o.mn||0)>=10}
   return {end,first,izfAll,izf12,y1,M,tw12,twAll,div,zins,steuer,geb,Y,M12:last12.length}}
 function heatHtml(M){
   if(!M.length)return '';const nar=matchMedia('(max-width:540px)').matches;const ys=[...new Set(M.map(m=>m.ym.slice(0,4)))];const by=Object.fromEntries(M.map(m=>[m.ym,m]));
@@ -2808,11 +2816,17 @@ function rPerf(){
     kpi('TWROR',pp(RG?RG.tw:P.tw12),RG?`${DPR_L[DPR]}${RG.twpa!=null?' · '+pp(RG.twpa)+' p. a.':''}`:'12 Monate')+
     kpi('Gesamtertrag',ges!=null?(ges>=0?'+':'')+fmt0(ges):'–',kg!=null?`Kursgewinn ${fmt0(kg)} · Zinsen ${fmt0(P.zins)} · Dividenden ${fmt0(P.div)}`:'');
   const kz=C?[['Investiertes Kapital',fmt(cost)],['Kursgewinn',kg!=null?(kg>=0?'+':'')+fmt(kg)+(cost?' ('+pp(kg/cost)+')':''):'–'],['Dividenden (brutto)',fmt(P.div)],['Zinsen (brutto)',fmt(P.zins)],['Steuern',fmt(P.steuer)],['Gebühren',fmt(P.geb)],['Gesamtertrag',ges!=null?fmt(ges):'–']]:[];
-  const ys=Object.keys(P.Y).sort().reverse();
+  const ys=Object.keys(P.Y).sort().reverse(),cy=String(new Date().getFullYear());
+  const sg0=v=>v==null?'–':(v>0?'+':'')+fmt0(v),pr=r=>r==null?'–':(r>=0?'+':'')+pct(r,1);
+  const yrow=(lbl,o,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${lbl}</td><td class="num">${sg0(o.ein)}</td><td class="num">${sg0(o.gain)}</td><td class="num">${pr(o.r)}</td><td class="num">${fmt(o.zins)}</td><td class="num">${fmt(o.div)}</td><td class="num">${fmt(o.steuer)}</td><td class="num">${fmt(o.geb)}</td></tr>`;
+  const FY=ys.filter(y=>P.Y[y].full).sort(),n=FY.length,avg=k=>n?sum(FY.map(y=>P.Y[y][k]||0))/n:null;
+  const AV=n?{ein:avg('ein'),gain:FY.every(y=>P.Y[y].gain!=null)?avg('gain'):null,r:FY.every(y=>P.Y[y].r!=null)?Math.pow(FY.reduce((p,y)=>p*(1+P.Y[y].r),1),1/n)-1:null,zins:avg('zins'),div:avg('div'),steuer:avg('steuer'),geb:avg('geb')}:null;
+  const ysHtml=ys.length?`<h3 class="tc-t" style="margin-top:18px">Jahresübersicht</h3><div class="scroll-x"><table class="kz kz-y"><tr><th>Jahr</th><th class="num">Einzahlungen</th><th class="num">Wertzuwachs</th><th class="num">Rendite</th><th class="num">Zinsen</th><th class="num">Dividenden</th><th class="num">Steuern</th><th class="num">Gebühren</th></tr>${ys.map(y=>{const o=P.Y[y];return yrow(y+(y===cy?' <span class="muted small">bis heute</span>':!o.full?' <span class="muted small">Teiljahr</span>':''),o)}).join('')}${AV?yrow(`<b>Ø pro Jahr</b> <span class="muted small">${n>1?FY[0]+'–'+FY[n-1]:FY[0]}</span>`,AV,'kz-avg'):''}</table></div><p class="small muted" style="margin:6px 0 0">Einzahlungen netto (Ein- minus Auszahlungen). Wertzuwachs = Kontostand Jahresende − Jahresanfang − Einzahlungen, also Kurse, Zinsen und Dividenden zusammen. Rendite zeitgewichtet aus den Monatswerten. ${AV?'Der Ø zählt nur volle Jahre, die Rendite als geometrisches Mittel.':'Ein Ø erscheint, sobald ein volles Jahr erfasst ist.'}</p>`:'';
   $('#wPerfBody').innerHTML=`<div class="grid g4 kpis perf-k" style="margin-top:8px">${tiles}</div>
    <div class="grid g2 perf-g"><div><h3 class="tc-t">Rendite je Monat</h3>${heatHtml(P.M)}<p class="small muted" style="margin:6px 0 0">Trade Republic (Depot + Cash) aus deinen Kontoständen, Ein- und Auszahlungen herausgerechnet. Grün = Gewinn, Rot = Verlust.</p></div>
    <div>${kz.length?`<h3 class="tc-t">Kennzahlen seit Beginn</h3><table class="kz">${kz.map(([a,b])=>`<tr><td>${a}</td><td class="num">${b}</td></tr>`).join('')}</table>`:''}
-   ${ys.length?`<h3 class="tc-t">Erträge je Jahr</h3><div class="scroll-x"><table class="kz kz-y"><tr><th>Jahr</th><th class="num">Zinsen</th><th class="num">Dividenden</th><th class="num">Steuern</th><th class="num">Gebühren</th></tr>${ys.map(y=>{const o=P.Y[y];return `<tr><td>${y}</td><td class="num">${fmt(o.zins)}</td><td class="num">${fmt(o.div)}</td><td class="num">${fmt(o.steuer)}</td><td class="num">${fmt(o.geb)}</td></tr>`}).join('')}</table></div>`:''}</div></div>
+</div></div>
+   ${ysHtml}
    <p class="small muted" style="margin-top:8px"><b>IZF</b> (interner Zinsfuß): deine tatsächliche Rendite pro Jahr unter Berücksichtigung, wann wie viel eingezahlt wurde. <b>TWROR</b> (zeitgewichtet): die Rendite der Anlage selbst, unabhängig von Ein- und Auszahlungen – hier aus Monatswerten genähert. Endwert: Kontostand vom ${new Date(P.end.date).toLocaleDateString('de-DE')}.</p>`;
   $('#wInfl').addEventListener('change',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(v)){S.settings.inflation=v;save();rPerf()}});
 }
@@ -5229,6 +5243,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.68','Jahresübersicht im Depot','Die Tabelle „Erträge je Jahr“ ist jetzt eine Jahresübersicht: Einzahlungen, Wertzuwachs und Rendite je Kalenderjahr neben Zinsen, Dividenden, Steuern und Gebühren – mit einer Zeile „Ø pro Jahr“ über alle vollen Jahre.'],
   ['1.67','Statusleiste weiß wie die Kopfzeile (iPad)','Die Farbe für die Statusleiste ist jetzt Weiß wie im Classroom-Manager statt Grau. Die feste Kopfzeile aus 1.66 ist wieder zurückgenommen.'],
   ['1.66','Feste Kopfzeile auf dem iPad','Wie im Classroom-Manager bleibt die Kopfzeile stehen und nur der Inhalt darunter scrollt. Damit soll die Unschärfe unter der iPad-Statusleiste verschwinden.'],
   ['1.65','iPad-Kopfzeile wie vorher','Der Versuch mit einem festen Streifen unter der iPad-Statusleiste ist zurückgenommen – die Unschärfe dort erzeugt iPadOS selbst. Abhilfe: Einstellungen › Bedienungshilfen › Anzeige & Textgröße › „Transparenz reduzieren“.'],
