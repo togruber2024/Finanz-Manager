@@ -1194,6 +1194,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 @media (max-width:540px){.tg-r{grid-template-columns:92px 1fr 64px;gap:8px}}
 @media (max-width:700px){.proj-in{grid-template-columns:1fr 1fr!important}}
 .badge.ok-b{background:rgba(46,160,90,.14);color:var(--good-ink,#1f7a45);font-weight:500}
+.pl-h{display:flex;align-items:center;justify-content:space-between;gap:4px}.plock{border:0;background:none;padding:0 2px;cursor:pointer;color:var(--ink-3);opacity:.45;line-height:0}.plock svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}.plock.on{color:var(--ui,#2f5e9e);opacity:1}input.pl-calc{background:var(--surface-2);color:var(--ink-2)}
 </style>
 </head>
 <body>
@@ -1458,8 +1459,8 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
       <div class="grid g5 proj-in" style="gap:8px">
         <label class="small muted">Sparrate / Monat<input type="number" id="pRate" style="width:100%"></label>
         <label class="small muted">Rendite p. a. (%)<input type="number" id="pRet" step="0.5" value="5" style="width:100%"></label>
-        <label class="small muted">Jahre<input type="number" id="pProjYears" data-plain value="10" style="width:100%"></label>
-        <label class="small muted">Ziel (€)<input type="number" id="pGoal" value="250000" style="width:100%"></label>
+        <label class="small muted pl-l"><span class="pl-h">Jahre<button type="button" class="plock" data-lock="years" title="Jahre festhalten – Ziel wird berechnet"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></span><input type="number" id="pProjYears" data-plain value="10" style="width:100%"></label>
+        <label class="small muted pl-l"><span class="pl-h">Ziel (€)<button type="button" class="plock" data-lock="goal" title="Ziel festhalten – Jahre werden berechnet"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></span><input type="number" id="pGoal" value="250000" style="width:100%"></label>
         <label class="small muted">Inflation p. a. (%)<input type="number" id="pInfl" step="0.5" style="width:100%"></label>
       </div>
       <p class="small muted" id="pHint" style="margin:6px 0 0"></p>
@@ -1701,7 +1702,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 177; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 178; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2704,7 +2705,12 @@ function wealthTable(W){
 }
 function rProj(start){
   start=start??(wealthSeries().slice(-1)[0]?.total||0);
-  const rate=+$('#pRate').value||0, r=(+$('#pRet').value||0)/100, yrs=Math.max(1,Math.min(50,+$('#pProjYears').value||10)), goal=+$('#pGoal').value||0;
+  const rate=+$('#pRate').value||0, r=(+$('#pRet').value||0)/100;let yrs=Math.max(1,Math.min(50,+$('#pProjYears').value||10)), goal=+$('#pGoal').value||0;
+  // 1.78: Schloss – das feste Feld bestimmt das andere (Ziel fest → Jahre berechnet, Jahre fest → Ziel berechnet)
+  const LK=projLock(),mr0=Math.pow(1+r,1/12)-1;
+  if(LK==='goal'&&goal>start){let vv=start,m=0;while(vv<goal&&m<600){vv=vv*(1+mr0)+rate;m++}if(vv>=goal){yrs=Math.max(1,Math.ceil(m/12));$('#pProjYears').value=yrs}}
+  else if(LK==='years'){let vv=start;for(let m=1;m<=yrs*12;m++)vv=vv*(1+mr0)+rate;goal=Math.round(vv/1000)*1000;$('#pGoal').value=goal}
+  $$('.plock').forEach(b=>{const on=b.dataset.lock===LK;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#pProjYears').classList.toggle('pl-calc',LK==='goal');$('#pGoal').classList.toggle('pl-calc',LK==='years');
   const inf=(+$('#pInfl').value||0)/100;
   const mr=Math.pow(1+r,1/12)-1; let v=start, inv=start; const pts=[start], invp=[start]; let hit=null;
   for(let m=1;m<=yrs*12;m++){v=v*(1+mr)+rate;inv+=rate;if(m%12===0){pts.push(v);invp.push(inv)}if(hit===null&&goal&&v>=goal)hit=m}
@@ -2721,10 +2727,15 @@ function rProj(start){
     {label:'Eingezahlt',data:I,borderColor:css('--ink-2'),borderDash:[4,3],borderWidth:2,pointRadius:0},
     ...(goal?[{label:'Ziel '+fmt0(goal),data:[{x:y0,y:goal},{x:y0+cy,y:goal}],borderColor:'#d38a1f',borderDash:[6,4],borderWidth:1.5,pointRadius:0}]:[]),
     ...(hy&&hy<=y0+cy?[{label:'Ziel erreicht '+(Math.round((hy)*10)/10).toLocaleString('de-DE'),data:[{x:hy,y:goal}],borderColor:'#d38a1f',backgroundColor:'#d38a1f',pointRadius:6,pointHoverRadius:8,showLine:false}]:[])]},
-    options:baseOpts({scales:{...b.scales,x:{...b.scales.x,type:'linear',min:y0,max:y0+cy,ticks:{...(b.scales.x.ticks||{}),stepSize:cy>20?5:cy>10?2:1,callback:v=>Number.isInteger(v)?String(v):''}}},
+    options:baseOpts({scales:{...b.scales,x:{...b.scales.x,type:'linear',min:y0,max:y0+cy,ticks:{...(b.scales.x.ticks||{}),stepSize:cy>20?5:cy>10?2:1,callback:v=>Number.isInteger(v)&&(v-y0)%(cy>20?5:cy>10?2:1)===0?String(v):''}}},
       plugins:{...b.plugins,tooltip:{...b.plugins.tooltip,callbacks:{...(b.plugins.tooltip.callbacks||{}),title:it=>{const x=it[0].parsed.x;return Number.isInteger(x)?String(x):'≈ '+Math.floor(x)+' ('+(Math.round((x-y0)*10)/10).toLocaleString('de-DE')+' Jahre)'},label:c=>' '+c.dataset.label.replace(/^Ziel erreicht.*/,'Ziel erreicht')+': '+fmt0(c.parsed.y)}}}})});
 }
-['#pRate','#pRet','#pProjYears','#pGoal','#pInfl'].forEach(s=>$(s).addEventListener('input',()=>rProj()));
+function projLock(){try{return localStorage.getItem('fm-proj-lock')==='years'?'years':'goal'}catch(e){return 'goal'}}
+function setProjLock(v){try{localStorage.setItem('fm-proj-lock',v)}catch(e){}}
+['#pRate','#pRet','#pInfl'].forEach(s=>$(s).addEventListener('input',()=>rProj()));
+$('#pProjYears').addEventListener('input',()=>{if(projLock()!=='years')setProjLock('years');rProj()});
+$('#pGoal').addEventListener('input',()=>{if(projLock()!=='goal')setProjLock('goal');rProj()});
+$$('.plock').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();setProjLock(b.dataset.lock);rProj()}));
 // 1.74: Monatsabschluss-Assistent – Werte vorschlagen, die die App schon kennt (Depot aus Kursen, Trade-Republic-Cash aus Buchungen)
 function trCashAt(d){const R=((S.trx&&S.trx.rows)||[]);let c=0;for(const r of R)if(r.d<d)c+=r.a+r.fee+r.tax;return r2(c)}
 function wealthSuggest(d){const out={},days=(a,b)=>Math.abs(new Date(a)-new Date(b))/864e5;
@@ -5379,6 +5390,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.78','Prognose: Jahre oder Ziel festhalten','Neben „Jahre“ und „Ziel“ steht ein Schloss. Ist das Ziel fest, rechnet die App aus, wie viele Jahre es dauert; sind die Jahre fest, wie viel du dann hast. Tippst du in das berechnete Feld, wird es zum festen.'],
   ['1.77','Prognose zeigt das Ziel','Im Prognose-Diagramm steht jetzt eine Ziellinie, und ein Punkt markiert, wann das Ziel erreicht ist. Liegt das Ziel hinter dem eingestellten Zeitraum, reicht das Diagramm bis dahin.'],
   ['1.76','Prognose: Jahre wirken wieder','Im Vermögen-Reiter rechnet die Prognose jetzt wirklich mit der eingegebenen Anzahl Jahre (vorher immer 10).'],
   ['1.75','Strom: Montana erkannt','Zahlungen an Montana (und weitere Anbieter wie Octopus, Ostrom, E wie Einfach) zählen jetzt im Strom-Vergleich mit.'],
