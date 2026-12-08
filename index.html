@@ -1671,7 +1671,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 155; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 156; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1945,7 +1945,7 @@ function rPhoneHome(CUR){
   const o=agg().months[NOW_YM]||{cats:{}};const B=S.budgets||{};
   const bud=Object.keys(B).filter(k=>B[k]>0).map(k=>({k,n:CATN[k]||k,v:(o.cats||{})[k]||0,b:B[k]})).map(x=>({...x,r:x.v/x.b})).sort((a,b)=>b.r-a.r).slice(0,4);
   const day=new Date().getDate(),dim=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
-  el.innerHTML=`<div class="ph-add"><button type="button" class="btn primary" data-ph="out"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ausgabe</button><button type="button" class="btn" data-ph="in"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Geld zurück</button></div>
+  el.innerHTML=`<div class="ph-add"><button type="button" class="btn primary" data-ph="out"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ausgabe</button><button type="button" class="btn" data-ph="in"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 7.2A6.5 6.5 0 1 0 17.5 16.8"/><path d="M5 10.2h8.5M5 13.8h8.5"/></svg>Geld zurück</button></div>
    ${bud.length?`<div class="card ph-bud"><div class="ph-h"><b>Budgets im ${MNL[+NOW_YM.slice(5)-1]}</b><span class="muted small">Tag ${day} von ${dim}</span></div>${bud.map(x=>`<div class="ph-b"><span>${esc(x.n)}</span><span class="ph-bar"><i style="width:${Math.min(100,x.r*100)}%;background:${x.r>1?'var(--bad-ink)':x.r>day/dim+0.15?'#d38a1f':'var(--good-ink)'}"></i><s style="left:${day/dim*100}%"></s></span><b class="num">${fmt0(x.v)} <small class="muted">/ ${fmt0(x.b)}</small></b></div>`).join('')}</div>`:''}`;
   el.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{$('#quickAdd').click();if(b.dataset.ph==='in')setTimeout(()=>{const r=$('#dlgForm input[name=kind][value=in]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}},30)});
   let more=$('#phMore');
@@ -5145,6 +5145,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.56','Euro-Symbol bei „Geld zurück“','Der Knopf „Geld zurück“ auf der iPhone-Startseite hat jetzt ein Euro-Zeichen statt eines Pfeils.'],
   ['1.55','Diagramme bleiben sichtbar','Kommt die App aus dem Hintergrund zurück, zeichnet sie alle Diagramme neu. So bleiben sie nicht mehr leer, wenn im Hintergrund aktualisiert wurde.'],
   ['1.54','Zwischen Monaten blättern','Im Fenster „Käufe …“ blätterst du mit ‹ › oder den Pfeiltasten ← → zum Vor- oder Folgemonat. Außerdem zeigt der Tooltip im Monatsdiagramm wieder alle Werte.'],
   ['1.53','Monatslinien laufen durch','Im Diagramm „Kaufkurs im Monat“ setzen die Linien den Verlauf bis zum Monatsanfang und -ende fort – berechnet aus dem letzten Kauf im Vormonat und dem ersten im Folgemonat.'],
