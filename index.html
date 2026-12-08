@@ -1175,6 +1175,19 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 .dpm-h{align-items:center;gap:6px;padding-right:44px}.dpm-h h2{margin:0;flex:0 1 auto}.dpm-h .btn{font-size:20px;line-height:1;padding:2px 10px;min-width:36px}.dpm-h .btn[disabled]{opacity:.3}
 .rm-t td{vertical-align:middle}.rm-t input[type=checkbox]{width:18px;height:18px}.rm-more{margin-top:8px;text-align:left}.rm-more summary{cursor:pointer;color:var(--ui,#3a5f99);padding:6px 0}.rm-sum{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2,rgba(0,0,0,.04));text-align:left;font-size:14px}
 @media (pointer:coarse){.entry .catbtn{position:relative}.entry .catbtn::after{content:'';position:absolute;inset:-12px -10px -12px -14px}}
+.rf-add{display:flex;gap:8px;flex-wrap:wrap}.rf-add #rfDesc{flex:1 1 180px;min-width:0}.rf-add #rfAmt{width:110px;text-align:right}
+.rf-sec{font-size:13px;font-weight:600;color:var(--ink-2);margin:20px 0 6px;display:flex;align-items:center;gap:8px}
+.rf-b{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--ui-soft,rgba(58,95,153,.12));color:var(--ui-t,#3a5f99)}.rf-b.w{background:rgba(211,138,31,.15);color:#a8650f}
+.rf-r{display:grid;grid-template-columns:58px 1fr auto auto;gap:10px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)}
+.rf-d{font-size:12px;color:var(--ink-3)}.rf-t small{display:block;font-size:12px;color:var(--ink-3);margin-top:1px}.rf-t small.warn{color:#c47a12}
+.rf-n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rf-n.pos{color:var(--good-ink)}.rf-click{cursor:pointer}.rf-click:hover{background:var(--hover,rgba(0,0,0,.03))}
+#mRefunds .rf-n{display:inline-block;min-width:18px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--bad-ink,#d64545);color:#fff;font-size:12px;line-height:18px;text-align:center}
+.ph-rf{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin:10px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--ctl-border);background:var(--surface);color:var(--ink);font-size:14px;text-align:left;cursor:pointer}.ph-rf b{color:var(--ui-t,#3a5f99)}
+@media (max-width:600px){.rf-r{grid-template-columns:48px 1fr auto}.rf-r>button,.rf-r>.small{grid-column:2/4;justify-self:end}.rf-r>span:empty{display:none}}
+.rf-btns{display:flex;gap:6px;justify-content:flex-end}
+@media (max-width:600px){.rf-r>.rf-btns{grid-column:1/-1;justify-self:end}}
+.ph-rf{margin-bottom:10px}.ph-rf b{color:var(--ui,#2f5e9e)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .ph-rf b{color:var(--ui-t)}
 
 </style>
 </head>
@@ -1264,6 +1277,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
   <div class="flex mb">
     <div><h1 id="mTitle">Monat</h1><p class="sub" style="margin:0">Posten hinzufügen, ändern oder löschen – alles wird sofort gespeichert.</p></div>
     <div class="spacer"></div>
+    <button type="button" class="btn" id="mRefunds" title="Erstattungen">Erstattungen<span class="rf-n" id="mRfN" hidden></span></button>
     <label class="msearch"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mFind" placeholder="Alle Posten durchsuchen …" data-plain></label>
     <button class="btn" id="mPrev">‹</button>
     <select id="mSel"></select>
@@ -1382,6 +1396,13 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 </section>
 
 <!-- SUCHE -->
+<section class="view" id="v-refunds">
+  <div class="flex"><button type="button" class="btn sm" id="rfBack">‹ Monat</button></div>
+  <h1>Erstattungen</h1>
+  <p class="sub">Geld, das du zurückbekommst – bar oder aufs Konto – und die Ausgaben, zu denen es gehört.</p>
+  <div class="card mb" id="rfBody"></div>
+</section>
+
 <section class="view" id="v-search">
   <div class="flex"><button type="button" class="btn sm" id="sBack">‹ Monat</button></div>
   <h1>Suche</h1>
@@ -1673,7 +1694,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 160; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 161; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1847,8 +1868,8 @@ const stackStyle={borderRadius:0,borderWidth:{top:1},borderColor:()=>css('--surf
 // ---------- Navigation ----------
 let VIEW='overview';
 // Fünf Bereiche; Unterpunkte als Leiste unter dem Kopf
-const GROUPS={overview:['overview'],book:['month','search'],ana:['insights','projects','analysis','budget','fixed','carpower'],pay:['pay'],wealth:['wealth'],depot:['depot']};
-const SUBN={month:'Monat',search:'Suche',insights:'Einblicke',projects:'Projekte',analysis:'Analysen',budget:'Budget & Prognose',fixed:'Fixkosten',carpower:'Auto & Strom'};
+const GROUPS={overview:['overview'],book:['month','search','refunds'],ana:['insights','projects','analysis','budget','fixed','carpower'],pay:['pay'],wealth:['wealth'],depot:['depot']};
+const SUBN={month:'Monat',search:'Suche',refunds:'Erstattungen',insights:'Einblicke',projects:'Projekte',analysis:'Analysen',budget:'Budget & Prognose',fixed:'Fixkosten',carpower:'Auto & Strom'};
 const LASTSUB={}; let PREV_VIEW='overview';
 const groupOf=v=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(v));
 function fitTabs(){}
@@ -1918,7 +1939,7 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
 // Legenden grundsätzlich unter das Diagramm
 function legendsBelow(){$$('.legend').forEach(l=>{const n=l.nextElementSibling;if(n&&n.classList.contains('chart')){n.after(l);l.classList.add('below')}})}
-function render(){if(!S)return;try{rPill()}catch(e){}({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,depot:rDepotView,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
+function render(){if(!S)return;try{rPill()}catch(e){}try{const R=rfData(),n=R.open.length,e=$('#mRfN');if(e){e.hidden=!n;e.textContent=n}}catch(e){}({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,refunds:rRefunds,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,depot:rDepotView,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeColor();render()});
 
 // ---------- ÜBERSICHT ----------
@@ -1949,6 +1970,7 @@ function rPhoneHome(CUR){
   const day=new Date().getDate(),dim=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
   el.innerHTML=`<div class="ph-add"><button type="button" class="btn primary" data-ph="out"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ausgabe</button><button type="button" class="btn" data-ph="in"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 7.2A6.5 6.5 0 1 0 17.5 16.8"/><path d="M5 10.2h8.5M5 13.8h8.5"/></svg>Geld zurück</button></div>
    ${bud.length?`<div class="card ph-bud"><div class="ph-h"><b>Budgets im ${MNL[+NOW_YM.slice(5)-1]}</b><span class="muted small">Tag ${day} von ${dim}</span></div>${bud.map(x=>`<div class="ph-b"><span>${esc(x.n)}</span><span class="ph-bar"><i style="width:${Math.min(100,x.r*100)}%;background:${x.r>1?'var(--bad-ink)':x.r>day/dim+0.15?'#d38a1f':'var(--good-ink)'}"></i><s style="left:${day/dim*100}%"></s></span><b class="num">${fmt0(x.v)} <small class="muted">/ ${fmt0(x.b)}</small></b></div>`).join('')}</div>`:''}`;
+  {const R=rfData();if(R.open.length||R.wait.length){const h=document.createElement('button');h.type='button';h.className='ph-rf';h.innerHTML=`<span>${[R.open.length?`<b>${R.open.length}</b> ${R.open.length===1?'Erstattung':'Erstattungen'} zuzuordnen`:'',R.wait.length?`<b>${R.wait.length}</b> ${R.wait.length===1?'Auslage wartet':'Auslagen warten'} auf Geld`:''].filter(Boolean).join(' · ')}</span><span aria-hidden="true">›</span>`;h.onclick=()=>show('refunds');el.querySelector('.ph-add').after(h)}}
   el.querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{$('#quickAdd').click();if(b.dataset.ph==='in')setTimeout(()=>{const r=$('#dlgForm input[name=kind][value=in]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}))}},30)});
   let more=$('#phMore');
   if(!more){more=document.createElement('button');more.type='button';more.id='phMore';more.className='btn ph-more';$('#ovIns').after(more);more.onclick=()=>{document.documentElement.classList.toggle('ph-all');rPhoneHome(true)}}
@@ -2086,7 +2108,7 @@ $('#mInfoHelp').onclick=()=>{const l=$('#mInfoLegend');l.hidden=!l.hidden;$('#mI
 [['#mSal','salary'],['#mExtra','extra'],['#mInt','interest'],['#mNote','note']].forEach(([s,f])=>$(s).addEventListener('change',e=>setMonthField(f,e.target.value)));
 $('#mFind').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const q=e.target.value.trim();show('search');$('#sQ').value=q;rSearch();e.target.value='';setTimeout(()=>$('#sQ').focus(),50)}});
 $('#mFind').addEventListener('search',e=>{if(e.target.value.trim()){const q=e.target.value.trim();show('search');$('#sQ').value=q;rSearch();e.target.value=''}});
-$('#sBack').onclick=()=>show('month');
+$('#sBack').onclick=()=>show('month');$('#rfBack').onclick=()=>show('month');$('#mRefunds').onclick=()=>show('refunds');
 $('#mSel').onchange=e=>{CUR_M=e.target.value;rMonth();savePos()};
 $('#mPrev').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i>0){CUR_M=y[i-1];rMonth();savePos()}};
 $('#mNext').onclick=()=>{const y=allYms();const i=y.indexOf(CUR_M);if(i<y.length-1){CUR_M=y[i+1];rMonth();savePos()}};
@@ -4645,7 +4667,7 @@ function trFlow(y,upto){const R=(S.trx&&S.trx.rows)||[];if(!R.length||R[0].d>y+'
 function trDeposits(y,upto){const L=Object.values((S.bank||{}).tr||{}).filter(x=>x.d.startsWith(y)&&(!upto||x.d<upto));return -sum(L.map(x=>x.amt))}
 
 // ---------- Erstattungen verknüpfen ----------
-function linkPair(a,b){const exp=a.amt>0?a:b, cr=a.amt>0?b:a;exp.link=cr.id;cr.link=exp.id;cr.cat=exp.cat;if(exp.tag&&!cr.tag)cr.tag=exp.tag}
+function linkPair(a,b){const exp=a.amt>0?a:b, cr=a.amt>0?b:a;delete cr.nolink;exp.link=cr.id;cr.link=exp.id;cr.cat=exp.cat;if(exp.tag&&!cr.tag)cr.tag=exp.tag}
 function linkDialog(t){
   const sign=t.amt>0?-1:1, from=t.ym; const near=y=>Math.abs((+y.slice(0,4)*12+ +y.slice(5))-(+from.slice(0,4)*12+ +from.slice(5)))<=4;
   const C=S.tx.filter(x=>x!==t&&!x.link&&Math.sign(x.amt)===sign&&x.cat!=='verkauf'&&near(x.ym)).sort((a,b)=>Math.abs(Math.abs(a.amt)-Math.abs(t.amt))-Math.abs(Math.abs(b.amt)-Math.abs(t.amt))).slice(0,40);
@@ -4653,6 +4675,36 @@ function linkDialog(t){
     <table class="md-t md-click">${C.map(x=>`<tr data-lnk="${x.id}"><td class="small muted" style="width:84px">${x.d?dmy(x.d)+x.ym.slice(2,4):ymLabel(x.ym)}</td><td>${esc(x.desc||'–')} <span class="small muted">${CATN[x.cat]||''}</span></td><td class="num">${fmt(x.amt)}</td></tr>`).join('')||'<tr><td class="muted">Keine passende Gegenbuchung in den 4 Monaten davor oder danach.</td></tr>'}</table>`,[]);
   $('#dlg').style.maxWidth='620px';
   $('#dlgForm').querySelectorAll('[data-lnk]').forEach(r=>r.onclick=()=>{const o=S.tx.find(x=>x.id==r.dataset.lnk);if(!o)return;linkPair(t,o);$('#dlg').close();save();render();toast('Verknüpft – zählt jetzt zusammen ('+fmt(t.amt+o.amt)+')')});
+}
+// ---------- Erstattungen: Gutschriften/„Geld zurück“ und offene Auslagen an einem Ort ----------
+const rfIsCredit=t=>t.amt<0&&!['verkauf','steuer'].includes(t.cat);
+function rfData(){const mi=y=>+y.slice(0,4)*12+ +y.slice(5),now=mi(NOW_YM);
+  const open=S.tx.filter(t=>rfIsCredit(t)&&!t.link&&!t.nolink&&now-mi(t.ym)<=2).sort((a,b)=>(b.d||b.ym)<(a.d||a.ym)?-1:1);
+  const wait=S.tx.filter(t=>t.ausl&&!t.link&&t.amt>0).sort((a,b)=>(a.d||a.ym)<(b.d||b.ym)?-1:1);
+  const doneTx=S.tx.filter(t=>rfIsCredit(t)&&t.link&&now-mi(t.ym)<=3);const G=new Map();
+  for(const t of doneTx){const base=(t.desc||'').replace(/ \(Teil von .*\)$/,''),k=t.part?`${t.d||t.ym}|${t.part}|${base}`:'id'+t.id;if(!G.has(k))G.set(k,{k,base,d:t.d||t.ym,ym:t.ym,parts:[]});G.get(k).parts.push(t)}
+  const done=[...G.values()].map(g=>({...g,amt:-sum(g.parts.map(p=>p.amt)),exps:g.parts.map(p=>S.tx.find(x=>x.id===p.link)).filter(Boolean)})).sort((a,b)=>b.d<a.d?-1:1);
+  return {open,wait,done}}
+function rRefunds(){const R=rfData(),el=$('#rfBody');const dd=t=>t.d?dmy(t.d):ymLabel(t.ym);const days=t=>Math.floor((Date.now()-new Date(t.d||t.ym+'-15'))/864e5);
+  const dif=g=>{const d=r2(g.amt-sum(g.exps.map(x=>x.amt)));return Math.abs(d)<0.005?'genau':'ausgeglichen '+(d>0?'+':'−')+fmt(Math.abs(d)).replace(/^-/,'')};
+  el.innerHTML=`<div class="rf-add"><input type="text" id="rfDesc" placeholder="Von wem / wofür, z. B. Eltern"><input type="text" inputmode="decimal" id="rfAmt" placeholder="Betrag €"><button type="button" class="btn primary" id="rfGo">+ Erhalten</button></div>
+    <h3 class="rf-sec">Noch zuzuordnen <span class="rf-b">${R.open.length}</span></h3>
+    ${R.open.length?R.open.map(t=>`<div class="rf-r"><span class="rf-d">${dd(t)}</span><span class="rf-t">${esc(t.desc||'–')}<small>${CATN[t.cat]||''}</small></span><span class="rf-n pos">+${fmt(-t.amt)}</span><span class="rf-btns"><button type="button" class="btn sm ghost" data-rfok="${t.id}" title="Braucht keine Zuordnung (z. B. Beihilfe, Preisgeld)">Passt so</button><button type="button" class="btn sm" data-rfz="${t.id}">Zuordnen</button></span></div>`).join(''):'<p class="muted small">Alles zugeordnet. Hier erscheinen Gutschriften der letzten 3 Monate, die noch zu keiner Ausgabe gehören.</p>'}
+    <h3 class="rf-sec">Warte auf Geld <span class="rf-b w">${R.wait.length}${R.wait.length?' · '+fmt(sum(R.wait.map(t=>t.amt))):''}</span></h3>
+    ${R.wait.length?R.wait.map(t=>`<div class="rf-r"><span class="rf-d">${dd(t)}</span><span class="rf-t">${esc(t.desc||'–')} <span class="fl on">A</span><small${days(t)>=21?' class="warn"':''}>seit ${days(t)} ${days(t)===1?'Tag':'Tagen'} · ${CATN[t.cat]||''}</small></span><span class="rf-n">${fmt(t.amt)}</span><span></span></div>`).join(''):'<p class="muted small">Keine offenen Auslagen. Markiere Einkäufe für andere mit „A“ (Auslage), dann erscheinen sie hier.</p>'}
+    <h3 class="rf-sec">Erledigt · letzte 3 Monate</h3>
+    ${R.done.length?R.done.map(g=>`<div class="rf-r rf-click" data-rfg="${esc(g.k)}"><span class="rf-d">${g.d.length>7?dmy(g.d):ymLabel(g.ym)}</span><span class="rf-t">${esc(g.base||'–')}<small>← ${g.exps.map(x=>esc(x.desc||'–')+' '+fmt(x.amt)).join(' · ')}</small></span><span class="rf-n pos">+${fmt(g.amt)}</span><span class="small muted">${dif(g)}</span></div>`).join(''):'<p class="muted small">Noch nichts zugeordnet.</p>'}`;
+  $('#rfGo').onclick=()=>{const v=numIn($('#rfAmt').value);if(isNaN(v)||!v){toast('Bitte einen Betrag eingeben');$('#rfAmt').focus();return}
+    const dd2=isoDay(new Date()),ym=dd2.slice(0,7);S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
+    const t={id:newId(),ym,d:dd2,cat:'sonstiges',desc:$('#rfDesc').value.trim()||'Geld zurück',amt:-r2(Math.abs(v))};S.tx.push(t);save();render();toast(`+${fmt(-t.amt)} gespeichert`);setTimeout(()=>refundMatch(t,true),80)};
+  $('#rfAmt').onkeydown=e=>{if(e.key==='Enter')$('#rfGo').click()};
+  el.querySelectorAll('[data-rfz]').forEach(b=>b.onclick=()=>{const t=S.tx.find(x=>x.id==b.dataset.rfz);if(t)refundMatch(t,true)});
+  el.querySelectorAll('[data-rfok]').forEach(b=>b.onclick=()=>{const t=S.tx.find(x=>x.id==b.dataset.rfok);if(!t)return;t.nolink=true;save();render();toast('Als eigenständige Gutschrift markiert')});
+  el.querySelectorAll('[data-rfg]').forEach(r=>r.onclick=()=>{const g=R.done.find(x=>x.k===r.dataset.rfg);if(!g)return;
+    openDlg(`<h2>${esc(g.base||'Erstattung')}</h2><p class="desc" style="text-align:left">+${fmt(g.amt)} · zugeordnet zu:</p><table class="md-t">${g.exps.map(x=>`<tr><td class="small muted" style="width:60px">${x.d?dmy(x.d):ymLabel(x.ym)}</td><td>${esc(x.desc||'–')}<br><span class="small muted">${CATN[x.cat]||''}</span></td><td class="num">${fmt(x.amt)}</td></tr>`).join('')}</table>`,
+      [['Schließen'],['Zuordnung lösen','',()=>{for(const p of g.parts){const o=S.tx.find(x=>x.id===p.link);if(o)delete o.link;delete p.link}
+        if(g.parts.length>1){const f=g.parts[0];f.amt=r2(sum(g.parts.map(p=>p.amt)));f.desc=g.base;delete f.part;const rm=new Set(g.parts.slice(1).map(p=>p.id));S.tx=S.tx.filter(x=>!rm.has(x.id))}else{g.parts[0].desc=g.base;delete g.parts[0].part}
+        save();render();toast('Zuordnung gelöst – wieder unter „Noch zuzuordnen“')}]])});
 }
 // Nach „Geld zurück“: passende Ausgabe(n) vorschlagen – offene Auslagen zuerst, dann ähnliche Beträge; mehrere ankreuzbar
 function refundMatch(c,manual){
@@ -4670,7 +4722,7 @@ function refundMatch(c,manual){
     <table class="md-t md-click rm-t">${main.map(row).join('')}</table>
     ${more.length?`<details class="rm-more"><summary class="small">Weitere Ausgaben der letzten ${back} Monate (${more.length})</summary><table class="md-t md-click rm-t">${more.map(row).join('')}</table></details>`:''}
     <p class="rm-sum" id="rmSum"></p>`,
-    [['Ohne Zuordnung'],['Zuordnen','primary',()=>{const ids=[...$$('#dlgForm [data-rm]:checked')].map(b=>+b.dataset.rm);const E=ids.map(id=>S.tx.find(x=>x.id===id)).filter(Boolean);if(!E.length)return;refundApply(c,E)}]]);
+    [['Ohne Zuordnung','',()=>{c.nolink=true;save();render()}],['Zuordnen','primary',()=>{const ids=[...$$('#dlgForm [data-rm]:checked')].map(b=>+b.dataset.rm);const E=ids.map(id=>S.tx.find(x=>x.id===id)).filter(Boolean);if(!E.length)return;refundApply(c,E)}]]);
   $$('#dlgForm .rm-t tr').forEach(tr=>tr.onclick=e=>{if(e.target.tagName!=='INPUT'){const b=tr.querySelector('input');b.checked=!b.checked}upd()});
   const upd=()=>{const ids=[...$$('#dlgForm [data-rm]:checked')].map(b=>+b.dataset.rm),s=sum(ids.map(id=>(S.tx.find(x=>x.id===id)||{}).amt||0)),d=r2(amt-s);
     $('#rmSum').innerHTML=ids.length?`<b>${ids.length} ausgewählt</b> · ${fmt(s)} · ${Math.abs(d)<0.005?'genau ausgeglichen':'Differenz '+(d>0?'+':'−')+fmt(Math.abs(d)).replace(/^-/,'')}`:'<span class="muted">Nichts ausgewählt</span>'};
@@ -5177,6 +5229,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.61','Bereich „Erstattungen“','Unter Buchungen › „Erstattungen“ siehst du alle Beträge, die du zurückbekommen hast: noch zuzuordnende mit Knopf „Zuordnen“, offene Auslagen („A“) und erledigte Zuordnungen, die du dort auch wieder lösen kannst. Gutschriften ohne Bezug (z. B. Beihilfe) markierst du mit „Passt so“. Neue Beträge trägst du direkt oben ein. Auf dem iPhone zeigt die Startseite einen Hinweis, wenn etwas offen ist.'],
   ['1.60','Farbpunkt leichter antippen','Auf dem iPhone ist die Tippfläche des farbigen Punkts vor jedem Posten größer – darüber erreichst du Gruppe, Merkmale und „Erstattung zuordnen“.'],
   ['1.59','Erstattung nachträglich zuordnen','Tippe in der Monatsliste auf den farbigen Punkt einer Gutschrift und wähle „Zu welcher Ausgabe gehört diese Erstattung?“ – jetzt mit Mehrfachauswahl und Teilbeträgen wie bei „Geld zurück“.'],
   ['1.58','Geld zurück für mehrere Ausgaben','Bei „Gehört das zu …?“ kannst du jetzt mehrere Ausgaben ankreuzen – die App zeigt Summe und Differenz und hakt passende Auslagen-Kombinationen vor. Die Gutschrift wird dann in Teilbeträge je Ausgabe aufgeteilt.'],
