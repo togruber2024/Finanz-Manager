@@ -1174,6 +1174,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 @media(max-width:600px){.qtbl:not(.qq){font-size:12px}.qtbl:not(.qq) td,.qtbl:not(.qq) th{padding:6px 3px}.qtbl:not(.qq) td:first-child{white-space:nowrap}}
 .dpm-h{align-items:center;gap:6px;padding-right:44px}.dpm-h h2{margin:0;flex:0 1 auto}.dpm-h .btn{font-size:20px;line-height:1;padding:2px 10px;min-width:36px}.dpm-h .btn[disabled]{opacity:.3}
 .rm-t td{vertical-align:middle}.rm-t input[type=checkbox]{width:18px;height:18px}.rm-more{margin-top:8px;text-align:left}.rm-more summary{cursor:pointer;color:var(--ui,#3a5f99);padding:6px 0}.rm-sum{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2,rgba(0,0,0,.04));text-align:left;font-size:14px}
+@media (pointer:coarse){.entry .catbtn{position:relative}.entry .catbtn::after{content:'';position:absolute;inset:-12px -10px -12px -14px}}
 
 </style>
 </head>
@@ -1672,7 +1673,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 159; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 160; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5176,6 +5177,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.60','Farbpunkt leichter antippen','Auf dem iPhone ist die Tippfläche des farbigen Punkts vor jedem Posten größer – darüber erreichst du Gruppe, Merkmale und „Erstattung zuordnen“.'],
   ['1.59','Erstattung nachträglich zuordnen','Tippe in der Monatsliste auf den farbigen Punkt einer Gutschrift und wähle „Zu welcher Ausgabe gehört diese Erstattung?“ – jetzt mit Mehrfachauswahl und Teilbeträgen wie bei „Geld zurück“.'],
   ['1.58','Geld zurück für mehrere Ausgaben','Bei „Gehört das zu …?“ kannst du jetzt mehrere Ausgaben ankreuzen – die App zeigt Summe und Differenz und hakt passende Auslagen-Kombinationen vor. Die Gutschrift wird dann in Teilbeträge je Ausgabe aufgeteilt.'],
   ['1.57','Geld zurück einer Ausgabe zuordnen','Nach dem Speichern von „Geld zurück“ schlägt die App passende Ausgaben vor – offene Auslagen („A“) zuerst, dann ähnliche Beträge (bis 2 € oder 10 % Abweichung). Ein Tipp verknüpft beide, eine kleine Differenz bleibt in derselben Gruppe.'],
