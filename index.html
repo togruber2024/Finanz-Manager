@@ -1122,6 +1122,8 @@ table.dp-tbl{width:100%;font-size:13px}table.dp-tbl td{vertical-align:top}
   table.dp-tbl th:nth-child(3),table.dp-tbl td:nth-child(3){display:none}.dp-isin{display:none}#wDepotBody .grid.g2{grid-template-columns:1fr 1fr}}
 @media (max-width:540px){#wDepotBody .tile .val{font-size:22px;white-space:nowrap}}
 table.ffpos{width:100%;font-size:13px}table.ffpos td{padding:4px 4px;border-top:1px solid var(--grid)}
+.dp-plan{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--ui-pale,var(--surface-2));font-size:13px}
+.dp-pi{background:var(--surface);border:1px solid var(--grid);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
 
 </style>
 </head>
@@ -1612,7 +1614,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 130; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 131; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2603,6 +2605,56 @@ function wealthDialog(date){
 }
 $('#wNew').onclick=()=>wealthDialog();
 $('#wFF').onclick=()=>ffPasteDialog();$('#wFF2').onclick=()=>ffPasteDialog();
+// ===== Trade Republic: Transaktionsexport (CSV) =====
+const isTrCsv=t=>/^﻿?"?datetime"?,"?date"?,"?account_type"?,"?category"?,"?type"?/.test(t);
+function trParseCsv(text){
+  const lines=String(text).replace(/^﻿/,'').split(/\r?\n/).filter(Boolean);const rd=l=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){o.push(c);c=''}else c+=ch}o.push(c);return o};
+  const H=rd(lines[0]),ix=k=>H.indexOf(k),n=v=>v===''||v==null?0:parseFloat(v);
+  return lines.slice(1).map(rd).filter(r=>r.length>=H.length-2).map(r=>({id:r[ix('transaction_id')],d:r[ix('date')],c:r[ix('category')],t:r[ix('type')],ac:r[ix('asset_class')],
+    n:r[ix('category')]==='TRADING'||r[ix('type')]==='DIVIDEND'?r[ix('name')]:'',s:r[ix('symbol')],sh:n(r[ix('shares')]),p:n(r[ix('price')]),a:n(r[ix('amount')]),fee:n(r[ix('fee')]),tax:n(r[ix('tax')]),
+    sp:/^Savings plan execution/.test(r[ix('description')]||'')?1:0,m:r[ix('type')]==='CARD_TRANSACTION'?r[ix('name')]:''}))}
+// Alles aus den Buchungen ableiten: Bestand, Einstand, Cash, Jahreswerte, Zinsen je Monat, Sparplan
+function trCalc(){
+  const R=(S.trx&&S.trx.rows)||[];if(!R.length)return null;
+  const pos={},Y={},I={};let cash=0;
+  const yy=y=>Y[y]||(Y[y]={ein:0,aus:0,kauf:0,verk:0,zins:0,div:0,steuer:0,geb:0,karte:0});
+  for(const r of R.slice().sort((a,b)=>a.d<b.d?-1:1)){const y=yy(r.d.slice(0,4));cash+=r.a+r.fee+r.tax;y.geb+=r.fee;y.steuer+=r.tax;
+    if(r.c==='TRADING'){const P=pos[r.s]||(pos[r.s]={s:r.s,n:r.n,ac:r.ac,sh:0,cost:0,last:0,lastD:''});
+      if(r.t==='BUY'||r.t==='BUY_CANCELLED'){P.sh+=r.sh;P.cost+=-r.a-(r.t==='BUY'?r.fee:0);if(r.t==='BUY'){y.kauf+=-r.a;if(r.p){P.last=r.p;P.lastD=r.d}}else y.kauf+=-r.a}
+      else if(/SELL/.test(r.t)){const q=Math.abs(r.sh);if(P.sh>0)P.cost*=Math.max(0,1-q/P.sh);P.sh-=q;y.verk+=r.a;if(r.p){P.last=r.p;P.lastD=r.d}}
+      if(r.n)P.n=r.n}
+    else if(/INBOUND/.test(r.t)&&!/TRANSFER_OUT|OUTBOUND/.test(r.t))y.ein+=r.a;
+    else if(/OUTBOUND/.test(r.t))y.aus+=r.a;
+    else if(r.t==='INTEREST_PAYMENT'){y.zins+=r.a+r.tax;const ym=r.d.slice(0,7);I[ym]=r2((I[ym]||0)+r.a+r.tax)}
+    else if(r.t==='DIVIDEND')y.div+=r.a+r.tax;
+    else if(r.t==='CARD_TRANSACTION')y.karte+=r.a;
+    else if(r.t==='REFERRAL')y.zins+=r.a}
+  const items=Object.values(pos).filter(p=>p.sh>1e-6).map(p=>({name:p.n||p.s,type:p.ac==='FUND'?'ETF':p.ac==='STOCK'?'Aktie':p.ac==='CRYPTO'?'Krypto':p.ac,isin:/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(p.s)?p.s:'',qty:+p.sh.toFixed(6),cost:r2(p.cost),price:p.last,priceD:p.lastD,value:r2(p.sh*p.last)}));
+  // Sparplan: Ausführungen der letzten 6 Wochen je Wertpapier
+  const last=R.reduce((m,r)=>r.d>m?r.d:m,''),dd=(a,b)=>(new Date(a)-new Date(b))/864e5;
+  const planAt=end=>{const by={};for(const r of R)if(r.sp&&dd(end,r.d)>=0&&dd(end,r.d)<42)(by[r.s]=by[r.s]||[]).push(r);
+    return Object.values(by).map(L=>{L.sort((a,b)=>a.d<b.d?-1:1);const amt=Math.round(-L[L.length-1].a*100)/100;const gaps=L.slice(1).map((r,i)=>dd(r.d,L[i].d)).sort((a,b)=>a-b);const g=gaps.length?gaps[gaps.length>>1]:30;
+      const per=g<10?'wöchentlich':g<20?'alle 2 Wochen':'monatlich',mon=g<10?amt*52/12:g<20?amt*26/12:amt;return {s:L[0].s,n:L[0].n,amt,per,mon,lastD:L[L.length-1].d}}).sort((a,b)=>b.mon-a.mon)};
+  const plan=last?planAt(last):[];
+  let change=null;if(last){const before=planAt(new Date(new Date(last)-60*864e5).toISOString().slice(0,10));const key=P=>P.map(p=>p.s+':'+p.amt+':'+p.per).sort().join('|');
+    if(before.length&&plan.length&&key(before)!==key(plan))change={before,from:plan.map(p=>p.lastD).sort()[0]}}
+  return {items,cash:r2(cash),Y,I,plan,change,last,cost:r2(items.reduce((a,p)=>a+p.cost,0))}}
+function trImport(text){
+  const rows=trParseCsv(text);if(!rows.length){toast('In der Datei habe ich keine Buchungen gefunden');return}
+  const old=(S.trx&&S.trx.rows)||[],ids=new Set(old.map(r=>r.id));const add=rows.filter(r=>!ids.has(r.id));
+  S.trx={rows:old.concat(add).sort((a,b)=>a.d<b.d?-1:1),at:today()};
+  const C=trCalc();
+  // Zinsen in die Monate: nur leere Monate füllen, abweichende melden
+  let filled=0;const diff=[];for(const [ym,v] of Object.entries(C.I)){const m=S.months[ym];if(!m)continue;if(m.interest==null||m.interest===''){m.interest=v;filled++}else if(Math.abs(m.interest-v)>0.02)diff.push(ymLabel(ym)+': eingetragen '+fmt(m.interest)+', Trade Republic '+fmt(v))}
+  save();render();
+  const yrs=Object.keys(C.Y);const msg=`<p>${fnum(rows.length)} Buchungen von ${yrs[0]} bis ${yrs[yrs.length-1]} gelesen${add.length<rows.length?` (${fnum(add.length)} davon neu)`:''}.</p>
+    <ul class="small" style="margin:8px 0 0 18px;line-height:1.7"><li>Verrechnungskonto laut Buchungen: <b>${fmt(C.cash)}</b></li><li>${C.items.length} Positionen, eingesetzt ${fmt0(C.cost)} – siehe Karte „Depot“</li>
+    <li>Sparplan: ${C.plan.map(p=>fmt(p.amt)+' '+esc(p.n.replace(/^Core\s+/,'').replace(/\s+USD\s*\((Acc|Dist)\)$|\s*\((Acc|Dist)\)$/,''))).join(', ')||'–'} (${C.plan[0]?.per||''})</li>
+    <li>Zinsen: ${filled?filled+' Monate ergänzt':'alle Monate waren schon eingetragen'}${diff.length?`, ${diff.length} weichen ab`:''}</li></ul>
+    ${diff.length?`<details class="small" style="margin-top:6px"><summary>Abweichende Zinsen</summary><p class="muted">${diff.slice(-12).map(esc).join('<br>')}</p><p class="muted">Deine Einträge bleiben. Sie enthalten evtl. Zinsen weiterer Konten.</p></details>`:''}`;
+  openDlg('<h2>Trade Republic übernommen</h2>'+msg,[['Zum Depot','primary',()=>{show('wealth');setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth',block:'start'}),200)}]]);
+}
+function trHowHtml(){return `<ol class="small" style="margin:6px 0 0 18px;line-height:1.7"><li>Trade-Republic-App öffnen, oben rechts auf dein <b>Profil</b> tippen</li><li><b>Kontoauszüge</b> → <b>Transaktionsexport</b></li><li>Zeitraum wählen (für den Anfang: alles) → <b>Erstellen</b> → Datei sichern</li><li>Die Datei hier mit <b>Backup ⌄ → Öffnen …</b> wählen oder ins Fenster ziehen</li></ol>`}
 // ===== Finanzfluss Copilot: Dashboard / Positionen per Kopieren & Einfügen =====
 const FF_AMT=/^[-−+]?\d{1,3}(?:\.\d{3})*,\d{2}[\s\u00a0\u202f]?€$/;
 const ffNum=s=>deAmt(String(s).replace(/[€\s]/g,'').replace('−','-').replace(/^\+/,''));
@@ -2702,15 +2754,24 @@ function ffPasteDialog(){
 document.addEventListener('paste',e=>{if(!S||e.defaultPrevented)return;const t=e.target;if(t.closest&&t.closest('input,textarea,[contenteditable="true"]'))return;if($('#dlg').open)return;
   const P=ffFromClipboard(e.clipboardData);if(!P)return;e.preventDefault();ffImport(P)});
 function rDepot(){
-  const D=S.wealth.depot, el=$('#wDepot');if(!el)return;if(!D||!D.items||!D.items.length){el.hidden=true;return}el.hidden=false;
+  const el=$('#wDepot');if(!el)return;const C=S.trx?trCalc():null;let D=S.wealth.depot;
+  const hasTR=(S.wealth.accounts||[]).some(a=>/trade ?republic|portfolio|depot/i.test(a));
+  if((!D||!D.items||!D.items.length)&&C&&C.items.length)D={date:C.last,items:C.items,total:r2(C.items.reduce((a,p)=>a+p.value,0)),tr:true};
+  if(!D||!D.items||!D.items.length){el.hidden=!hasTR;if(hasTR)$('#wDepotBody').innerHTML=`<p class="desc">Für Positionen, Einstand und Sparplan: den <b>Transaktionsexport</b> von Trade Republic hier öffnen.</p>${trHowHtml()}<p class="small muted" style="margin-top:6px">Alternativ die Finanzfluss-Seite „Positionen“ kopieren und einfügen.</p>`;return}
+  el.hidden=false;
+  // Einstand aus Trade Republic ergänzen, wo Finanzfluss keinen liefert
+  if(C&&!D.tr)D={...D,items:D.items.map(p=>{if(p.cost!=null)return p;const q=C.items.find(x=>x.isin&&x.isin===p.isin);return q?{...p,cost:q.cost}:p})};
   const cost=D.items.reduce((a,p)=>a+(p.cost||0),0), val=D.total, g=val-cost;
   const cols=['--s1','--s3','--s2','--s5','--s4','--s6','--s7','--s8'].map(css);
   const it=D.items.slice().sort((a,b)=>b.value-a.value);
-  const short=n=>n.replace(/^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS)\s+/i,'').replace(/\s*(Core\s+)?/,'').replace(/\s+UCITS.*$/i,'').replace(/\s*\((Acc|Dist)\)$/i,'').trim();
-  $('#wDepotBody').innerHTML=`<p class="desc">laut Finanzfluss, Stand ${new Date(D.date).toLocaleDateString('de-DE')}${D.acc?' · Konto „'+esc(D.acc)+'“':''}</p>
+  const short=n=>n.replace(/^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS)\s+/i,'').replace(/^Core\s+/i,'').replace(/\s+UCITS.*$/i,'').replace(/\s+USD\s*\((Acc|Dist)\)$/i,'').replace(/\s*\((Acc|Dist)\)$/i,'').trim();
+  const planH=C&&C.plan.length?`<div class="dp-plan"><b>Sparplan</b> <span class="muted small">${C.plan[0].per}</span>${C.plan.map(p=>`<span class="dp-pi">${fmt(p.amt)} ${esc(short(p.n))}</span>`).join('')}<span class="muted small">≈ ${fmt0(C.plan.reduce((a,p)=>a+p.mon,0))} pro Monat</span>${C.change?`<div class="small" style="margin-top:4px;color:var(--ink-2)">Geändert seit ${new Date(C.change.from).toLocaleDateString('de-DE')} – vorher ${C.change.before.map(p=>fmt(p.amt)+' '+esc(short(p.n))).join(', ')}</div>`:''}</div>`:'';
+  const src=D.tr?`Bestand laut Trade Republic (${new Date(D.date).toLocaleDateString('de-DE')}) · Werte mit dem Kurs des letzten Kaufs – für aktuelle Kurse die Finanzfluss-Positionen einfügen`:`laut Finanzfluss, Stand ${new Date(D.date).toLocaleDateString('de-DE')}${D.acc?' · Konto „'+esc(D.acc)+'“':''}${C?' · Einstand ergänzt aus Trade Republic':''}`;
+  const cashH=C?`<p class="small muted" style="margin:8px 0 0">Verrechnungskonto laut Buchungen: <b>${fmt(C.cash)}</b> (Stand ${new Date(C.last).toLocaleDateString('de-DE')}) · Export vom ${new Date(S.trx.at).toLocaleDateString('de-DE')}</p>`:'';
+  $('#wDepotBody').innerHTML=`<p class="desc">${src}</p>
    <div class="grid g2" style="gap:8px;margin:10px 0">${kpi('Wert',fmt0(val),it.length+' Positionen')}${kpi('Kursgewinn',(g>=0?'+':'')+fmt0(g),'eingesetzt '+fmt0(cost)+(cost?' · '+(g>=0?'+':'')+pct(g/cost,1):''))}</div>
    <div class="dp-bar">${it.map((p,i)=>`<span style="width:${p.value/val*100}%;background:${cols[i%8]}" title="${esc(p.name)}"></span>`).join('')}</div>
-   <div class="scroll-x"><table class="dp-tbl"><tr><th>Position</th><th class="num">Wert</th><th class="num">Anteil</th><th class="num">Einstand</th><th class="num">Gewinn</th></tr>${it.map((p,i)=>{const gg=p.cost!=null?p.value-p.cost:null;return `<tr><td><span class="flex"><i class="sw" style="background:${cols[i%8]}"></i><span>${esc(short(p.name))}<br><span class="small muted">${esc(p.type)}${p.isin?'<span class="dp-isin"> · '+esc(p.isin)+'</span>':''} · ${p.qty.toLocaleString('de-DE',{maximumFractionDigits:6})} St.</span></span></span></td><td class="num">${fmt0(p.value)}</td><td class="num">${pct(p.value/val,1)}</td><td class="num muted">${p.cost!=null?fmt0(p.cost):'–'}</td><td class="num ${gg!=null&&gg<0?'down-bad':'up-good'}">${gg!=null&&p.cost?(gg>=0?'+':'')+pct(gg/p.cost,1):'–'}</td></tr>`}).join('')}</table></div>`}
+   <div class="scroll-x"><table class="dp-tbl"><tr><th>Position</th><th class="num">Wert</th><th class="num">Anteil</th><th class="num">Einstand</th><th class="num">Gewinn</th></tr>${it.map((p,i)=>{const gg=p.cost!=null?p.value-p.cost:null;return `<tr><td><span class="flex"><i class="sw" style="background:${cols[i%8]}"></i><span>${esc(short(p.name))}<br><span class="small muted">${esc(p.type)}${p.isin?'<span class="dp-isin"> · '+esc(p.isin)+'</span>':''} · ${p.qty.toLocaleString('de-DE',{maximumFractionDigits:p.qty<1?6:2})} St.</span></span></span></td><td class="num">${fmt0(p.value)}</td><td class="num">${pct(p.value/val,1)}</td><td class="num muted">${p.cost!=null?fmt0(p.cost):'–'}</td><td class="num ${gg!=null&&gg<0?'down-bad':'up-good'}">${gg!=null&&p.cost?(gg>=0?'+':'')+pct(gg/p.cost,1):'–'}</td></tr>`}).join('')}</table></div>${planH}${cashH}`}
 
 $('#pMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-pmode',e.target.value)}catch(x){}rPay()});
 $('#pYears').addEventListener('click',e=>{const b=e.target.closest('[data-py]');if(b){PAY_Y=b.dataset.py;rPay()}});
@@ -3699,8 +3760,8 @@ function etfYears(){
     if(a==null||e==null||!a) continue;
     const endD=run?(W.filter(s=>s.date<=(y+1)+'-01-01').pop()||{}).date||isoDay(new Date()):(y+1)+'-01-01';
     const need=run?Math.max(0,+endD.slice(5,7)-1):12, have=Array.from({length:need},(_,i)=>y+'-'+String(i+1).padStart(2,'0')).filter(m=>cov.has(m)).length;
-    const dep=have>=need?trDeposits(String(y),endD):null, gain=dep!=null?e-a-dep:null;
-    out.push({y:String(y),a,e,d:e-a,p:(e-a)/a,run,dep,gain,gp:gain!=null?gain/(a+dep/2):null,have,need});
+    const tf=trFlow(String(y),endD);const dep=tf?tf.dep:have>=need?trDeposits(String(y),endD):null, gain=dep!=null?e-a-dep:null;
+    out.push({y:String(y),a,e,d:e-a,p:(e-a)/a,run,dep,gain,gp:gain!=null?gain/(a+dep/2):null,have,need,zd:tf?tf.zd:null});
   }
   return out;
 }
@@ -3710,7 +3771,7 @@ function etfHtml(y){
   const miss=E.filter(r=>r.dep==null).map(r=>r.y);
   return `<div class="rv-etf"><h3>Trade Republic zum Jahreswechsel</h3><table><tr><th>Jahr</th><th class="num">Anfang</th><th class="num">Ende</th><th class="num">eingezahlt</th><th class="num">Wertzuwachs</th><th class="num">%</th></tr>
     ${E.map(r=>`<tr class="${r.y===y?'on':''}"><td>${r.y}${r.run?' <span class="muted small">bisher</span>':''}</td><td class="num">${fmt0(r.a)}</td><td class="num">${fmt0(r.e)}</td><td class="num">${r.dep==null?'<span class="muted">?</span>':fmt0(r.dep)}</td><td class="num">${sg(r.gain)}</td><td class="num">${r.gp==null?`<span class="muted small" title="Veränderung inkl. Einzahlungen">(${r.d>=0?'+':'−'}${pct(Math.abs(r.p),0)})</span>`:`<span class="${r.gp>=0?'up-good':'down-bad'}">${r.gp>=0?'+':'−'}${pct(Math.abs(r.gp),1)}</span>`}</td></tr>`).join('')}</table>
-    <p class="small muted" style="margin:6px 0 0">Depot und Cash bei Trade Republic aus deinen Vermögensständen. „Eingezahlt“ sind die Überweisungen vom Girokonto laut Kontoauszug, „Wertzuwachs“ ist der Rest – Kursgewinne, Dividenden, Zinsen.${miss.length?` Für ${miss.join(', ')} fehlen Kontoauszüge: Die DKB-Auszüge bzw. -CSV dieser Jahre einmal ins Fenster ziehen und „Verwerfen“ – dann rechnet die App die Einzahlungen nach.`:''}</p></div>`;
+    <p class="small muted" style="margin:6px 0 0">Depot und Cash bei Trade Republic aus deinen Vermögensständen. „Eingezahlt“ sind ${S.trx?'Ein- minus Auszahlungen laut Transaktionsexport von Trade Republic':'die Überweisungen vom Girokonto laut Kontoauszug'}${E.some(r=>r.zd)?' (davon Zinsen & Dividenden: '+E.filter(r=>r.zd).map(r=>r.y+' '+fmt0(r.zd)).join(', ')+')':''}, „Wertzuwachs“ ist der Rest – Kursgewinne, Dividenden, Zinsen.${miss.length?` Für ${miss.join(', ')} fehlen Kontoauszüge: Die DKB-Auszüge bzw. -CSV dieser Jahre einmal ins Fenster ziehen und „Verwerfen“ – dann rechnet die App die Einzahlungen nach.`:''}</p></div>`;
 }
 function reviewYearHtml(Y){
   const tile=(l,v,a,gd)=>`<div class="rv-k"><small>${l} ${Y.y}</small><b>${fmt0(v)}</b><span>${rvDelta(v,a,gd)}</span><span>${+Y.y-1}: ${fmt0(a)}</span></div>`;
@@ -3908,9 +3969,11 @@ async function readTaxDocs(files){
 async function routeFiles(files){
   if(!files.length)return;
   const bk=files.filter(f=>/\.(html?|json|xlsx)$/i.test(f.name)), slips=files.filter(f=>/^image\//.test(f.type)), bank=[], tax=[], other=[];
-  for(const f of files){if(bk.includes(f)||slips.includes(f))continue;if(/\.pdf$/i.test(f.name)||/pdf/.test(f.type)){const k=await pdfKind(f);k==='slip'?slips.push(f):k==='tax'?tax.push(f):k==='other'?other.push(f):bank.push(f)}else bank.push(f)}
+  const trs=[];
+  for(const f of files){if(/\.csv$/i.test(f.name)||/csv/.test(f.type)){try{const tx=await readText(f);if(isTrCsv(tx)){trs.push(tx);continue}}catch(e){}}if(bk.includes(f)||slips.includes(f))continue;if(/\.pdf$/i.test(f.name)||/pdf/.test(f.type)){const k=await pdfKind(f);k==='slip'?slips.push(f):k==='tax'?tax.push(f):k==='other'?other.push(f):bank.push(f)}else bank.push(f)}
   if(other.length)setTimeout(()=>toast(other.length===1?'Umsatzsteuererklärung erkannt – für den Finanz-Manager nicht nötig, übersprungen':other.length+' Umsatz-/Gewerbesteuer-Unterlagen übersprungen'),tax.length?2600:0);
   if(tax.length)await readTaxDocs(tax);
+  if(trs.length){for(const x of trs)trImport(x)}
   if(bk.length){await importFile(bk[0]);if(bk.length>1)toast('Es wird nur ein Backup auf einmal geladen')}
   if(slips.length){show('pay');await readPayslips(slips)}
   if(bank.length){show('import');await readFiles(bank)}
@@ -4026,6 +4089,7 @@ const HELP=[
  ['Monatsabschluss','Ab dem 1. zeigt die Übersicht, was für den Vormonat noch fehlt: Kontoauszug, Gehaltsmitteilung, Vermögensstand, Zinsen, Strom, Kilometer, Backup. Erledigtes hakt sich selbst ab.','monatsabschluss checkliste zinsen strom kilometer'],
  ['Rückblicke und Glocke','Die Glocke sammelt Monats- und Jahresrückblicke, offenen Monatsabschluss, fällige Backups und Hinweise. Frühere Rückblicke findest du dort und unter Auswertungen → Einblicke.','glocke rückblick jahresrückblick mitteilung'],
  ['Gehalt und Steuer','Gehaltsmitteilungen (gescannte PDF) öffnen – die App liest und prüft die Werte. „Steuerjahr“ fasst Arbeitslohn, Lohnsteuer, Werbungskosten, Versicherungen und Gesundheit für die Steuererklärung zusammen. Steuerbescheide und ELSTER-Kopien (PDF) einfach ablegen; ein Tipp auf ein Jahr in „Steuerjahre“ zeigt die wichtigsten Werte und die Berechnung als Nachbau.','gehalt lohn steuer steuerjahr werbungskosten'],
+ ['Trade Republic','In der Trade-Republic-App oben rechts aufs Profil tippen → Kontoauszüge → Transaktionsexport → Zeitraum (beim ersten Mal: alles) → Erstellen. Die CSV-Datei mit „Backup ⌄ → Öffnen …“ wählen oder ins Fenster ziehen. Daraus entstehen: die Karte „Depot“ mit Stückzahl und Einstand je Fonds, der Sparplan (mit Hinweis in der Glocke, wenn er sich ändert), die Ein- und Auszahlungen für „Trade Republic zum Jahreswechsel“ und die Zinsen je Monat (nur leere Monate werden gefüllt). Neue Exporte ergänzen nur neue Buchungen.'],
  ['Vermögen','Girokonto kommt automatisch aus dem Kontoauszug, Trade Republic trägst du zum Monatsende ein – oder schneller: im Finanzfluss Copilot das Dashboard markieren und kopieren (⌘A, ⌘C) und im Finanz-Manager einfügen (⌘V oder „Finanzfluss einfügen“). Dann werden alle Kontostände übernommen; die Seite „Positionen“ füllt die Karte „Depot“. Der Jahresrückblick zeigt die Entwicklung des ETF-Depots.','vermögen depot etf trade republic'],
  ['Rückgängig (↶)','Der Pfeil ↶ oben (⌘Z / Strg+Z) macht die letzten Änderungen rückgängig – z. B. einen gelöschten Posten oder einen übernommenen Import. Vor dem Wiederherstellen eines Backups merkt sich die App außerdem den alten Stand.','rückgängig undo löschen'],
  ['Daten prüfen','„Backup ⌄ → Alle Backup-Optionen …“ → „Daten prüfen …“ findet mögliche Doppelbuchungen, ungewöhnlich hohe Beträge, Posten ohne Datum und Monate ohne Gehalt. Dort kannst du auch „Sonstiges“ nachsortieren.','prüfen doppelt fehler ausreißer'],
@@ -4139,6 +4203,8 @@ function notifs(){
   const out=[], pm=prevYm(NOW_YM), A=agg();
   // Sicherung
   const bk=backupDue(); if(bk) out.push({id:'bk',ic:'💾',h:'Backup fällig',t:bk+' Deine Daten liegen nur in diesem Browser.',sticky:true,act:()=>openBackup()});
+  // Sparplan geändert (Trade Republic)
+  {const C=S.trx?trCalc():null;if(C&&C.change){const id='sp-'+C.change.from;out.push({id,ic:'🔁',h:'Sparplan geändert',t:'Jetzt '+fmt0(C.plan.reduce((a,p)=>a+p.mon,0))+' pro Monat (vorher '+fmt0(C.change.before.reduce((a,p)=>a+p.mon,0))+')',old:nRead(id),act:()=>{show('wealth');setTimeout(()=>$('#wDepot')?.scrollIntoView({behavior:'smooth'}),200)}})}}
   // Monatsabschluss
   {const it=closingState(pm).filter(i=>!((i.k==='car'||i.k==='power')&&isHidden('carpower'))&&!(i.k==='slip'&&isHidden('pay'))&&!(i.k==='wealth'&&isHidden('wealth'))), open=it.filter(i=>!(i.auto||i.man)); if(open.length) out.push({id:'cl-'+pm,ic:'✅',h:`Monatsabschluss ${ymLong(pm)}`,t:`${open.length} von ${it.length} offen: ${open.map(i=>i.label).join(', ')}`,sticky:true,act:()=>{show('overview');setTimeout(()=>$('#ovClose')?.scrollIntoView({behavior:'smooth',block:'center'}),80)}})}
   // Jahresrückblick (ab 1. Januar) + frühere
@@ -4205,6 +4271,8 @@ function bankLogUpdate(rows){
 }
 function bankCoveredMonths(){const keys=Object.keys(S.spend||{});const set=new Set();const by={};for(const k of keys){const m=k.slice(0,7);(by[m]=by[m]||[]).push(k)}
   for(const [m,l] of Object.entries(by)){l.sort();if(l[0]<=m+'-05'&&l[l.length-1]>=m+'-25')set.add(m)}return set}
+function trFlow(y,upto){const R=(S.trx&&S.trx.rows)||[];if(!R.length||R[0].d>y+'-01-31')return null;let dep=0,zd=0;for(const r of R){if(!r.d.startsWith(y)||(upto&&r.d>=upto))continue;
+  if(/INBOUND|OUTBOUND/.test(r.t)||r.t==='CARD_TRANSACTION')dep+=r.a;else if(r.t==='INTEREST_PAYMENT'||r.t==='DIVIDEND'||r.t==='REFERRAL')zd+=r.a+r.tax}return {dep:r2(dep),zd:r2(zd)}}
 function trDeposits(y,upto){const L=Object.values((S.bank||{}).tr||{}).filter(x=>x.d.startsWith(y)&&(!upto||x.d<upto));return -sum(L.map(x=>x.amt))}
 
 // ---------- Erstattungen verknüpfen ----------
@@ -4710,6 +4778,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.31','Trade Republic Transaktionsexport','Die CSV aus der Trade-Republic-App (Profil → Kontoauszüge → Transaktionsexport) einfach öffnen: Depot-Karte mit Stückzahl und Einstand je Fonds, erkannter Sparplan mit Hinweis bei Änderungen, Ein- und Auszahlungen für „Trade Republic zum Jahreswechsel“ und die Zinsen je Monat. Mit den Finanzfluss-Positionen kommen die aktuellen Kurse dazu.'],
   ['1.30','Positionen einfügen','Fügst du die Finanzfluss-Seite „Positionen“ ein, zeigt das Fenster jetzt gleich die Fonds mit Wert, Anteil und Gewinn. Wurde der Depotwert heute schon aus dem Dashboard übernommen, bleibt er unangetastet – es wird nur die Karte „Depot“ gefüllt.'],
   ['1.29','Finanzfluss: Einfügen repariert','Kopierte Finanzfluss-Seiten werden jetzt auch erkannt, wenn Name und Betrag im selben Link stehen oder „Portfolios & Konten“ zusätzlich oben in der Navigation vorkommt. Klappt es nicht, zeigt das Fenster an, was angekommen ist.'],
   ['1.28','Finanzfluss einfügen','Im Finanzfluss Copilot das Dashboard oder die Seite „Positionen“ markieren (⌘A) und kopieren (⌘C), dann im Finanz-Manager einfügen (⌘V oder „Vermögen → Finanzfluss einfügen“). Aus dem Dashboard werden alle Kontostände als neuer Stand übernommen – die Zuordnung zu deinen Konten prüfst du einmal, danach merkt die App sie sich. Aus „Positionen“ entsteht die neue Karte „Depot“ mit Wert, Einstand, Gewinn und Aufteilung je Fonds. Ohne Plus-Abo.'],
