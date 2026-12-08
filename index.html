@@ -1151,6 +1151,9 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 @media (max-width:540px){.dp-k{grid-template-columns:1fr 1fr}.dp-donut{height:190px}}
 @media (max-width:540px){.dp-g{grid-template-columns:1fr!important}.dp-mid b{font-size:18px}}
 
+.qtbl{width:100%;border-collapse:collapse;font-size:13px}.qtbl td,.qtbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.qtbl .num{text-align:right}
+@media(max-width:600px){.qtbl th:nth-child(2),.qtbl td:nth-child(2){display:none}.qtbl input[name^=q]{width:84px!important}.qtbl td:first-child{min-width:110px}}
+
 </style>
 </head>
 <body>
@@ -1421,7 +1424,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
   <h1>Depot</h1>
   <p class="sub">Positionen, Sparplan und Rendite – aus dem Trade-Republic-Export.</p>
   <div class="card mb" id="dpEmpty" hidden></div>
-  <div class="card mb" id="wDepot" hidden><div class="head"><div><h2>Positionen</h2></div><button class="btn sm" id="wFF2" type="button">Aktualisieren</button></div><div id="wDepotBody"></div></div>
+  <div class="card mb" id="wDepot" hidden><div class="head"><div><h2>Positionen</h2></div><span class="flex" style="gap:6px"><button class="btn sm" id="wFF2" type="button">Finanzfluss</button><button class="btn primary sm" id="wQuote" type="button">Kurse abrufen</button></span></div><div id="wDepotBody"></div></div>
   <div class="card mb" id="wPerf" hidden><div class="head"><div><h2>Rendite</h2><p class="desc">Trade Republic – wie bei Finanzfluss, berechnet aus deinen Buchungen und Kontoständen</p></div></div><div id="wPerfBody"></div></div>
 </section>
 
@@ -1648,7 +1651,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 135; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 136; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2637,7 +2640,7 @@ function wealthDialog(date){
       save();render();toast('Gespeichert')}]]);
 }
 $('#wNew').onclick=()=>wealthDialog();
-$('#wFF').onclick=()=>ffPasteDialog();$('#wDepotBody').addEventListener('click',e=>{const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)});$('#wDepotBody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)}});$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();
+$('#wFF').onclick=()=>ffPasteDialog();$('#wDepotBody').addEventListener('click',e=>{const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)});$('#wDepotBody').addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('[data-dpos]');if(r)posDetail(r.dataset.dpos)}});$('#wAccBtn').onclick=()=>accDialog();$('#wFF2').onclick=()=>ffPasteDialog();$('#wQuote').onclick=()=>qFetch();
 
 // ===== Konten verwalten: umbenennen, aufteilen, neu =====
 function accRename(oldN,newN){if(!newN||oldN===newN)return;const A=S.wealth.accounts,i=A.indexOf(oldN);if(i<0)return;A[i]=newN;
@@ -2886,7 +2889,61 @@ function depotData(){
   if((!D||!D.items||!D.items.length)&&C&&C.items.length)D={date:C.last,items:C.items,total:r2(C.items.reduce((a,p)=>a+p.value,0)),tr:true};
   if(!D||!D.items||!D.items.length)return {C,D:null};
   if(C&&!D.tr)D={...D,items:D.items.map(p=>{const q=C.items.find(x=>x.isin&&x.isin===p.isin);return q?{...p,cost:p.cost??q.cost,trCost:q.cost,trQty:q.qty}:p})};
+  const Q=S.quotes||{};let qn=0,qd='';
+  if(Object.keys(Q).length){D={...D,items:D.items.map(p=>{const q=Q[qId(p)];if(!q||!p.qty||(!D.tr&&q.d<D.date)||(p.priceD&&q.d<p.priceD))return p;qn++;if(q.d>qd)qd=q.d;return {...p,price:q.p,value:r2(p.qty*q.p),qd:q.d,qsrc:q.src}})};
+    if(qn){D.total=r2(D.items.reduce((a,p)=>a+p.value,0));D.qn=qn;D.qd=qd}}
   return {C,D}}
+// Aktuelle Kurse: Bitcoin über CoinGecko (ohne Schlüssel), ETFs/Aktien über API Ninjas (eigener kostenloser Schlüssel, nur auf diesem Gerät)
+const QKEY='finanz-manager-ninjakey';
+const qKey=()=>{try{return localStorage.getItem(QKEY)||''}catch(e){return ''}};
+const QTICK={US0378331005:'AAPL'};
+const qId=p=>p.isin||(/bitcoin|btc/i.test(p.name||'')?'BTC':'');
+const qIsStock=p=>/aktie|stock/i.test(p.type||'');
+function qKeyDialog(then){
+  openDlg(`<h2>Schlüssel für Kurse</h2><p class="desc" style="text-align:left">ETF- und Aktienkurse holt die App bei <b>API Ninjas</b>. Dafür brauchst du einen kostenlosen Schlüssel:</p>
+    <ol class="small" style="text-align:left;margin:6px 0 10px 18px;line-height:1.6"><li>api-ninjas.com öffnen → <b>Get Free API Key</b> → Konto anlegen</li><li>Im Konto-Bereich den <b>API Key</b> kopieren</li><li>Hier einfügen</li></ol>
+    <label class="small muted" style="display:block;text-align:left">API Key<input name="k" autocomplete="off" spellcheck="false" style="width:100%;font-family:ui-monospace,monospace" value="${esc(qKey())}"></label>
+    <p class="small muted" style="text-align:left;margin-top:8px">Der Schlüssel bleibt nur in diesem Browser – nicht im Backup, nicht auf GitHub. Abgefragt werden nur die ISINs, keine Stückzahlen oder Beträge. Bitcoin kommt von CoinGecko und braucht keinen Schlüssel.</p>`,
+    [['Abbrechen'],['Nur Bitcoin','',()=>then&&then(true)],['Speichern','primary',f=>{const k=f.k.value.trim();try{k?localStorage.setItem(QKEY,k):localStorage.removeItem(QKEY)}catch(e){}if(then)then(!k)}]]);}
+async function qFetch(onlyBtc){
+  const {D}=depotData();if(!D){toast('Noch keine Depotdaten');return}
+  const items=D.items.filter(p=>qId(p)&&p.qty>0);const key=qKey();
+  if(!key&&!onlyBtc&&items.some(p=>p.isin)){qKeyDialog(nb=>qFetch(nb));return}
+  toast('Kurse werden abgerufen …');
+  let fx=null;const getFx=async()=>{if(!fx){try{fx=(await (await fetch('https://api.frankfurter.dev/v1/latest?base=EUR')).json()).rates||{}}catch(e){fx={}}}return fx};
+  const toEur=async(v,cur)=>{cur=String(cur||'EUR').toUpperCase();if(cur==='EUR')return v;let f=1;if(cur==='GBX'){cur='GBP';f=100}if(cur==='ZAC'){cur='ZAR';f=100}const R=await getFx();return R[cur]?v/f/R[cur]:null};
+  const nin=async path=>{const r=await fetch('https://api.api-ninjas.com/v1/'+path,{headers:{'X-Api-Key':key}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return Array.isArray(j)?j[0]:j};
+  const res=[];let keyErr='';
+  for(const p of items){const id=qId(p),o={p,id,ref:p.price||(p.qty?p.value/p.qty:0)};
+    try{
+      if(id==='BTC'){const j=await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=eur&include_last_updated_at=true')).json();o.eur=j.bitcoin.eur;o.d=new Date(j.bitcoin.last_updated_at*1000).toISOString().slice(0,10);o.src='CoinGecko'}
+      else if(onlyBtc||!key){o.err='übersprungen (kein Schlüssel)'}
+      else if(qIsStock(p)){const t=(S.settings.qTick||{})[id]||QTICK[id];if(!t)throw new Error('Börsenkürzel unbekannt');const j=await nin('stockprice?ticker='+encodeURIComponent(t));if(!j||j.price==null)throw new Error('nicht gefunden');o.raw=j.price;o.cur=j.currency||(/^US/.test(id)?'USD':'EUR');o.eur=await toEur(j.price,o.cur);o.src='API Ninjas ('+t+')'}
+      else{const j=await nin('etf?isin='+id);if(!j||j.price==null)throw new Error('nicht gefunden');const L=j.listings||[];const l=L.find(x=>x.ticker===j.etf_ticker)||L[0]||{};o.raw=j.price;o.cur=l.currency||'EUR';o.eur=await toEur(j.price,o.cur);o.src='API Ninjas ('+(j.etf_ticker||'')+(l.exchange?' · '+l.exchange:'')+')'}
+      if(o.eur==null)throw new Error('Währung '+o.cur+' nicht umrechenbar');
+      o.eur=Math.round(o.eur*10000)/10000;o.d=o.d||today();
+      {const lo=id==='BTC'?0.3:0.6,hi=id==='BTC'?3:1.6;o.ok=!o.ref||(o.eur/o.ref>lo&&o.eur/o.ref<hi)}}
+    catch(e){o.err=o.err||e.message;if(/api key/i.test(o.err))keyErr=o.err}
+    res.push(o)}
+  qResultDialog(res,keyErr)}
+function qResultDialog(res,keyErr){
+  const f4=v=>v==null?'–':v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:v<10?4:2})+' €';
+  const rows=res.map((o,i)=>{const ch=o.eur!=null&&o.ref?(o.eur/o.ref-1):null;
+    return `<tr><td>${esc(dpShort(o.p.name))}<br><span class="small muted">${o.err?esc(o.err):esc(o.src)+(o.cur&&o.cur!=='EUR'?' · '+String(o.raw).replace('.',',')+' '+esc(o.cur):'')}${o.eur!=null&&!o.ok?' · <b style="color:var(--neg)">weicht stark ab – bitte prüfen</b>':''}</span></td>
+      <td class="num">${f4(o.ref)}</td>
+      <td class="num"><input name="q${i}" inputmode="decimal" style="width:96px;text-align:right" value="${o.eur!=null?String(o.eur).replace('.',','):''}" placeholder="Kurs €"></td>
+      <td class="num">${ch==null?'':`<span style="color:${ch>=0?'var(--pos)':'var(--neg)'}">${ch>=0?'+':''}${pct(ch,1)}</span>`}</td>
+      <td><input type="checkbox" name="u${i}" ${o.eur!=null&&o.ok?'checked':''} aria-label="übernehmen"></td></tr>`}).join('');
+  openDlg(`<h2>Aktuelle Kurse</h2>${keyErr?`<p class="note" style="text-align:left">API Ninjas meldet: ${esc(keyErr)} – bitte den Schlüssel prüfen.</p>`:''}
+    <p class="desc" style="text-align:left">Kurse in Euro (ETFs und Aktien: Schlusskurs des letzten Handelstags). Haken = übernehmen. Fehlende Kurse kannst du von Hand eintragen.</p>
+    <div class="scroll-x"><table class="qtbl"><tr><th>Position</th><th class="num">bisher</th><th class="num">neu</th><th class="num"></th><th></th></tr>${rows}</table></div>
+    <p class="small" style="margin-top:8px;text-align:left"><a href="#" data-qkey>Schlüssel ändern</a></p>`,
+    [['Abbrechen'],['Übernehmen','primary',f=>{S.quotes=S.quotes||{};let n=0;
+      res.forEach((o,i)=>{const v=parseFloat(String(f['q'+i].value).replace(/\./g,'').replace(',','.'));if(!(f['u'+i].checked||(o.eur==null&&v>0))||!(v>0))return;
+        S.quotes[o.id]={p:v,d:o.eur!=null&&v===o.eur?o.d:today(),src:o.eur!=null&&v===o.eur?o.src:'von Hand',at:new Date().toISOString()};n++});
+      if(n){save();render();toast(n+' '+(n===1?'Kurs':'Kurse')+' übernommen')}}]]);
+  const a=$('#dlgForm [data-qkey]');if(a)a.onclick=e=>{e.preventDefault();$('#dlg').close();qKeyDialog(nb=>qFetch(nb))};
+  $$('#dlgForm input[name^=q]').forEach(inp=>inp.addEventListener('input',()=>{const c=$('#dlgForm input[name=u'+inp.name.slice(1)+']');if(c)c.checked=!!inp.value}))}
 const dpShort=n=>String(n||'').replace(/^(iShares|Xtrackers|Vanguard|Amundi|SPDR|Invesco|Lyxor|HSBC|UBS)\s+/i,'').replace(/^Core\s+/i,'').replace(/\s+UCITS.*$/i,'').replace(/\s+USD\s*\((Acc|Dist)\)$/i,'').replace(/\s*\((Acc|Dist)\)$/i,'').replace(/\s+Exploration\s*&\s*Production/i,' E&P').trim();
 const DP_COLS=['#257de0','#00b894','#f47230','#ee7fac','#f2a600','#008a17','#6a4ce2','#ec4647'];
 function rDepotView(){rDepot();rPerf();
@@ -2901,7 +2958,7 @@ function rDepot(){
   const it=D.items.slice().sort((a,b)=>b.value-a.value);const col=i=>DP_COLS[i%8];
   const key=p=>p.isin||p.name;
   const planH=C&&C.plan.length?`<div class="dp-plan"><b>Sparplan</b> <span class="muted small">${C.plan[0].per}</span>${C.plan.map(p=>`<span class="dp-pi">${fmt(p.amt)} ${esc(dpShort(p.n))}</span>`).join('')}<span class="muted small">≈ ${fmt0(C.plan.reduce((a,p)=>a+p.mon,0))} pro Monat</span>${C.change?`<div class="small" style="margin-top:4px;color:var(--ink-2)">Geändert seit ${new Date(C.change.from).toLocaleDateString('de-DE')} – vorher ${C.change.before.map(p=>fmt(p.amt)+' '+esc(dpShort(p.n))).join(', ')}</div>`:''}</div>`:'';
-  const src=D.tr?`Bestand laut Trade Republic (${new Date(D.date).toLocaleDateString('de-DE')}) · Werte mit dem Kurs des letzten Kaufs – für aktuelle Kurse die Finanzfluss-Positionen einfügen`:`laut Finanzfluss, Stand ${new Date(D.date).toLocaleDateString('de-DE')}${D.acc?' · Konto „'+esc(D.acc)+'“':''}${C?' · Buchungen aus Trade Republic':''}`;
+  const src=D.qn?`Bestand laut ${D.tr?'Trade Republic ('+new Date(D.date).toLocaleDateString('de-DE')+')':'Finanzfluss'} · <b>${D.qn===D.items.length?'alle':D.qn+' von '+D.items.length} Kurse vom ${new Date(D.qd).toLocaleDateString('de-DE')}</b>${D.qn<D.items.length?' – übrige mit dem letzten bekannten Kurs':''}`:D.tr?`Bestand laut Trade Republic (${new Date(D.date).toLocaleDateString('de-DE')}) · Werte mit dem Kurs des letzten Kaufs – für aktuelle Kurse oben auf „Kurse abrufen“ tippen`:`laut Finanzfluss, Stand ${new Date(D.date).toLocaleDateString('de-DE')}${D.acc?' · Konto „'+esc(D.acc)+'“':''}${C?' · Buchungen aus Trade Republic':''}`;
   const cashH=C?`<p class="small muted" style="margin:8px 0 0">Verrechnungskonto laut Buchungen: <b>${fmt(C.cash)}</b> (Stand ${new Date(C.last).toLocaleDateString('de-DE')}) · Export vom ${new Date(S.trx.at).toLocaleDateString('de-DE')}</p>`:'';
   const cls={};it.forEach(p=>{const k=/krypto|crypto|währung/i.test(p.type)?'Krypto':/aktie/i.test(p.type)?'Aktien':'ETF';cls[k]=(cls[k]||0)+p.value});if(C&&C.cash)cls['Cash']=C.cash;const clsT=Object.values(cls).reduce((a,b)=>a+b,0);
   const hasFlow=trSeries().length>=3;const hasBuys=C&&S.trx.rows.some(r=>r.t==='BUY');const hasAvg=it.some(p=>(p.trCost??p.cost)&&p.qty);
@@ -4972,6 +5029,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.36','Kurse abrufen','Im Reiter „Depot“ holt der Knopf „Kurse abrufen“ aktuelle Kurse: Bitcoin von CoinGecko, ETFs und Aktien von API Ninjas (kostenloser Schlüssel, bleibt nur auf deinem Gerät). Vor dem Übernehmen siehst du alle Kurse und kannst fehlende von Hand eintragen.'],
   ['1.35','Depot als eigener Reiter','Depot und Rendite haben jetzt oben einen eigenen Reiter neben „Vermögen“. Nach dem Öffnen des Trade-Republic-Exports springt die App direkt dorthin.'],
   ['1.34','Depot mit Diagrammen','Die Depot-Karte zeigt jetzt – wie bei Finanzfluss – Kennzahlen-Kacheln, einen Ring mit der Aufteilung, Gewinn je Position, „Eingezahlt und Wert“ über die Zeit, Käufe je Monat und Ø Kaufkurs gegenüber dem Kurs heute. Ein Tipp auf eine Position (oder ein Stück im Diagramm) öffnet die Detailansicht mit Kennzahlen, allen Kaufkursen als Punkte, dem aufsummierten Investment und allen Transaktionen nach Jahren.'],
   ['1.33','Konten aufteilen','Unter Vermögen → Kontostände → „Konten …“ lassen sich Konten umbenennen, neu anlegen und aufteilen: Wurde ein Konto für zwei Dinge genutzt (z. B. erst Tagesgeld, später Bausparvertrag), wandern die frühen Stände in ein eigenes Konto. Summen und Verlauf bleiben gleich, die Aufteilung „liquide / gebunden“ stimmt danach.'],
