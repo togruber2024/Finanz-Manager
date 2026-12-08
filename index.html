@@ -1173,6 +1173,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 @media (max-width:700px){.ph-pill{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
 @media(max-width:600px){.qtbl:not(.qq){font-size:12px}.qtbl:not(.qq) td,.qtbl:not(.qq) th{padding:6px 3px}.qtbl:not(.qq) td:first-child{white-space:nowrap}}
 .dpm-h{align-items:center;gap:6px;padding-right:44px}.dpm-h h2{margin:0;flex:0 1 auto}.dpm-h .btn{font-size:20px;line-height:1;padding:2px 10px;min-width:36px}.dpm-h .btn[disabled]{opacity:.3}
+.rm-t td{vertical-align:middle}.rm-t input[type=checkbox]{width:18px;height:18px}.rm-more{margin-top:8px;text-align:left}.rm-more summary{cursor:pointer;color:var(--ui,#3a5f99);padding:6px 0}.rm-sum{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2,rgba(0,0,0,.04));text-align:left;font-size:14px}
 
 </style>
 </head>
@@ -1671,7 +1672,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 157; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 158; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4652,18 +4653,35 @@ function linkDialog(t){
   $('#dlg').style.maxWidth='620px';
   $('#dlgForm').querySelectorAll('[data-lnk]').forEach(r=>r.onclick=()=>{const o=S.tx.find(x=>x.id==r.dataset.lnk);if(!o)return;linkPair(t,o);$('#dlg').close();save();render();toast('Verknüpft – zählt jetzt zusammen ('+fmt(t.amt+o.amt)+')')});
 }
-// Nach „Geld zurück“: passende Ausgabe vorschlagen (offene Auslagen zuerst, dann ähnlicher Betrag – bis 2 € oder 10 % Abweichung, letzte 2 Monate)
+// Nach „Geld zurück“: passende Ausgabe(n) vorschlagen – offene Auslagen zuerst, dann ähnliche Beträge; mehrere ankreuzbar
 function refundMatch(c){
   const mi=y=>+y.slice(0,4)*12+ +y.slice(5),amt=Math.abs(c.amt),tol=Math.max(2,amt*.1);
-  const C=S.tx.filter(x=>x.amt>0&&!x.link&&x.cat!=='verkauf'&&mi(c.ym)-mi(x.ym)>=0&&mi(c.ym)-mi(x.ym)<=2&&(!x.d||!c.d||x.d<=c.d)&&(x.ausl||Math.abs(x.amt-amt)<=tol))
-    .sort((a,b)=>(b.ausl?1:0)-(a.ausl?1:0)||Math.abs(a.amt-amt)-Math.abs(b.amt-amt)).slice(0,8);
-  if(!C.length)return;
-  const dif=x=>{const d=r2(amt-x.amt);return Math.abs(d)<0.005?'genau':(d>0?'+':'−')+fmt(Math.abs(d)).replace(/^-/,'')};
-  openDlg(`<h2>Gehört das zu …?</h2><p class="desc" style="text-align:left">Du hast <b>${fmt(amt)}</b> zurückbekommen${c.desc&&c.desc!=='Barzahlung'?' ('+esc(c.desc)+')':''}. Tippe auf die Ausgabe, die damit erstattet wurde – beide zählen dann zusammen, eine kleine Differenz bleibt in derselben Gruppe.</p>
-    <table class="md-t md-click">${C.map(x=>`<tr data-rm="${x.id}"><td class="small muted" style="width:62px">${x.d?dmy(x.d):ymLabel(x.ym)}</td><td>${esc(x.desc||'–')}${x.ausl?' <span class="fl on" title="Auslage">A</span>':''}<br><span class="small muted">${CATN[x.cat]||''}</span></td><td class="num">${fmt(x.amt)}<br><span class="small muted">${dif(x)}</span></td></tr>`).join('')}</table>`,
-    [['Ohne Zuordnung']]);
-  $('#dlgForm').querySelectorAll('[data-rm]').forEach(r=>r.onclick=()=>{const o=S.tx.find(x=>x.id==r.dataset.rm);if(!o)return;linkPair(o,c);$('#dlg').close();save();render();
-    const rest=r2(o.amt+c.amt);toast(`Zugeordnet: ${o.desc||'Ausgabe'}${Math.abs(rest)<0.005?' – ausgeglichen':' · Rest '+fmt(rest)}`)});
+  const pool=S.tx.filter(x=>x.amt>0&&!x.link&&x.cat!=='verkauf'&&mi(c.ym)-mi(x.ym)>=0&&mi(c.ym)-mi(x.ym)<=2&&(!x.d||!c.d||x.d<=c.d));
+  const main=pool.filter(x=>x.ausl||Math.abs(x.amt-amt)<=tol).sort((a,b)=>(b.ausl?1:0)-(a.ausl?1:0)||Math.abs(a.amt-amt)-Math.abs(b.amt-amt)).slice(0,10);
+  const more=pool.filter(x=>!main.includes(x)&&x.amt<=amt+tol).sort((a,b)=>(b.d||b.ym)<(a.d||a.ym)?-1:1).slice(0,40);
+  if(!main.length&&!more.length)return;
+  // Vorauswahl: Kombination offener Auslagen, die dem Betrag am nächsten kommt (innerhalb der Toleranz); sonst der beste Einzeltreffer
+  const A=main.filter(x=>x.ausl).slice(0,12);let best=null,bd=1e9;
+  for(let m=1;m<(1<<A.length);m++){let s=0;for(let i=0;i<A.length;i++)if(m&(1<<i))s+=A[i].amt;const d=Math.abs(s-amt);if(d<bd-1e-9){bd=d;best=m}}
+  const pre=new Set();if(best&&bd<=tol)A.forEach((x,i)=>{if(best&(1<<i))pre.add(x.id)});else if(main[0]&&Math.abs(main[0].amt-amt)<=tol)pre.add(main[0].id);
+  const row=x=>`<tr><td style="width:28px"><input type="checkbox" data-rm="${x.id}" ${pre.has(x.id)?'checked':''} aria-label="auswählen"></td><td class="small muted" style="width:56px">${x.d?dmy(x.d):ymLabel(x.ym)}</td><td>${esc(x.desc||'–')}${x.ausl?' <span class="fl on" title="Auslage">A</span>':''}<br><span class="small muted">${CATN[x.cat]||''}</span></td><td class="num">${fmt(x.amt)}</td></tr>`;
+  openDlg(`<h2>Gehört das zu …?</h2><p class="desc" style="text-align:left">Du hast <b>${fmt(amt)}</b> zurückbekommen${c.desc&&c.desc!=='Barzahlung'?' ('+esc(c.desc)+')':''}. Hake die Ausgabe(n) an, die damit erstattet wurden – auch mehrere.</p>
+    <table class="md-t md-click rm-t">${main.map(row).join('')}</table>
+    ${more.length?`<details class="rm-more"><summary class="small">Weitere Ausgaben der letzten 2 Monate (${more.length})</summary><table class="md-t md-click rm-t">${more.map(row).join('')}</table></details>`:''}
+    <p class="rm-sum" id="rmSum"></p>`,
+    [['Ohne Zuordnung'],['Zuordnen','primary',()=>{const ids=[...$$('#dlgForm [data-rm]:checked')].map(b=>+b.dataset.rm);const E=ids.map(id=>S.tx.find(x=>x.id===id)).filter(Boolean);if(!E.length)return;refundApply(c,E)}]]);
+  $$('#dlgForm .rm-t tr').forEach(tr=>tr.onclick=e=>{if(e.target.tagName!=='INPUT'){const b=tr.querySelector('input');b.checked=!b.checked}upd()});
+  const upd=()=>{const ids=[...$$('#dlgForm [data-rm]:checked')].map(b=>+b.dataset.rm),s=sum(ids.map(id=>(S.tx.find(x=>x.id===id)||{}).amt||0)),d=r2(amt-s);
+    $('#rmSum').innerHTML=ids.length?`<b>${ids.length} ausgewählt</b> · ${fmt(s)} · ${Math.abs(d)<0.005?'genau ausgeglichen':'Differenz '+(d>0?'+':'−')+fmt(Math.abs(d)).replace(/^-/,'')}`:'<span class="muted">Nichts ausgewählt</span>'};
+  upd();
+}
+// Gutschrift mit einer oder mehreren Ausgaben verknüpfen; bei mehreren in Teilbeträge aufteilen (Differenz zur größten Ausgabe)
+function refundApply(c,E){
+  const amt=Math.abs(c.amt);
+  if(E.length===1){linkPair(E[0],c);$('#dlg').close();save();render();const rest=r2(E[0].amt+c.amt);toast(`Zugeordnet: ${E[0].desc||'Ausgabe'}${Math.abs(rest)<0.005?' – ausgeglichen':' · Rest '+fmt(rest)}`);return}
+  const s=sum(E.map(x=>x.amt)),d=r2(amt-s),big=E.reduce((a,b)=>b.amt>a.amt?b:a),base=(c.desc||'Geld zurück').replace(/ \(Teil von .*\)$/,'');
+  E.forEach((x,i)=>{const p=i===0?c:{id:newId(),ym:c.ym,d:c.d,desc:'',amt:0};p.amt=-r2(x.amt+(x===big?d:0));p.desc=`${base} (Teil von ${fmt(amt)})`;p.part=amt;if(i>0)S.tx.push(p);linkPair(x,p)});
+  $('#dlg').close();save();render();toast(`${E.length} Ausgaben zugeordnet${Math.abs(d)<0.005?' – ausgeglichen':' · Differenz '+fmt(d)}`);
 }
 // Rücksendungen/Erstattungen automatisch zuordnen: gleicher Händler, gleicher Betrag, bis 4 Monate später
 function autoLinkRefunds(){
@@ -5158,6 +5176,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.58','Geld zurück für mehrere Ausgaben','Bei „Gehört das zu …?“ kannst du jetzt mehrere Ausgaben ankreuzen – die App zeigt Summe und Differenz und hakt passende Auslagen-Kombinationen vor. Die Gutschrift wird dann in Teilbeträge je Ausgabe aufgeteilt.'],
   ['1.57','Geld zurück einer Ausgabe zuordnen','Nach dem Speichern von „Geld zurück“ schlägt die App passende Ausgaben vor – offene Auslagen („A“) zuerst, dann ähnliche Beträge (bis 2 € oder 10 % Abweichung). Ein Tipp verknüpft beide, eine kleine Differenz bleibt in derselben Gruppe.'],
   ['1.56','Euro-Symbol bei „Geld zurück“','Der Knopf „Geld zurück“ auf der iPhone-Startseite hat jetzt ein Euro-Zeichen statt eines Pfeils.'],
   ['1.55','Diagramme bleiben sichtbar','Kommt die App aus dem Hintergrund zurück, zeichnet sie alle Diagramme neu. So bleiben sie nicht mehr leer, wenn im Hintergrund aktualisiert wurde.'],
