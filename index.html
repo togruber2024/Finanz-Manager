@@ -1654,7 +1654,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 138; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 139; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2976,7 +2976,7 @@ function dpPosGain(p,st){
   let v0=0;if(sh0>1e-6){const lp=before.filter(r=>r.p).pop();if(!lp||(new Date(st)-new Date(lp.d))/864e5>62)return null;v0=sh0*lp.p}
   const net=-sum(R.filter(r=>r.d>=st).map(r=>r.a));return p.value-v0-net}
 function dprBar(){return `<div class="dpr"><span class="small muted">Zeitraum</span><div class="chips">${Object.keys(DPR_L).map(k=>`<button type="button" class="chip ${k===DPR?'on':''}" data-dpr="${k}">${k}</button>`).join('')}</div></div>`}
-function rDepotView(){rDepot();rPerf();
+function rDepotView(){rDepot();rPerf();legendsBelow();
   const e=$('#dpEmpty'),none=$('#wDepot').hidden&&$('#wPerf').hidden;e.hidden=!none;
   if(none)e.innerHTML=`<h2>Noch keine Depotdaten</h2><p class="desc">Öffne den <b>Transaktionsexport</b> von Trade Republic (Backup › Öffnen …), dann erscheinen hier Positionen, Sparplan und Rendite.</p>${trHowHtml()}`}
 function rDepot(){
@@ -5062,6 +5062,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.39','Legenden einheitlich unten','Im Depot stehen die Legenden jetzt auch nach dem Wechsel des Zeitraums unter den Diagrammen.'],
   ['1.38','Zeiträume im Depot','Im Reiter „Depot“ wählst du oben den Zeitraum (1M, 6M, YTD, 1J, 3J, Max). Kennzahlen, Rendite und die Diagramme richten sich danach; die Auswahl wird gemerkt.'],
   ['1.37','Kurse auch für Finanzfluss-Positionen','Beim Kurse-Abruf ordnet die App eingefügte Finanzfluss-Positionen ohne ISIN jetzt über den Namen den Trade-Republic-Positionen zu.'],
   ['1.36','Kurse abrufen','Im Reiter „Depot“ holt der Knopf „Kurse abrufen“ aktuelle Kurse: Bitcoin von CoinGecko, ETFs und Aktien von API Ninjas (kostenloser Schlüssel, bleibt nur auf deinem Gerät). Vor dem Übernehmen siehst du alle Kurse und kannst fehlende von Hand eintragen.'],
