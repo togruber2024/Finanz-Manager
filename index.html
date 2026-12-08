@@ -1669,7 +1669,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 147; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 148; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3024,6 +3024,13 @@ function dpPosGain(p,st){
   let v0=0;if(sh0>1e-6){const lp=before.filter(r=>r.p).pop();if(!lp||(new Date(st)-new Date(lp.d))/864e5>62)return null;v0=sh0*lp.p}
   const net=-sum(R.filter(r=>r.d>=st).map(r=>r.a));return p.value-v0-net}
 function dprBar(){return `<div class="dpr"><span class="small muted">Zeitraum</span><div class="chips">${Object.keys(DPR_L).map(k=>`<button type="button" class="chip ${k===DPR?'on':''}" data-dpr="${k}">${k}</button>`).join('')}</div></div>`}
+// Käufe eines Monats (Klick auf eine Säule)
+function dpMonthDlg(ym,B){const L=B.filter(r=>r.d.startsWith(ym)).sort((a,b)=>a.d<b.d?-1:1);if(!L.length)return;
+  const by={};L.forEach(r=>{const k=dpShort(r.n||r.s);(by[k]=by[k]||{n:k,a:0,sh:0,c:0}).a+=-r.a;by[k].sh+=r.sh||0;by[k].c++});
+  openDlg(`<h2>Käufe ${ymLabel(ym)}</h2><p class="desc" style="text-align:left">${L.length} ${L.length===1?'Kauf':'Käufe'} · ${fmt(sum(L.map(r=>-r.a)))}${L.some(r=>r.sp)?' · davon Sparplan: '+L.filter(r=>r.sp).length:''}</p>
+    <table class="kz" style="margin:6px 0 12px">${Object.values(by).sort((a,b)=>b.a-a.a).map(g=>`<tr><td>${esc(g.n)}<br><span class="small muted">${g.c} ${g.c===1?'Kauf':'Käufe'} · ${g.sh.toLocaleString('de-DE',{maximumFractionDigits:4})} Stück · Ø ${fmt(g.a/g.sh)}</span></td><td class="num"><b>${fmt(g.a)}</b></td></tr>`).join('')}</table>
+    <div class="scroll-x"><table class="qtbl"><tr><th>Datum</th><th>Position</th><th class="num">Stück</th><th class="num">Kurs</th><th class="num">Betrag</th></tr>${L.map(r=>`<tr><td>${new Date(r.d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}${r.sp?' <span class="small muted">SP</span>':''}</td><td>${esc(dpShort(r.n||r.s))}</td><td class="num">${(r.sh||0).toLocaleString('de-DE',{maximumFractionDigits:4})}</td><td class="num">${r.p?fmt(r.p):'–'}</td><td class="num">${fmt(-r.a)}</td></tr>`).join('')}</table></div>
+    <p class="small muted" style="margin-top:8px;text-align:left">SP = Sparplan-Ausführung</p>`,[['Schließen','primary']])}
 function rDepotView(){rDepot();rPerf();legendsBelow();
   const e=$('#dpEmpty'),none=$('#wDepot').hidden&&$('#wPerf').hidden;e.hidden=!none;
   if(none)e.innerHTML=`<h2>Noch keine Depotdaten</h2><p class="desc">Öffne den <b>Transaktionsexport</b> von Trade Republic (Backup › Öffnen …), dann erscheinen hier Positionen, Sparplan und Rendite.</p>${trHowHtml()}`}
@@ -3072,10 +3079,10 @@ function rDepot(){
     const B=S.trx.rows.filter(r=>r.t==='BUY'&&ms.includes(r.d.slice(0,7)));const syms=[...new Set(B.map(r=>r.s))].sort((a,b)=>sum(B.filter(r=>r.s===b).map(r=>-r.a))-sum(B.filter(r=>r.s===a).map(r=>-r.a)));
     const ci=s=>{const i=it.findIndex(p=>p.isin===s||p.name===s);return col(i<0?7:i)};
     chart('cDpBuys',{type:'bar',data:{labels:ms.map(x=>ymLabel(x)),datasets:syms.map(s=>({label:dpShort((B.find(r=>r.s===s)||{}).n||s),data:ms.map(x=>r2(sum(B.filter(r=>r.s===s&&r.d.startsWith(x)).map(r=>-r.a)))),backgroundColor:ci(s),stack:'b',...barStyle,borderSkipped:false}))},
-      options:baseOpts({scales:{...baseOpts().scales,x:{...baseOpts().scales.x,stacked:true},y:{...baseOpts().scales.y,stacked:true}},plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}}})})}
+      options:baseOpts({onClick:(e,a)=>{if(a[0])dpMonthDlg(ms[a[0].index],B)},onHover:(e,a)=>{e.native.target.style.cursor=a.length?'pointer':''},scales:{...baseOpts().scales,x:{...baseOpts().scales.x,stacked:true},y:{...baseOpts().scales.y,stacked:true}},plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}},tooltip:{...baseOpts().plugins.tooltip,footer:()=>'Antippen für die einzelnen Käufe'}}})})}
   if(hasAvg){const A=DPR==='Max'?it.filter(p=>(p.trCost??p.cost)&&p.qty).map(p=>{const q=p.trQty||p.qty;return {p,avg:(p.trCost??p.cost)/q,now:p.value/p.qty}}):it.map(p=>{const B=S.trx.rows.filter(r=>r.t==='BUY'&&r.s===qId(p)&&r.d>=ST&&r.sh>0);const sh=sum(B.map(r=>r.sh));return sh>0&&p.qty?{p,avg:sum(B.map(r=>-r.a-r.fee))/sh,now:p.value/p.qty}:null}).filter(Boolean);
     chart('cDpAvg',{data:{labels:A.map(x=>dpShort(x.p.name)),datasets:[{type:'bar',data:A.map(x=>[x.avg/x.avg*100,x.now/x.avg*100]),backgroundColor:'rgba(37,125,224,.18)',barThickness:6,borderRadius:3},{type:'scatter',label:'Ø Kaufkurs',data:A.map(x=>({x:100,y:dpShort(x.p.name)})),backgroundColor:'#b4b2a9',pointRadius:6,pointBorderColor:css('--surface'),pointBorderWidth:2},{type:'scatter',label:'heute',data:A.map(x=>({x:x.now/x.avg*100,y:dpShort(x.p.name)})),backgroundColor:A.map(x=>x.now>=x.avg?DP_COLS[0]:'#ec4647'),pointRadius:7,pointBorderColor:css('--surface'),pointBorderWidth:2}]},
-      options:baseOpts({indexAxis:'y',onClick:(e,a)=>{if(a[0])open(key(A[a[0].index].p))},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>{const x=A[c.dataIndex];return c.dataset.type==='bar'?` Ø ${fmt(x.avg)} → heute ${fmt(x.now)}`:' '+c.dataset.label+': '+fmt(c.datasetIndex===1?x.avg:x.now)}}}},scales:{x:{...baseOpts().scales.y,type:'linear',ticks:{callback:v=>(v-100>=0?'+':'')+(v-100)+' %'}},y:{...baseOpts().scales.x,type:'category',grid:{display:false}}}})})}
+      options:baseOpts({indexAxis:'y',onClick:(e,a)=>{if(a[0])open(key(A[a[0].index].p))},plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{label:c=>{const x=A[c.dataIndex];return c.dataset.type==='bar'?` Ø ${fmt(x.avg)} → heute ${fmt(x.now)} (${x.now>=x.avg?'+':''}${pct(x.now/x.avg-1,1)})`:' '+c.dataset.label+': '+fmt(c.datasetIndex===1?x.avg:x.now)}}}},scales:{x:{...baseOpts().scales.y,type:'linear',...(()=>{const v=[100,...A.map(x=>x.now/x.avg*100)],lo=Math.min(...v),hi=Math.max(...v),pad=Math.max(2,(hi-lo)*.15);return {suggestedMin:Math.floor(lo-pad),suggestedMax:Math.ceil(hi+pad)}})(),ticks:{callback:v=>{const d=Math.round((v-100)*10)/10;return (d>=0?'+':'')+String(d).replace('.',',')+' %'}}},y:{...baseOpts().scales.x,type:'category',grid:{display:false}}}})})}
   const H=(S.wealth.depotHist||[]).filter(h=>h.date>=ST);if(H.length>=2){chart('cDepotH',{type:'line',data:{labels:H.map(h=>new Date(h.date).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})),datasets:it.map((p,i)=>({label:dpShort(p.name),data:H.map(h=>{const x=h.i.find(z=>z[0]===key(p));return x&&x[2]?r2((x[1]/x[2]-1)*100):null}),borderColor:col(i),backgroundColor:col(i),borderWidth:2,pointRadius:2,spanGaps:true}))},options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{callback:v=>v+' %'}}}})})}
 }
 $('#pMode').addEventListener('change',e=>{try{localStorage.setItem('finanz-manager-pmode',e.target.value)}catch(x){}rPay()});
@@ -5117,6 +5124,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.48','Käufe je Monat antippen, Ø Kaufkurs lesbarer','Ein Klick auf eine Säule bei „Käufe je Monat“ zeigt die einzelnen Käufe des Monats. „Ø Kaufkurs und Kurs heute“ zoomt jetzt auf den Bereich deiner Werte statt immer ab −100 %.'],
   ['1.47','Kleinerer Kauf-Punkt in der Legende','Der Kauf-Punkt in der Legende der Kaufkurse ist jetzt so groß wie die übrigen Symbole.'],
   ['1.46','Klarere Legende bei den Kaufkursen','Linien erscheinen in der Legende als Linien, die Trendlinie heißt „Kurstrend (geglättet)“, und die Zeitachse zeigt jedes Jahr am 1. Januar.'],
   ['1.45','Verlaufslinie bei den Kaufkursen','In der Detailansicht einer Position zeigt eine geglättete Linie den Verlauf deiner Kaufkurse (Mittel über ± 1 Monat). Längere Kaufpausen bleiben als Lücke sichtbar.'],
