@@ -1134,7 +1134,7 @@ table.kz{width:100%;font-size:13px}table.kz td,table.kz th{padding:4px 6px;borde
 .inflin{width:56px!important;padding:2px 6px!important;font-size:12px!important;min-height:0!important;height:24px!important;display:inline-block}
 @media (max-width:540px){.perf-k{grid-template-columns:1fr 1fr}table.heat{font-size:10px;border-spacing:2px}table.heat td{min-width:0;padding:4px 1px}}
 @media (max-width:540px){table.heat{table-layout:fixed;font-size:10px;border-spacing:1.5px}table.heat td{padding:4px 0}table.heat td.num{padding-left:4px}table.heat th{padding:2px 0}
-  table.kz-y th:nth-child(n+7),table.kz-y td:nth-child(n+7){display:none}}
+  table.kz-y th:nth-child(n+5),table.kz-y td:nth-child(n+5){display:none}table.kz-y td .small{display:block;font-size:11px}}
 table.kz-y th,table.kz-y td{white-space:nowrap}table.kz-y tr.kz-avg td{border-top:2px solid var(--border);font-weight:600}
 .acc-list{display:flex;flex-direction:column;gap:6px}.acc-row{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:center}
 .acc-row .num{text-align:right}
@@ -1695,7 +1695,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 168; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 169; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5243,6 +5243,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.69','Jahresübersicht auf dem iPhone','Auf dem iPhone zeigt die Jahresübersicht jetzt nur Jahr, Einzahlungen, Wertzuwachs und Rendite – so passt alles ohne seitliches Wischen auf den Bildschirm.'],
   ['1.68','Jahresübersicht im Depot','Die Tabelle „Erträge je Jahr“ ist jetzt eine Jahresübersicht: Einzahlungen, Wertzuwachs und Rendite je Kalenderjahr neben Zinsen, Dividenden, Steuern und Gebühren – mit einer Zeile „Ø pro Jahr“ über alle vollen Jahre.'],
   ['1.67','Statusleiste weiß wie die Kopfzeile (iPad)','Die Farbe für die Statusleiste ist jetzt Weiß wie im Classroom-Manager statt Grau. Die feste Kopfzeile aus 1.66 ist wieder zurückgenommen.'],
   ['1.66','Feste Kopfzeile auf dem iPad','Wie im Classroom-Manager bleibt die Kopfzeile stehen und nur der Inhalt darunter scrollt. Damit soll die Unschärfe unter der iPad-Statusleiste verschwinden.'],
