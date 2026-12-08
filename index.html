@@ -1672,7 +1672,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 158; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 159; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3953,7 +3953,7 @@ $('#mCats').addEventListener('click',e=>{
 $('#catMenu').addEventListener('click',e=>{
   {const id=$('#catMenu').dataset.id,t=S.tx.find(x=>x.id==id);
    if(e.target.closest('[data-cmtag]')){closeCatMenu();if(t)tagDialog([t]);return}
-   if(e.target.closest('[data-cmlink]')){closeCatMenu();if(t)linkDialog(t);return}
+   if(e.target.closest('[data-cmlink]')){closeCatMenu();if(t){if(t.amt<0)refundMatch(t,true);else linkDialog(t)}return}
    if(e.target.closest('[data-cmunlink]')){closeCatMenu();if(t){const o=S.tx.find(x=>x.id===t.link);delete t.link;if(o)delete o.link;save();render();toast('Verknüpfung gelöst')}return}}
   if(e.target.closest('[data-cmedit]')){const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);closeCatMenu();if(t)editTx(t.id);return}
   if(e.target.closest('[data-cmmer]')){const t=S.tx.find(x=>x.id==$('#catMenu').dataset.id);closeCatMenu();if(t)showMerchant(t.desc);return}
@@ -4654,20 +4654,20 @@ function linkDialog(t){
   $('#dlgForm').querySelectorAll('[data-lnk]').forEach(r=>r.onclick=()=>{const o=S.tx.find(x=>x.id==r.dataset.lnk);if(!o)return;linkPair(t,o);$('#dlg').close();save();render();toast('Verknüpft – zählt jetzt zusammen ('+fmt(t.amt+o.amt)+')')});
 }
 // Nach „Geld zurück“: passende Ausgabe(n) vorschlagen – offene Auslagen zuerst, dann ähnliche Beträge; mehrere ankreuzbar
-function refundMatch(c){
-  const mi=y=>+y.slice(0,4)*12+ +y.slice(5),amt=Math.abs(c.amt),tol=Math.max(2,amt*.1);
-  const pool=S.tx.filter(x=>x.amt>0&&!x.link&&x.cat!=='verkauf'&&mi(c.ym)-mi(x.ym)>=0&&mi(c.ym)-mi(x.ym)<=2&&(!x.d||!c.d||x.d<=c.d));
+function refundMatch(c,manual){
+  const mi=y=>+y.slice(0,4)*12+ +y.slice(5),amt=Math.abs(c.amt),tol=Math.max(2,amt*.1),back=manual?4:2;
+  const pool=S.tx.filter(x=>x.amt>0&&!x.link&&x.cat!=='verkauf'&&mi(c.ym)-mi(x.ym)>=0&&mi(c.ym)-mi(x.ym)<=back&&(!x.d||!c.d||x.d<=c.d));
   const main=pool.filter(x=>x.ausl||Math.abs(x.amt-amt)<=tol).sort((a,b)=>(b.ausl?1:0)-(a.ausl?1:0)||Math.abs(a.amt-amt)-Math.abs(b.amt-amt)).slice(0,10);
   const more=pool.filter(x=>!main.includes(x)&&x.amt<=amt+tol).sort((a,b)=>(b.d||b.ym)<(a.d||a.ym)?-1:1).slice(0,40);
-  if(!main.length&&!more.length)return;
+  if(!main.length&&!more.length){if(manual)toast('Keine offene Ausgabe in den Monaten davor gefunden');return}
   // Vorauswahl: Kombination offener Auslagen, die dem Betrag am nächsten kommt (innerhalb der Toleranz); sonst der beste Einzeltreffer
   const A=main.filter(x=>x.ausl).slice(0,12);let best=null,bd=1e9;
   for(let m=1;m<(1<<A.length);m++){let s=0;for(let i=0;i<A.length;i++)if(m&(1<<i))s+=A[i].amt;const d=Math.abs(s-amt);if(d<bd-1e-9){bd=d;best=m}}
-  const pre=new Set();if(best&&bd<=tol)A.forEach((x,i)=>{if(best&(1<<i))pre.add(x.id)});else if(main[0]&&Math.abs(main[0].amt-amt)<=tol)pre.add(main[0].id);
+  const pre=new Set();if(best&&bd<=tol)A.forEach((x,i)=>{if(best&(1<<i))pre.add(x.id)});else if(main[0]&&Math.abs(main[0].amt-amt)<=Math.max(1,amt*.02))pre.add(main[0].id);
   const row=x=>`<tr><td style="width:28px"><input type="checkbox" data-rm="${x.id}" ${pre.has(x.id)?'checked':''} aria-label="auswählen"></td><td class="small muted" style="width:56px">${x.d?dmy(x.d):ymLabel(x.ym)}</td><td>${esc(x.desc||'–')}${x.ausl?' <span class="fl on" title="Auslage">A</span>':''}<br><span class="small muted">${CATN[x.cat]||''}</span></td><td class="num">${fmt(x.amt)}</td></tr>`;
   openDlg(`<h2>Gehört das zu …?</h2><p class="desc" style="text-align:left">Du hast <b>${fmt(amt)}</b> zurückbekommen${c.desc&&c.desc!=='Barzahlung'?' ('+esc(c.desc)+')':''}. Hake die Ausgabe(n) an, die damit erstattet wurden – auch mehrere.</p>
     <table class="md-t md-click rm-t">${main.map(row).join('')}</table>
-    ${more.length?`<details class="rm-more"><summary class="small">Weitere Ausgaben der letzten 2 Monate (${more.length})</summary><table class="md-t md-click rm-t">${more.map(row).join('')}</table></details>`:''}
+    ${more.length?`<details class="rm-more"><summary class="small">Weitere Ausgaben der letzten ${back} Monate (${more.length})</summary><table class="md-t md-click rm-t">${more.map(row).join('')}</table></details>`:''}
     <p class="rm-sum" id="rmSum"></p>`,
     [['Ohne Zuordnung'],['Zuordnen','primary',()=>{const ids=[...$$('#dlgForm [data-rm]:checked')].map(b=>+b.dataset.rm);const E=ids.map(id=>S.tx.find(x=>x.id===id)).filter(Boolean);if(!E.length)return;refundApply(c,E)}]]);
   $$('#dlgForm .rm-t tr').forEach(tr=>tr.onclick=e=>{if(e.target.tagName!=='INPUT'){const b=tr.querySelector('input');b.checked=!b.checked}upd()});
@@ -4675,12 +4675,12 @@ function refundMatch(c){
     $('#rmSum').innerHTML=ids.length?`<b>${ids.length} ausgewählt</b> · ${fmt(s)} · ${Math.abs(d)<0.005?'genau ausgeglichen':'Differenz '+(d>0?'+':'−')+fmt(Math.abs(d)).replace(/^-/,'')}`:'<span class="muted">Nichts ausgewählt</span>'};
   upd();
 }
-// Gutschrift mit einer oder mehreren Ausgaben verknüpfen; bei mehreren in Teilbeträge aufteilen (Differenz zur größten Ausgabe)
+// Gutschrift mit einer oder mehreren Ausgaben verknüpfen; bei mehreren in Teilbeträge aufteilen (mehr zurück: Differenz zur größten Ausgabe; weniger zurück: anteilig)
 function refundApply(c,E){
   const amt=Math.abs(c.amt);
   if(E.length===1){linkPair(E[0],c);$('#dlg').close();save();render();const rest=r2(E[0].amt+c.amt);toast(`Zugeordnet: ${E[0].desc||'Ausgabe'}${Math.abs(rest)<0.005?' – ausgeglichen':' · Rest '+fmt(rest)}`);return}
   const s=sum(E.map(x=>x.amt)),d=r2(amt-s),big=E.reduce((a,b)=>b.amt>a.amt?b:a),base=(c.desc||'Geld zurück').replace(/ \(Teil von .*\)$/,'');
-  E.forEach((x,i)=>{const p=i===0?c:{id:newId(),ym:c.ym,d:c.d,desc:'',amt:0};p.amt=-r2(x.amt+(x===big?d:0));p.desc=`${base} (Teil von ${fmt(amt)})`;p.part=amt;if(i>0)S.tx.push(p);linkPair(x,p)});
+  let given=0;E.forEach((x,i)=>{const p=i===0?c:{id:newId(),ym:c.ym,d:c.d,desc:'',amt:0};const part=d>=0?r2(x.amt+(x===big?d:0)):(i===E.length-1?r2(amt-given):r2(x.amt*amt/s));given=r2(given+part);p.amt=-part;p.desc=`${base} (Teil von ${fmt(amt)})`;p.part=amt;if(i>0)S.tx.push(p);linkPair(x,p)});
   $('#dlg').close();save();render();toast(`${E.length} Ausgaben zugeordnet${Math.abs(d)<0.005?' – ausgeglichen':' · Differenz '+fmt(d)}`);
 }
 // Rücksendungen/Erstattungen automatisch zuordnen: gleicher Händler, gleicher Betrag, bis 4 Monate später
@@ -5176,6 +5176,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.59','Erstattung nachträglich zuordnen','Tippe in der Monatsliste auf den farbigen Punkt einer Gutschrift und wähle „Zu welcher Ausgabe gehört diese Erstattung?“ – jetzt mit Mehrfachauswahl und Teilbeträgen wie bei „Geld zurück“.'],
   ['1.58','Geld zurück für mehrere Ausgaben','Bei „Gehört das zu …?“ kannst du jetzt mehrere Ausgaben ankreuzen – die App zeigt Summe und Differenz und hakt passende Auslagen-Kombinationen vor. Die Gutschrift wird dann in Teilbeträge je Ausgabe aufgeteilt.'],
   ['1.57','Geld zurück einer Ausgabe zuordnen','Nach dem Speichern von „Geld zurück“ schlägt die App passende Ausgaben vor – offene Auslagen („A“) zuerst, dann ähnliche Beträge (bis 2 € oder 10 % Abweichung). Ein Tipp verknüpft beide, eine kleine Differenz bleibt in derselben Gruppe.'],
   ['1.56','Euro-Symbol bei „Geld zurück“','Der Knopf „Geld zurück“ auf der iPhone-Startseite hat jetzt ein Euro-Zeichen statt eines Pfeils.'],
