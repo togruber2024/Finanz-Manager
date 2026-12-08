@@ -1669,7 +1669,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 142; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 143; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1868,11 +1868,13 @@ function rPill(){let p=$('#phPill');if(!p){p=document.createElement('button');p.
 function pillBudget(){const A=agg();const o=(A.months||{})[NOW_YM]||{cats:{},exp:0};const Bd=S.budgets||{};const ks=Object.keys(Bd).filter(k=>+Bd[k]>0);
   if(ks.length)return {ref:sum(ks.map(k=>+Bd[k])),used:sum(ks.map(k=>(o.cats||{})[k]||0)),src:'Summe deiner Budgets'};
   const l=(A.list||[]).filter(x=>x.complete).slice(-12);const inc=l.length>=3?Math.round(avg(l.map(x=>x.inc))):0,sr=+(S.settings.sparrate??1000)||0;
-  return {ref:inc?Math.max(0,inc-sr):0,used:o.exp||0,inc,sr,n:l.length,src:'Ø Einnahmen minus Sparrate'}}
+  const isRent=t=>t.cat==='wohnen'&&/miete/i.test(t.desc||'');const rents=(S.tx||[]).filter(isRent).sort((a,b)=>a.ym<b.ym?-1:1);
+  const mi=+(S.settings.miete??(rents.length?rents[rents.length-1].amt:0))||0;const paid=sum((S.tx||[]).filter(t=>t.ym===NOW_YM&&isRent(t)).map(t=>+t.amt||0));
+  return {ref:inc?Math.max(0,inc-sr-mi):0,used:Math.max(0,(o.exp||0)-paid),inc,sr,mi,paid,n:l.length,src:'Ø Einnahmen minus Sparrate und Miete'}}
 function pillInfo(){const B=pillBudget();const mn=MNL[+NOW_YM.slice(5)-1];
-  const calc=B.inc!=null?`<table class="kz" style="margin:8px 0"><tr><td>Ø Einnahmen (letzte ${B.n} Monate)</td><td class="num">${fmt0(B.inc)}</td></tr><tr><td>− Sparrate</td><td class="num"><input name="sr" inputmode="decimal" value="${B.sr}" style="width:90px;text-align:right"> €</td></tr><tr><td><b>= Rahmen für ${mn}</b></td><td class="num"><b>${fmt0(B.ref)}</b></td></tr><tr><td>bisher ausgegeben</td><td class="num">${fmt0(B.used)}</td></tr><tr><td><b>${B.ref-B.used>=0?'noch frei':'drüber'}</b></td><td class="num"><b>${fmt0(Math.abs(B.ref-B.used))}</b></td></tr></table><p class="small muted" style="text-align:left">Die Sparrate ist das, was du jeden Monat investierst – sie ist schon „weg“ und steht nicht zum Ausgeben bereit.</p>`
+  const calc=B.inc!=null?`<table class="kz" style="margin:8px 0"><tr><td>Ø Einnahmen (letzte ${B.n} Monate)</td><td class="num">${fmt0(B.inc)}</td></tr><tr><td>− Sparrate</td><td class="num"><input name="sr" inputmode="decimal" value="${B.sr}" style="width:90px;text-align:right"> €</td></tr><tr><td>− Miete</td><td class="num"><input name="mi" inputmode="decimal" value="${B.mi}" style="width:90px;text-align:right"> €</td></tr><tr><td><b>= Rahmen für ${mn}</b></td><td class="num"><b>${fmt0(B.ref)}</b></td></tr><tr><td>bisher ausgegeben${B.paid?' <span class="small muted">(ohne Miete)</span>':''}</td><td class="num">${fmt0(B.used)}</td></tr><tr><td><b>${B.ref-B.used>=0?'noch frei':'drüber'}</b></td><td class="num"><b>${fmt0(Math.abs(B.ref-B.used))}</b></td></tr></table><p class="small muted" style="text-align:left">Sparrate und Miete sind jeden Monat schon „weg“. Die Miete wird deshalb vorab abgezogen und bei „ausgegeben“ nicht mitgezählt – egal, ob sie schon abgebucht ist.</p>`
     :`<p class="desc" style="text-align:left">Rahmen = Summe deiner Budgets (${fmt0(B.ref)}), gezählt werden nur Ausgaben in diesen Kategorien: bisher ${fmt0(B.used)}.</p>`;
-  openDlg(`<h2>Monatsrahmen</h2>${calc}`,B.inc!=null?[['Abbrechen'],['Monat öffnen','',()=>{CUR_M=NOW_YM;show('month')}],['Speichern','primary',f=>{const v=parseFloat(String(f.sr.value).replace(/\./g,'').replace(',','.'));if(!isNaN(v)&&v>=0){S.settings.sparrate=v;save();rPill();toast('Sparrate '+fmt0(v)+' gespeichert')}}]]:[['Schließen'],['Monat öffnen','primary',()=>{CUR_M=NOW_YM;show('month')}]])}
+  openDlg(`<h2>Monatsrahmen</h2>${calc}`,B.inc!=null?[['Abbrechen'],['Monat öffnen','',()=>{CUR_M=NOW_YM;show('month')}],['Speichern','primary',f=>{const num=x=>parseFloat(String(x.value).replace(/\./g,'').replace(',','.'));const v=num(f.sr),m=num(f.mi);if(!isNaN(v)&&v>=0)S.settings.sparrate=v;if(!isNaN(m)&&m>=0)S.settings.miete=m;save();rPill();toast('Gespeichert')}]]:[['Schließen'],['Monat öffnen','primary',()=>{CUR_M=NOW_YM;show('month')}]])}
 function show(v){
   if(v!=='import'&&v!=='data')PREV_VIEW=v; VIEW=v; const g=groupOf(v); if(g)LASTSUB[g]=v;
   $$('#tabs button[data-g]').forEach(b=>b.classList.toggle('active',b.dataset.g===g));
@@ -5091,6 +5093,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.43','Miete im Monatsrahmen','Der Monatsrahmen zieht jetzt auch die Miete vorab ab (Pille gedrückt halten). Die gebuchte Miete zählt dafür nicht mehr als Ausgabe – so zeigt „frei“ das, was du wirklich noch ausgeben kannst.'],
   ['1.42','Monatsrahmen = Einnahmen minus Sparrate','Der Rahmen der Pille oben links ist jetzt dein Ø Einkommen der letzten 12 Monate minus deiner Sparrate (1.000 €). Pille gedrückt halten zeigt die Rechnung; dort kannst du die Sparrate ändern.'],
   ['1.41','Monatsrahmen oben links','Auf dem iPhone zeigt die Pille oben links jetzt, wie viel im Monat noch frei ist – mit Balken. Der Rahmen ist die Summe deiner Budgets oder, ohne Budgets, dein Durchschnitt der letzten 12 Monate. Ab 90 % wird der Balken gelb, darüber rot.'],
   ['1.40','Neues Depot-Symbol','Das Symbol des Depot-Reiters ist jetzt ein sauberes Tortendiagramm.'],
