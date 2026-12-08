@@ -1596,7 +1596,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 123; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 124; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4330,7 +4330,9 @@ function taxData(y){
   const grp=list=>{const m=new Map();for(const t of list){const k=normKey(t.desc);const o=m.get(k)||{desc:t.desc,n:0,sum:0};o.n++;o.sum=r2(o.sum+t.amt);m.set(k,o)}return [...m.values()].sort((a,b)=>b.sum-a.sum)};
   const months=Object.keys(S.months).filter(k=>k.startsWith(y)).sort();
   const wk=tx.filter(t=>t.wk), vers=tx.filter(t=>t.cat==='versicherung'), ges=tx.filter(t=>t.cat==='gesundheit');
-  return {y,last,brutto:sj(/Stpfl\.? ?Brutto/),lst:sj(/^Lohnsteuer/),sonst:sj(/Sonst\. Bezug/),
+  const doc=(S.taxDocs||{})[y]||null, dsrc=doc?(doc.src==='ELSTER'?'laut Steuerberechnung (ELSTER)':'laut Steuerbescheid')+(doc.joint?', beide Partner':''):'';
+  const bS=sj(/Stpfl\.? ?Brutto/), lS=sj(/^Lohnsteuer/);
+  return {y,last,doc,dsrc,brutto:doc&&doc.brutto!=null?doc.brutto:bS,lst:doc&&doc.abzug!=null?doc.abzug:lS,bSrc:doc&&doc.brutto!=null?dsrc:last?'laut Gehaltsmitteilung '+ymLong(last.ym):'',sonst:sj(/Sonst\. Bezug/),
     netto:r2(sum(months.map(k=>S.months[k].salary||0))),nMonths:months.filter(k=>S.months[k].salary!=null).length,
     wk,wkSum:r2(sum(wk.map(t=>t.amt))),vers:grp(vers),versSum:r2(sum(vers.map(t=>t.amt))),ges:grp(ges),gesSum:r2(sum(ges.map(t=>t.amt))),refund:(S.taxes||{})[y]};
 }
@@ -4338,11 +4340,11 @@ function taxHtml(D){
   const row=(l,v,n='')=>`<tr><td>${l}</td><td class="num">${v}</td><td class="small muted">${n}</td></tr>`;
   return `<div class="taxrep">
     <h3>1 · Einkünfte aus nichtselbständiger Arbeit</h3>
-    <table>${row('Steuerpflichtiger Arbeitslohn',D.brutto!=null?fmt(D.brutto):'–',D.last?'Jahressumme laut Gehaltsmitteilung '+ymLong(D.last.ym):'keine Gehaltsmitteilung gespeichert')}
+    <table>${row(D.doc&&D.doc.brutto!=null?'Bruttoarbeitslohn':'Steuerpflichtiger Arbeitslohn',D.brutto!=null?fmt(D.brutto):'–',D.doc&&D.doc.brutto!=null?D.bSrc:D.last?'Jahressumme laut Gehaltsmitteilung '+ymLong(D.last.ym):'keine Gehaltsmitteilung gespeichert')}${D.doc&&D.doc.wk!=null?row('Werbungskosten (anerkannt)',fmt(D.doc.wk),D.dsrc):''}
     ${D.sonst?row('davon sonstige Bezüge (§ 39b)',fmt(D.sonst)):''}
     ${row('Einbehaltene Lohnsteuer',D.lst!=null?fmt(D.lst):'–',D.brutto&&D.lst?'Anteil '+pct(D.lst/D.brutto):'')}
     ${row('Netto-Gehalt eingegangen',fmt(D.netto),D.nMonths+' Monate erfasst')}</table>
-    ${D.last&&D.last.ym<D.y+'-12'?`<p class="small muted">Vorläufig: Die letzte gespeicherte Gehaltsmitteilung ist von ${ymLong(D.last.ym)}. Maßgeblich ist die Lohnsteuerbescheinigung.</p>`:''}
+    ${!D.doc&&D.last&&D.last.ym<D.y+'-12'?`<p class="small muted">Vorläufig: Die letzte gespeicherte Gehaltsmitteilung ist von ${ymLong(D.last.ym)}. Maßgeblich ist die Lohnsteuerbescheinigung.</p>`:''}
     <h3>2 · Werbungskosten <span class="muted small">(Posten mit Merkmal „W“)</span></h3>
     ${D.wk.length?`<table class="md-click"><tr><th>Monat</th><th>Beschreibung</th><th class="num">Betrag</th></tr>${D.wk.map(t=>`<tr data-dc="${t.ym}|${t.cat}"><td>${ymLong(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}<tr class="tot"><td colspan="2">Summe</td><td class="num">${fmt(D.wkSum)}</td></tr></table>`:'<p class="small muted">Keine Posten mit „W“ markiert.</p>'}
     <h3>3 · Versicherungen & Vorsorge <span class="muted small">(zur Orientierung für die Sonderausgaben)</span></h3>
@@ -4359,7 +4361,7 @@ function rTaxPrev(){
   sel.innerHTML=ys.map(y=>`<option ${y===cur?'selected':''}>${y}</option>`).join('');
   if(!cur){$('#pTaxPrev').innerHTML='';return}
   const D=taxData(cur);
-  $('#pTaxPrev').innerHTML=`<div class="grid g4">${kpi('Steuerpfl. Arbeitslohn',D.brutto!=null?fmt0(D.brutto):'–',D.last?'laut '+ymLong(D.last.ym):'keine Abrechnung')+kpi('Lohnsteuer',D.lst!=null?fmt0(D.lst):'–','einbehalten')+kpi('Werbungskosten',fmt0(D.wkSum),D.wk.length+' Posten mit „W“')+kpi('Steuerbescheid',D.refund==null?'–':fmt0(D.refund),D.refund==null?'noch nicht eingetragen':D.refund<0?'Nachzahlung':'Erstattung')}</div>`;
+  $('#pTaxPrev').innerHTML=`<div class="grid g4">${kpi(D.doc?'Bruttoarbeitslohn':'Steuerpfl. Arbeitslohn',D.brutto!=null?fmt0(D.brutto):'–',D.brutto!=null?D.bSrc.replace(/^laut /,''):D.last?'Abrechnung '+ymLong(D.last.ym)+' ohne Jahressumme':'keine Abrechnung')+kpi('Lohnsteuer',D.lst!=null?fmt0(D.lst):'–',D.doc&&D.doc.abzug!=null?'einbehalten · laut '+(D.doc.src==='ELSTER'?'ELSTER':'Bescheid'):'einbehalten')+(D.doc&&D.doc.wk!=null?kpi('Werbungskosten',fmt0(D.doc.wk),'laut '+(D.doc.src==='ELSTER'?'ELSTER':'Bescheid')+' · „W“-Posten: '+fmt0(D.wkSum)):kpi('Werbungskosten',fmt0(D.wkSum),D.wk.length+' Posten mit „W“'))+(()=>{const R=taxReal(D.y);return kpi('Steuerbescheid',D.refund==null?'–':fmt0(D.refund),(D.refund==null?'noch nicht eingetragen':D.refund<0?'Nachzahlung':'Erstattung')+(R.fest!=null?' · Steuer '+fmt0(R.fest):''))})()}</div>`;
 }
 function showTax(y){
   const D=taxData(y);
@@ -4383,7 +4385,7 @@ async function taxExcel(y){
   ws.addRow([]);
   H('1 · Einkünfte aus nichtselbständiger Arbeit');
   const kv=(l,v,n)=>{const r=ws.addRow([l,'',v,n||'']);ws.mergeCells(r.number,1,r.number,2);r.getCell(3).numFmt=EUR};
-  kv('Steuerpflichtiger Arbeitslohn',D.brutto,D.last?'laut Gehaltsmitteilung '+ymLong(D.last.ym):'');
+  kv(D.doc&&D.doc.brutto!=null?'Bruttoarbeitslohn':'Steuerpflichtiger Arbeitslohn',D.brutto,D.bSrc);if(D.doc&&D.doc.wk!=null)kv('Werbungskosten (anerkannt)',D.doc.wk,D.dsrc);
   if(D.sonst) kv('davon sonstige Bezüge (§ 39b)',D.sonst);
   kv('Einbehaltene Lohnsteuer',D.lst); kv('Netto-Gehalt eingegangen',D.netto,D.nMonths+' Monate');
   ws.addRow([]); H('2 · Werbungskosten (Merkmal „W“)'); hd(['Monat','Beschreibung','Betrag']);
@@ -4536,6 +4538,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.24','Steuerjahr mit Bescheid','Ist für ein Jahr ein Steuerbescheid oder eine ELSTER-Kopie abgelegt, zeigt „Steuerjahr“ Bruttoarbeitslohn, einbehaltene Lohnsteuer und anerkannte Werbungskosten daraus – auch wenn Gehaltsmitteilungen fehlen. Die Summe der „W“-Posten steht klein daneben.'],
   ['1.23','Bescheid vor WISO','Weicht der Bescheid von der WISO-Berechnung ab (z. B. 2023), gilt die eingetragene Erstattung: Festgesetzte Steuer und Steuersatz werden daraus abgeleitet, die WISO-Werte stehen klein daneben, und der Nachbau zeigt den Unterschied oben an.'],
   ['1.22','Steuerberechnung als Nachbau','Tipp in „Steuerjahre“ auf ein Jahr: Oben die wichtigsten Werte (festgesetzte Steuer, einbehalten, Erstattung, Steuersatz und Grenzsteuersatz), darunter die Berechnung Zeile für Zeile wie im Original – wie bei den Gehaltsmitteilungen. Für schon übernommene Jahre die PDF einmal neu ablegen. Außerdem: Steuerberechnungen aus WISO/ELSTER von 2020 und 2021 werden jetzt vollständig gelesen – auch eine Zusammenveranlagung (Arbeitslohn beider Partner, einbehaltene Steuer aus der Summenzeile; in der Tabelle mit „zusammen“ markiert). Eine Umsatzsteuererklärung wird erkannt und übersprungen, statt als Kontoauszug zu landen.'],
   ['1.21','Gehalt & Steuer am iPhone','Die Liste der Gehaltsmitteilungen passt am iPhone jetzt auf den Bildschirm: Monat, Änderung, Überweisung und „Ansehen“ Tipp auf eine Zeile zeigt die ganze Abrechnung mit Brutto, Lohnsteuer und Netto. Beim Steuerjahr stehen Titel und Knöpfe sauber untereinander. Fenster-Knöpfe sitzen mit Abstand über dem Home-Balken.'],
