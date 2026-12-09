@@ -702,6 +702,12 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   .top-inner .brand-sub{display:block!important;margin:0;font-size:11px;line-height:1.2}
   nav.tabs button{padding:8px 9px}
 }
+/* 1.85: iPad – Reiterleiste seitlich wischbar, falls nicht alle Reiter hineinpassen (schmalere iPads, Hochformat) */
+@media (min-width:701px) and (pointer:coarse){
+  nav.tabs{overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex-shrink:0}
+}
 /* Markenzeile wie im Classroom-Manager */
 .top-inner .brand{display:flex;align-items:center;gap:13px}
 .brand-text{display:flex;flex-direction:column;min-width:0}
@@ -1725,7 +1731,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 184; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 185; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5422,6 +5428,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.85','Reiter wischen','Auf dem iPad lässt sich die Reiterleiste oben seitlich wischen, wenn nicht alle Reiter hineinpassen. Der gewählte Reiter rückt automatisch ins Bild.'],
   ['1.84','Titel auf dem iPad','Auf dem iPad steht neben dem App-Symbol jetzt wieder „Finanz-Manager“ mit Untertitel – kompakt, damit alle Reiter in die Zeile passen.'],
   ['1.83','Update-Suche im Menü','Wie im Classroom-Manager: „Nach Updates suchen“ unter dem App-Symbol lässt das Menü offen und zeigt das Ergebnis direkt unter der Versionsnummer – „✓ Aktuell“ oder „Jetzt aktualisieren“. Farbnamen und Hell/Automatisch/Dunkel in normaler Schrift.'],
   ['1.82','App-Symbol dreht sich nicht mehr','Beim Suchen nach Updates bleibt das App-Symbol jetzt ruhig stehen, wie im Classroom-Manager.'],
@@ -5652,6 +5659,16 @@ function showNews(){showHelp('','neu')}
   setTimeout(check,5000); setInterval(check,30*60000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()}); addEventListener('focus',check);
 })();
+</script>
+<script>
+/* 1.85: aktiven Reiter in der wischbaren Leiste sichtbar halten */
+(()=>{const nav=document.querySelector('nav.tabs');if(!nav)return;
+  const fix=()=>{const b=nav.querySelector('button.active');if(!b||nav.scrollWidth<=nav.clientWidth+1)return;
+    const l=b.offsetLeft-nav.offsetLeft,r=l+b.offsetWidth,pad=24;
+    if(l<nav.scrollLeft+pad)nav.scrollTo({left:Math.max(0,l-pad),behavior:'smooth'});
+    else if(r>nav.scrollLeft+nav.clientWidth-pad)nav.scrollTo({left:r-nav.clientWidth+pad,behavior:'smooth'})};
+  new MutationObserver(()=>requestAnimationFrame(fix)).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});
+  addEventListener('resize',()=>requestAnimationFrame(fix));setTimeout(fix,300)})();
 </script>
 </body>
 </html>
