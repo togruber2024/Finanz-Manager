@@ -702,6 +702,13 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   .top-inner .brand-sub{display:block!important;margin:0;font-size:11px;line-height:1.2}
   nav.tabs button{padding:8px 9px}
 }
+/* 1.86: „+ Ausgabe“ auf iPad und Mac in der Buchungen-Leiste statt oben; am iPhone bleibt das Plus oben */
+@media (min-width:701px){.top-inner #quickAdd{display:none!important}}
+#mQuick{display:inline-flex;align-items:center;gap:6px;height:40px;box-sizing:border-box;padding:0 14px 0 11px;border-radius:10px;background:var(--ui);border-color:transparent;color:#fff;font-weight:500;white-space:nowrap}
+#mQuick:hover{background:var(--ui-dark);filter:none}
+#mQuick .hi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex-shrink:0}
+@media (max-width:700px){#mQuick{display:none!important}}
+@media (min-width:701px) and (pointer:coarse) and (orientation:landscape){.top-inner nav.tabs button{padding:0 10px}}
 /* 1.85: iPad – Reiterleiste seitlich wischbar, falls nicht alle Reiter hineinpassen (schmalere iPads, Hochformat) */
 @media (min-width:701px) and (pointer:coarse){
   nav.tabs{overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
@@ -1312,6 +1319,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
   <div class="flex mb">
     <div><h1 id="mTitle">Monat</h1><p class="sub" style="margin:0">Posten hinzufügen, ändern oder löschen – alles wird sofort gespeichert.</p></div>
     <div class="spacer"></div>
+    <button type="button" class="btn" id="mQuick" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ausgabe</button>
     <button type="button" class="btn" id="mRefunds" title="Erstattungen">Erstattungen<span class="rf-n" id="mRfN" hidden></span></button>
     <label class="msearch"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mFind" placeholder="Alle Posten durchsuchen …" data-plain></label>
     <button class="btn" id="mPrev">‹</button>
@@ -1731,7 +1739,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 185; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 186; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5428,6 +5436,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.86','„+ Ausgabe“ unter Buchungen','Auf iPad und Mac sitzt der blaue Knopf zum schnellen Erfassen einer Ausgabe jetzt oben in „Buchungen“ statt in der Kopfzeile. Am iPhone bleibt das Plus oben.'],
   ['1.85','Reiter wischen','Auf dem iPad lässt sich die Reiterleiste oben seitlich wischen, wenn nicht alle Reiter hineinpassen. Der gewählte Reiter rückt automatisch ins Bild.'],
   ['1.84','Titel auf dem iPad','Auf dem iPad steht neben dem App-Symbol jetzt wieder „Finanz-Manager“ mit Untertitel – kompakt, damit alle Reiter in die Zeile passen.'],
   ['1.83','Update-Suche im Menü','Wie im Classroom-Manager: „Nach Updates suchen“ unter dem App-Symbol lässt das Menü offen und zeigt das Ergebnis direkt unter der Versionsnummer – „✓ Aktuell“ oder „Jetzt aktualisieren“. Farbnamen und Hell/Automatisch/Dunkel in normaler Schrift.'],
@@ -5661,6 +5670,7 @@ function showNews(){showHelp('','neu')}
 })();
 </script>
 <script>
+document.getElementById('mQuick')?.addEventListener('click',()=>document.getElementById('quickAdd')?.click());
 /* 1.85: aktiven Reiter in der wischbaren Leiste sichtbar halten */
 (()=>{const nav=document.querySelector('nav.tabs');if(!nav)return;
   const fix=()=>{const b=nav.querySelector('button.active');if(!b||nav.scrollWidth<=nav.clientWidth+1)return;
