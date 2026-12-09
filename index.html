@@ -843,9 +843,15 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .tp-row{display:flex;align-items:center;gap:5px;height:8px;padding:0 4px;border-top:1px solid var(--pl)}
 .tp-row i{display:block;height:2px;width:40%;border-radius:2px;background:var(--pl)}
 .tp-row i:last-child{width:22%;background:var(--pa);opacity:.65}
-.tm-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 4px 0;padding-top:10px;border-top:1px solid var(--ui-line);font-size:12.5px;color:#7d8aa0}
-.tm-foot button{border:0;background:none;color:var(--ui);font:inherit;font-weight:600;cursor:pointer;padding:4px 6px;border-radius:7px}
-.tm-foot button:hover{background:var(--ui-pale)}
+.tm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 4px 0;padding:12px 2px 2px;border-top:1px solid var(--ui-line);color:#7d8aa0}
+/* 1.83: wie im Classroom-Manager – Ergebnis der Update-Suche direkt unter der Versionsnummer */
+.tm-v{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px;color:#7d8aa0}
+.tm-v b{font-weight:500;color:#7d8aa0}
+.tm-s{font-size:12px;color:#66758a}.tm-s:empty{display:none}.tm-s.ok{color:#2e8a4f}.tm-s.new{color:var(--ui);font-weight:600}.tm-s.err{color:#c2413a}
+.tm-foot button{height:auto;padding:6px 10px;margin-right:-6px;border:0;border-radius:8px;background:none;color:var(--ui);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+.tm-foot button:is(:hover,:focus,:focus-visible,.pri){background:var(--ui-pale);outline:none}
+.tm-foot button:disabled{opacity:.6;cursor:default}
+.theme-menu .theme-choices>button,.theme-menu .appearance-seg>button[aria-checked=true]{font-weight:400}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .theme-menu{background:var(--surface);border-color:var(--ctl-border);color:var(--ink);box-shadow:0 14px 34px #0009}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .appearance-seg{background:var(--surface-2)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .appearance-seg>button{color:var(--ink-2)}
@@ -855,6 +861,8 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .theme-choices>button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ui-t)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-foot{border-color:var(--ctl-border)}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-foot button{color:var(--ui-t)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-foot button:is(:hover,:focus,:focus-visible,.pri){background:var(--surface-2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tm-s.new{color:var(--ui-t)}
 #appIcon{cursor:pointer}
 /* Daten, Import & Export im Backup-Fenster */
 fieldset.bk-data{margin-top:12px;background:var(--surface-2);border:0;padding:12px 14px}
@@ -1707,7 +1715,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 182; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 183; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5364,8 +5372,14 @@ applyPalette(curPalette());
 {const menu=document.createElement('div');menu.className='theme-menu';menu.hidden=true;menu.setAttribute('role','dialog');menu.setAttribute('aria-label','Farbgestaltung');document.body.append(menu);
   const btn=$('#appIcon');btn.title='Farbgestaltung';btn.setAttribute('aria-label','Farbgestaltung');
   const close=()=>{menu.hidden=true;removeEventListener('pointerdown',off,true);removeEventListener('keydown',escKey,true)},off=e=>{if(!menu.contains(e.target)&&!btn.contains(e.target))close()},escKey=e=>{if(e.key==='Escape')close()};
-  btn.onclick=()=>{if(!menu.hidden){close();return}closeTabMenu();menu.innerHTML='<h4>Farbgestaltung</h4>'+themeChooserHtml()+'<div class="tm-foot"><span>Version '+esc($('#appVer').textContent||'')+'</span><button type="button" class="tm-upd">Nach Updates suchen</button></div>';bindThemeChooser(menu);
-    menu.querySelector('.tm-upd').onclick=()=>{close();window.finanzUpdateNow?.()};
+  btn.onclick=()=>{if(!menu.hidden){close();return}closeTabMenu();menu.innerHTML='<h4>Farbgestaltung</h4>'+themeChooserHtml()+'<div class="tm-foot"><span class="tm-v"><b>Version '+esc($('#appVer').textContent||'')+'</b><small class="tm-s"></small></span><button type="button" class="tm-upd">Nach Updates suchen</button></div>';bindThemeChooser(menu);
+    {const b=menu.querySelector('.tm-upd'),msg=menu.querySelector('.tm-s');let found=0;const U=window.finanzUpd;
+    b.onclick=async()=>{if(!U){close();window.finanzUpdateNow?.();return}
+      if(found){b.disabled=true;b.textContent='Wird geladen …';try{sessionStorage.removeItem('finanz-manager-update-later')}catch(e){}U.update();return}
+      b.disabled=true;b.textContent='Suche …';msg.textContent='';msg.className='tm-s';
+      try{const r=await U.remoteVersion();if(!r)throw 0;if(r>U.mine){found=r;msg.textContent='Version '+verLabel(r)+' verfügbar';msg.classList.add('new');b.textContent='Jetzt aktualisieren';b.classList.add('pri')}else{msg.textContent='✓ Aktuell';msg.classList.add('ok');b.textContent='Nach Updates suchen'}}
+      catch(e){msg.textContent='Keine Verbindung';msg.classList.add('err');b.textContent='Nach Updates suchen'}
+      b.disabled=false}}
     const r=btn.getBoundingClientRect();menu.hidden=false;menu.style.left=Math.max(8,Math.min(r.left,innerWidth-menu.offsetWidth-8))+'px';menu.style.top=(r.bottom+8)+'px';addEventListener('pointerdown',off,true);addEventListener('keydown',escKey,true)};}
 
 
@@ -5398,6 +5412,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.83','Update-Suche im Menü','Wie im Classroom-Manager: „Nach Updates suchen“ unter dem App-Symbol lässt das Menü offen und zeigt das Ergebnis direkt unter der Versionsnummer – „✓ Aktuell“ oder „Jetzt aktualisieren“. Farbnamen und Hell/Automatisch/Dunkel in normaler Schrift.'],
   ['1.82','App-Symbol dreht sich nicht mehr','Beim Suchen nach Updates bleibt das App-Symbol jetzt ruhig stehen, wie im Classroom-Manager.'],
   ['1.81','iPad: Kopfzeile bleibt oben','Auf dem iPad bleibt die Kopfzeile beim Scrollen oben stehen. Dadurch übernimmt iPadOS ihre Farbe für die Statusleiste, statt sie unscharf zu zeichnen – wie im Classroom-Manager.'],
   ['1.80','Statusleiste am iPad','Die Farbe der Statusleiste ist jetzt fest hinterlegt – Weiß im hellen, Dunkelgrau im dunklen Modus – und wird nicht mehr beim Start überschrieben.'],
@@ -5615,6 +5630,7 @@ function showNews(){showHelp('','neu')}
     try{const remote=await remoteVersion();if(remote&&remote>mine)show(remote);else document.querySelector('.cu-upd')?.remove()}catch(e){}finally{checking=false}
   }
   window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()},show};
+  window.finanzUpd={remoteVersion,update,mine};
   // Tippen auf die Versionsnummer: sofort nach Updates suchen, sonst „Was ist neu?“
   window.finanzUpdateNow=async()=>{
     toast('Suche nach Updates …');
