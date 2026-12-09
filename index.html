@@ -692,6 +692,16 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
   .subnav{top:var(--hdr-h,86px)}
   .cu-banner{top:var(--hdr-h,86px)}
 }
+/* 1.84: iPad quer – Titel + Untertitel neben dem App-Symbol, kompakt, so hoch wie der aktive Reiter */
+@media (min-width:701px) and (pointer:coarse) and (orientation:landscape){
+  .top-inner{gap:10px;padding-left:14px;padding-right:14px}
+  .top-inner .brand{gap:10px}
+  .top-inner .brand-text{display:flex!important;justify-content:space-between;height:34px;box-sizing:border-box;padding:0;align-self:center;flex-shrink:0}
+  .top-inner .brand-title{font-size:15.5px;line-height:1.15}
+  .top-inner .brand-title .ver{font-size:12px}
+  .top-inner .brand-sub{display:block!important;margin:0;font-size:11px;line-height:1.2}
+  nav.tabs button{padding:8px 9px}
+}
 /* Markenzeile wie im Classroom-Manager */
 .top-inner .brand{display:flex;align-items:center;gap:13px}
 .brand-text{display:flex;flex-direction:column;min-width:0}
@@ -1715,7 +1725,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 183; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 184; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5412,6 +5422,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.84','Titel auf dem iPad','Auf dem iPad steht neben dem App-Symbol jetzt wieder „Finanz-Manager“ mit Untertitel – kompakt, damit alle Reiter in die Zeile passen.'],
   ['1.83','Update-Suche im Menü','Wie im Classroom-Manager: „Nach Updates suchen“ unter dem App-Symbol lässt das Menü offen und zeigt das Ergebnis direkt unter der Versionsnummer – „✓ Aktuell“ oder „Jetzt aktualisieren“. Farbnamen und Hell/Automatisch/Dunkel in normaler Schrift.'],
   ['1.82','App-Symbol dreht sich nicht mehr','Beim Suchen nach Updates bleibt das App-Symbol jetzt ruhig stehen, wie im Classroom-Manager.'],
   ['1.81','iPad: Kopfzeile bleibt oben','Auf dem iPad bleibt die Kopfzeile beim Scrollen oben stehen. Dadurch übernimmt iPadOS ihre Farbe für die Statusleiste, statt sie unscharf zu zeichnen – wie im Classroom-Manager.'],
