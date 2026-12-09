@@ -288,8 +288,6 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .appicon{flex-shrink:0;width:30px;height:30px;padding:0;border:0;background:none;cursor:pointer;border-radius:8px;overflow:hidden;display:inline-flex}
 .appicon img{width:30px;height:30px;border-radius:8px;display:block}
 .appicon:hover img{filter:brightness(1.08)}
-.appicon.spin img{animation:apspin .8s ease}
-@keyframes apspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .cu-done{width:max-content}
 .cu-done .cu-msg{white-space:nowrap}
 .cu-done .cu-short{display:none}
@@ -1709,7 +1707,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 181; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 182; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5400,6 +5398,7 @@ applyPalette(curPalette());
     if(e.detail===1)timer=setTimeout(()=>b.onclick&&b.onclick(),260);else if(e.detail===2)hop()},true);}
 
 const NEWS = [
+  ['1.82','App-Symbol dreht sich nicht mehr','Beim Suchen nach Updates bleibt das App-Symbol jetzt ruhig stehen, wie im Classroom-Manager.'],
   ['1.81','iPad: Kopfzeile bleibt oben','Auf dem iPad bleibt die Kopfzeile beim Scrollen oben stehen. Dadurch übernimmt iPadOS ihre Farbe für die Statusleiste, statt sie unscharf zu zeichnen – wie im Classroom-Manager.'],
   ['1.80','Statusleiste am iPad','Die Farbe der Statusleiste ist jetzt fest hinterlegt – Weiß im hellen, Dunkelgrau im dunklen Modus – und wird nicht mehr beim Start überschrieben.'],
   ['1.79','Prognose: Achse bis zum letzten Jahr beschriftet','Das Prognose-Diagramm endet jetzt immer bei einer beschrifteten Jahreszahl. Ein Ziel unter dem heutigen Vermögen wird als „schon erreicht“ angezeigt.'],
@@ -5618,7 +5617,6 @@ function showNews(){showHelp('','neu')}
   window.finanzUpdateCheck={check:()=>{lastCheck=0;return check()},show};
   // Tippen auf die Versionsnummer: sofort nach Updates suchen, sonst „Was ist neu?“
   window.finanzUpdateNow=async()=>{
-    const ic=$('#appIcon');ic.classList.add('spin');setTimeout(()=>ic.classList.remove('spin'),900);
     toast('Suche nach Updates …');
     let remote=0,fail=false;try{remote=await remoteVersion()}catch(e){fail=true}
     if(remote&&remote>mine){toast(`Version ${verLabel(remote)} wird geladen …`);try{sessionStorage.removeItem('finanz-manager-update-later')}catch(e){}show(remote);update();return}
