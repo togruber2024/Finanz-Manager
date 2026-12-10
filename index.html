@@ -1234,8 +1234,36 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 .badge.ok-b{background:rgba(46,160,90,.14);color:var(--good-ink,#1f7a45);font-weight:500}
 .pl-h{display:flex;align-items:center;justify-content:space-between;gap:4px}.plock{border:0;background:none;padding:0 2px;cursor:pointer;color:var(--ink-3);opacity:.45;line-height:0}.plock svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}.plock.on{color:var(--ui,#2f5e9e);opacity:1}input.pl-calc{background:var(--surface-2);color:var(--ink-2)}
 </style>
+<style>
+/* 1.89: Sperre mit Touch ID / Face ID */
+html.fm-locked body>*:not(#fmLock){visibility:hidden!important}
+#fmLock{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#f6f6f4;padding:24px;text-align:center;visibility:visible!important}
+html.fm-locked #fmLock{display:flex}
+#fmLock img{width:84px;height:84px;border-radius:20px;box-shadow:0 8px 24px #2533492e;margin-bottom:8px}
+#fmLock h2{margin:0;font-size:22px;font-weight:650;color:#1f2a3a}
+#fmLock p{margin:0;color:#66758a;font-size:15px;max-width:320px;line-height:1.45}
+#fmLock .ul{margin-top:16px;display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 26px;border:0;border-radius:14px;background:var(--ui,#2f5f9b);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+#fmLock .ul:disabled{opacity:.6}
+#fmLock .ul svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+#fmLock small{color:#8a96a8;font-size:12.5px;max-width:320px;line-height:1.4}
+#fmLock .lk-err{color:#c2413a;font-size:13.5px;min-height:1.2em}
+#fmLock .lk-re{border:0;background:none;color:var(--ui,#2f5f9b);font:inherit;font-size:13.5px;text-decoration:underline;cursor:pointer;display:none}
+#fmLock .lk-re.show{display:inline}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) #fmLock{background:#111}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) #fmLock h2{color:#eee}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) #fmLock .ul{background:var(--ui-t,#6d9be0)}
+.lock-card{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:1px solid var(--ui-line);border-radius:12px;padding:14px;background:#fbfcfe}
+.lock-card .lk-ctl{display:flex;gap:10px;align-items:center}
+.lock-sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:#d5dbe4;position:relative;cursor:pointer;flex:none;margin:0;transition:background .2s}
+.lock-sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+.lock-sw:checked{background:#34c759}.lock-sw:checked::after{left:22px}
+.lock-note{color:#66758a;font-size:.88rem;margin-top:10px}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .lock-card{background:var(--surface-2);border-color:var(--ctl-border)}
+</style>
+<script>try{if(JSON.parse(localStorage.getItem('fm-lock')||'{}').on)document.documentElement.classList.add('fm-locked')}catch(e){}</script>
 </head>
 <body>
+<div id="fmLock" role="dialog" aria-modal="true" aria-label="Finanz-Manager gesperrt"><img src="app-icon-192.png" alt=""><h2>Finanz-Manager ist gesperrt</h2><p>Deine Finanzdaten sind geschützt.</p><button class="ul" type="button" id="lkBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.5a6 6 0 0 1-1.2 3.6"/><path d="M8.6 9.3A4 4 0 0 1 16 11v2.2c0 2.2-.5 4.2-1.5 5.8"/><path d="M6.2 7.4A7 7 0 0 1 19 11v1.5"/><path d="M5 11a7 7 0 0 1 .4-2.3M5 14.2c0 1.3-.3 2.6-.8 3.7"/><path d="M8 12.5v1.2a9 9 0 0 1-1.4 4.8"/></svg>Entsperren</button><small>mit Touch ID oder Face ID · klappt das nicht, bietet dein Gerät den Gerätecode an</small><div class="lk-err" id="lkErr"></div><button type="button" class="lk-re" id="lkRe">Passkey fehlt? Neu anlegen …</button></div>
 <header class="top"><div class="top-inner">
   <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png" alt=""></button><div class="brand-text"><div class="brand-title">Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div><p class="brand-sub">Die lokale Finanzverwaltung</p></div></div>
   <nav class="tabs" id="tabs">
@@ -1741,7 +1769,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 188; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 189; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4669,6 +4697,7 @@ function showDataCheck(){
 
 // ---------- Hilfe mit Suche ----------
 const HELP=[
+ ['Sperre mit Touch ID','Hilfe → App einrichten → Sperre: Die App verlangt beim Öffnen (und nach der gewählten Zeit im Hintergrund) Touch ID oder Face ID. Gilt pro Gerät. Die Sperre verdeckt die App, verschlüsselt die Daten aber nicht; die Backup-Datei bleibt ungeschützt.','sperre sperren touch id face id passkey schutz entsperren code'],
  ['App weitergeben','Link zum Finanz-Manager per AirDrop, Mail oder Nachricht weitergeben. Es wird nur der Link verschickt – keine Buchungen, keine Beträge, kein Backup.','teilen weitergeben link airdrop mail empfehlen kollegen freunde'],
  ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV ins Fenster ziehen oder unter Import mit „Dateien öffnen …“ öffnen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
  ['Dateien öffnen','„Backup ⌄ → Öffnen …“, Datei ins Fenster ziehen oder „Dateien öffnen …“ unter Import – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört.','import upload öffnen pdf csv'],
@@ -4705,7 +4734,7 @@ const HELP_CH=[
  ['backup','Backup & Datenschutz',['Backup','Mac, iPad und iPhone abgleichen','Daten in Safari','Datenschutz-Modus','Daten prüfen']],
  ['rules','Feste Regeln',['Was die App nie selbst ändert','Löschen und Rückgängig','Auffällige Beträge']],
  ['tips','Tipps',['Tastenkürzel']],
- ['setup','App einrichten',['Bereiche ein- und ausblenden','Farbgestaltung']],
+ ['setup','App einrichten',['Bereiche ein- und ausblenden','Sperre mit Touch ID','Farbgestaltung']],
  ['teilen','Weitergeben',['App weitergeben']]];
 const NEWS_SEEN_KEY='finanz-manager-news-seen';
 function newsUnseen(){let s=0;try{s=+localStorage.getItem(NEWS_SEEN_KEY)||0}catch(e){}return NEWS.length&&verNum(NEWS[0][0])>s}
@@ -4721,6 +4750,47 @@ function helpShareHtml(){return `<h3>App weitergeben</h3><p class="help-cards-su
   <div class="flex" style="margin-top:12px">${navigator.share?'<button type="button" class="btn primary" data-share="sys">Teilen … (AirDrop, Nachrichten)</button>':''}<button type="button" class="btn${navigator.share?'':' primary'}" data-share="mail">Per Mail schicken</button><button type="button" class="btn" data-share="copy">Link kopieren</button></div></div>
   <section><h4>Was die andere Person dann tut</h4><p>Link öffnen – fertig. Auf iPhone oder iPad in Safari „Teilen → Zum Home-Bildschirm“ wählen, dann startet der Finanz-Manager wie eine App und funktioniert auch offline. Am Mac geht „Zum Dock hinzufügen“ (Safari) bzw. „Installieren“ (Chrome).</p></section>
   <section><h4>Und meine Daten?</h4><p>Jede Person hat ihren eigenen, leeren Finanz-Manager. Deine Daten liegen nur auf deinen Geräten und werden nie mitgeschickt.</p></section>`}
+/* 1.89: Sperre mit Touch ID / Face ID (Passkey, nur auf diesem Gerät) */
+const LOCK=(()=>{const K='fm-lock';
+  const get=()=>{try{return JSON.parse(localStorage.getItem(K)||'{}')}catch(e){return{}}};
+  const put=o=>{try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+  const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+  const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+  const supported=async()=>{try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
+  async function enroll(){const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Finanz-Manager'},user:{id:rnd(16),name:'Finanz-Manager',displayName:'Finanz-Manager (Sperre)'},
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
+    return b64(c.rawId)}
+  async function verify(id){const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(id)}],userVerification:'required',timeout:60000}});
+    const ad=new Uint8Array(a.response.authenticatorData);if(!(ad[32]&4))throw new Error('uv');return true}
+  let hiddenAt=0,busy=false,fails=0;
+  const lock=()=>{const o=get();if(!o.on)return;document.documentElement.classList.add('fm-locked');try{document.activeElement?.blur()}catch(e){}$('#lkErr').textContent='';$('#lkBtn').disabled=false};
+  const unlock=()=>{document.documentElement.classList.remove('fm-locked');fails=0;$('#lkRe').classList.remove('show');const o=get();if(o.pv)setPrivacy(true);try{chartsRefresh&&chartsRefresh()}catch(e){}};
+  async function tryUnlock(){if(busy)return;const o=get();if(!o.on){unlock();return}busy=true;$('#lkBtn').disabled=true;$('#lkErr').textContent='';
+    try{await verify(o.id);unlock()}catch(e){fails++;$('#lkErr').textContent=e&&e.name==='NotAllowedError'?'Nicht bestätigt – bitte noch einmal versuchen.':'Entsperren hat nicht geklappt.';if(fails>=2)$('#lkRe').classList.add('show')}
+    finally{busy=false;$('#lkBtn').disabled=false}}
+  async function reEnroll(){if(busy)return;busy=true;try{const id=await enroll();put({...get(),id});unlock();toast('Neuer Passkey angelegt')}catch(e){$('#lkErr').textContent='Neu anlegen wurde abgebrochen.'}finally{busy=false}}
+  $('#lkBtn').onclick=tryUnlock;$('#lkRe').onclick=reEnroll;
+  document.addEventListener('visibilitychange',()=>{const o=get();if(!o.on)return;
+    if(document.hidden){hiddenAt=Date.now();if(!(+o.delay))lock()}
+    else if(hiddenAt&&Date.now()-hiddenAt>=(+o.delay||0)*60000)lock()});
+  addEventListener('pagehide',()=>{const o=get();if(o.on&&!(+o.delay))lock()});
+  function cardHtml(){const o=get();return `<h3 style="margin-top:26px">Sperre</h3><p class="help-cards-sub">Schützt die App auf diesem Gerät mit Touch ID oder Face ID.</p>
+    <div class="lock-card"><div><b>Mit Touch ID / Face ID sperren</b><div style="color:#66758a;font-size:.9rem;margin-top:3px">beim Öffnen und nach</div></div>
+    <div class="lk-ctl"><select class="sel" id="lkDelay" style="height:36px">${[[0,'sofort'],[5,'5 Minuten'],[15,'15 Minuten'],[60,'1 Stunde']].map(([v,t])=>`<option value="${v}"${(+o.delay||0)===v?' selected':''}>${t}</option>`).join('')}</select>
+    <input type="checkbox" class="lock-sw" id="lkOn" aria-label="Sperre"${o.on?' checked':''}></div></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:.92rem"><input type="checkbox" id="lkPv"${o.pv?' checked':''}> Nach dem Entsperren Beträge verdeckt lassen (Datenschutz-Modus)</label>
+    <p class="lock-note" id="lkNote">Die Sperre verdeckt die App. Die Daten werden nicht verschlüsselt, die Backup-Datei bleibt ungeschützt. Gilt nur für dieses Gerät.</p>`}
+  async function bindCard(root){const on=root.querySelector('#lkOn');if(!on)return;
+    if(!await supported()){on.disabled=true;root.querySelector('#lkNote').textContent='Auf diesem Gerät oder in diesem Browser ist Touch ID / Face ID für Web-Apps nicht verfügbar.'}
+    root.querySelector('#lkDelay').onchange=e=>put({...get(),delay:+e.target.value});
+    root.querySelector('#lkPv').onchange=e=>put({...get(),pv:e.target.checked});
+    on.onchange=async()=>{const o=get();
+      if(on.checked){try{const id=await enroll();await verify(id).catch(()=>{});put({...o,on:true,id,delay:+root.querySelector('#lkDelay').value||0});toast('Sperre ist an')}
+        catch(e){on.checked=false;toast(e&&e.name==='NotAllowedError'?'Abgebrochen – Sperre bleibt aus':'Sperre konnte nicht eingerichtet werden')}}
+      else{try{if(o.id)await verify(o.id);put({...o,on:false});toast('Sperre ist aus')}catch(e){on.checked=true;toast('Nicht bestätigt – Sperre bleibt an')}}}}
+  if(get().on)lock();
+  return{lock,cardHtml,bindCard}})();
 function showHelp(q,chapter){
   const ver=$('#appVer').textContent||'';
   openDlg(`<div class="help-head"><h2>Hilfe<small class="help-version">Version ${esc(ver)}</small></h2><input type="search" class="help-search" id="helpQ" placeholder="Suchen …" aria-label="Hilfe durchsuchen" autocomplete="off" value="${esc(q||'')}"></div><div class="help-body"><nav class="help-nav" aria-label="Kapitel"></nav><div class="help-content" tabindex="-1"></div></div>`,[]);
@@ -4736,8 +4806,8 @@ function showHelp(q,chapter){
       const an=$('#helpAllNews');if(an)an.onclick=()=>{content.innerHTML=`<h3>Alle Versionen</h3>`+NEWS.map(n=>`<section><h4><span class="help-new">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></section>`).join('');content.scrollTop=0}}
     else if(id==='teilen'){content.innerHTML=helpShareHtml()}
     else{const c=HELP_CH.find(x=>x[0]===id);content.innerHTML=`<h3>${esc(c[1])}</h3>`+c[2].filter(k=>!(id==='setup'&&k==='Farbgestaltung')).map(k=>H[k]).filter(Boolean).map(h=>`<section><h4>${esc(h[0])}</h4><p>${esc(h[1])}</p></section>`).join('')+
-      (id==='setup'?'<p style="margin-top:12px"><button type="button" class="btn primary sm" data-hgo="setup">Bereiche ein- und ausblenden …</button></p><h3 style="margin-top:26px">Farbgestaltung</h3><p class="help-cards-sub">Auch über einen Tipp aufs App-Symbol oben links. Gilt für dieses Gerät.</p><div class="help-theme">'+themeChooserHtml()+'</div>':id==='backup'?'<p style="margin-top:12px" class="flex"><button type="button" class="btn sm" data-hgo="bk">Alle Backup-Optionen …</button><button type="button" class="btn sm" data-hgo="chk">Daten prüfen …</button></p>':'')}
-    if(id==='setup')bindThemeChooser(content);content.scrollTop=0;renderNav()};
+      (id==='setup'?'<p style="margin-top:12px"><button type="button" class="btn primary sm" data-hgo="setup">Bereiche ein- und ausblenden …</button></p>'+LOCK.cardHtml()+'<h3 style="margin-top:26px">Farbgestaltung</h3><p class="help-cards-sub">Auch über einen Tipp aufs App-Symbol oben links. Gilt für dieses Gerät.</p><div class="help-theme">'+themeChooserHtml()+'</div>':id==='backup'?'<p style="margin-top:12px" class="flex"><button type="button" class="btn sm" data-hgo="bk">Alle Backup-Optionen …</button><button type="button" class="btn sm" data-hgo="chk">Daten prüfen …</button></p>':'')}
+    if(id==='setup'){bindThemeChooser(content);LOCK.bindCard(content)}content.scrollTop=0;renderNav()};
   const doSearch=()=>{const w=search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);if(!w.length){renderChapter(active);return}
     const mark=s=>{let x=esc(s);w.forEach(v=>{x=x.replace(new RegExp('('+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return x};
     const hits=[];HELP_CH.forEach(c=>c[2].forEach(k=>{const h=H[k];if(h&&w.every(x=>(h[0]+' '+h[1]+' '+h[2]).toLowerCase().includes(x)))hits.push([c[1],h])}));
@@ -5457,6 +5527,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.89','Sperre mit Touch ID','Hilfe → App einrichten → Sperre: Der Finanz-Manager lässt sich jetzt mit Touch ID oder Face ID sperren – beim Öffnen und nach einer wählbaren Zeit im Hintergrund. Gilt pro Gerät.'],
   ['1.88','App weitergeben','Neu in der Hilfe: „Weitergeben“ – den Link zum Finanz-Manager per AirDrop, Mail oder Nachricht verschicken. Es geht nur der Link raus, keine Daten.'],
   ['1.87','Hüpfer auch am iPad','Ein Doppeltipp aufs App-Symbol lässt es jetzt auch am iPad hüpfen, wie im Classroom-Manager. Am Mac genügt ein Doppelklick.'],
   ['1.86','„+ Ausgabe“ unter Buchungen','Auf iPad und Mac sitzt der blaue Knopf zum schnellen Erfassen einer Ausgabe jetzt oben in „Buchungen“ statt in der Kopfzeile. Am iPhone bleibt das Plus oben.'],
