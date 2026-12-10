@@ -795,6 +795,8 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .help-content mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
 .help-chapter-tag{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:#8a97aa;margin-bottom:2px}
 .help-empty{color:#66758a}
+.help-sharebox{border:1px solid var(--ui-line);border-radius:12px;padding:14px;margin:6px 0 18px;background:#fbfcfe}.help-url{font-family:ui-monospace,Menlo,monospace;font-size:.9rem;word-break:break-all}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .help-sharebox{background:var(--surface-2);border-color:var(--ctl-border)}
 .help-cards-sub{margin:-4px 0 14px!important;color:#66758a!important;font-size:.9rem!important}
 .help-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .help-card{border:1px solid var(--ui-line);border-radius:12px;padding:12px 14px;background:#fbfcfe}
@@ -1739,7 +1741,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 187; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 188; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4667,6 +4669,7 @@ function showDataCheck(){
 
 // ---------- Hilfe mit Suche ----------
 const HELP=[
+ ['App weitergeben','Link zum Finanz-Manager per AirDrop, Mail oder Nachricht weitergeben. Es wird nur der Link verschickt – keine Buchungen, keine Beträge, kein Backup.','teilen weitergeben link airdrop mail empfehlen kollegen freunde'],
  ['Erste Schritte','Kontoauszug (PDF) oder DKB-CSV ins Fenster ziehen oder unter Import mit „Dateien öffnen …“ öffnen. Die App sortiert die Buchungen nach deinen bisherigen Zuordnungen vor; du prüfst und tippst auf „Übernehmen“.','start import anfangen'],
  ['Dateien öffnen','„Backup ⌄ → Öffnen …“, Datei ins Fenster ziehen oder „Dateien öffnen …“ unter Import – alle drei öffnen beliebige Dateien: Backup (.html/.json/.xlsx), Kontoauszug-PDF, DKB-CSV, PayPal-Aktivitätsbericht, Amazon-Bestellliste und Gehaltsmitteilungen (PDF oder Foto). Die App erkennt selbst, wohin welche Datei gehört.','import upload öffnen pdf csv'],
  ['Backup','„Backup ⌄“ oben rechts: „Jetzt sichern“ (⌘S / Strg+S) speichert alles als HTML-Datei mit Datum und Uhrzeit im Namen, danach steht kurz grün „Gesichert ✓“ im Knopf. „Öffnen …“ öffnet ein Backup oder jede andere Datei (Kontoauszug, CSV, Gehaltsmitteilung, Steuerbescheid). „Alle Backup-Optionen …“: Speicherort (Downloads, Jedes Mal fragen, Fester Ordner), Passwort, automatisch sichern und Rückgängig. Ein oranger Punkt zeigt, dass ein Backup fällig ist.','sicherung sichern speichern passwort'],
@@ -4702,9 +4705,22 @@ const HELP_CH=[
  ['backup','Backup & Datenschutz',['Backup','Mac, iPad und iPhone abgleichen','Daten in Safari','Datenschutz-Modus','Daten prüfen']],
  ['rules','Feste Regeln',['Was die App nie selbst ändert','Löschen und Rückgängig','Auffällige Beträge']],
  ['tips','Tipps',['Tastenkürzel']],
- ['setup','App einrichten',['Bereiche ein- und ausblenden','Farbgestaltung']]];
+ ['setup','App einrichten',['Bereiche ein- und ausblenden','Farbgestaltung']],
+ ['teilen','Weitergeben',['App weitergeben']]];
 const NEWS_SEEN_KEY='finanz-manager-news-seen';
 function newsUnseen(){let s=0;try{s=+localStorage.getItem(NEWS_SEEN_KEY)||0}catch(e){}return NEWS.length&&verNum(NEWS[0][0])>s}
+/* 1.88: Weitergeben – wie im Fahrten-Manager */
+const APP_URL='https://togruber2024.github.io/Finanz-Manager/';
+const SHARE_TEXT='Der Finanz-Manager ist ein Haushaltsbuch im Browser: Kontoauszüge (PDF/CSV) einlesen, Ausgaben auswerten, Gehalt, Vermögen und Depot im Blick. Alle Daten bleiben auf dem eigenen Gerät.';
+async function shareApp(){if(navigator.share){try{await navigator.share({title:'Finanz-Manager',text:SHARE_TEXT,url:APP_URL});return}catch(e){if(e&&e.name==='AbortError')return}}mailApp()}
+function mailApp(){const body='Hallo,\n\nfür den Überblick über die eigenen Finanzen gibt es den Finanz-Manager:\n'+APP_URL+'\n\n'+SHARE_TEXT+'\n\nAuf iPhone/iPad: Link in Safari öffnen → Teilen → „Zum Home-Bildschirm“, dann funktioniert er wie eine App.\n\nViele Grüße';
+  location.href='mailto:?subject='+encodeURIComponent('Finanz-Manager – Haushaltsbuch im Browser')+'&body='+encodeURIComponent(body)}
+async function copyApp(){try{await navigator.clipboard.writeText(APP_URL);toast('Link kopiert')}catch(e){prompt('Link zum Kopieren:',APP_URL)}}
+function helpShareHtml(){return `<h3>App weitergeben</h3><p class="help-cards-sub">Schick anderen den Link zum Finanz-Manager. Verschickt wird nur der Link – keine Buchungen, keine Beträge, kein Backup.</p>
+  <div class="help-sharebox"><div class="help-url">${esc(APP_URL)}</div>
+  <div class="flex" style="margin-top:12px">${navigator.share?'<button type="button" class="btn primary" data-share="sys">Teilen … (AirDrop, Nachrichten)</button>':''}<button type="button" class="btn${navigator.share?'':' primary'}" data-share="mail">Per Mail schicken</button><button type="button" class="btn" data-share="copy">Link kopieren</button></div></div>
+  <section><h4>Was die andere Person dann tut</h4><p>Link öffnen – fertig. Auf iPhone oder iPad in Safari „Teilen → Zum Home-Bildschirm“ wählen, dann startet der Finanz-Manager wie eine App und funktioniert auch offline. Am Mac geht „Zum Dock hinzufügen“ (Safari) bzw. „Installieren“ (Chrome).</p></section>
+  <section><h4>Und meine Daten?</h4><p>Jede Person hat ihren eigenen, leeren Finanz-Manager. Deine Daten liegen nur auf deinen Geräten und werden nie mitgeschickt.</p></section>`}
 function showHelp(q,chapter){
   const ver=$('#appVer').textContent||'';
   openDlg(`<div class="help-head"><h2>Hilfe<small class="help-version">Version ${esc(ver)}</small></h2><input type="search" class="help-search" id="helpQ" placeholder="Suchen …" aria-label="Hilfe durchsuchen" autocomplete="off" value="${esc(q||'')}"></div><div class="help-body"><nav class="help-nav" aria-label="Kapitel"></nav><div class="help-content" tabindex="-1"></div></div>`,[]);
@@ -4718,6 +4734,7 @@ function showHelp(q,chapter){
     if(id==='neu'){content.innerHTML=`<h3>Neu</h3><p class="help-cards-sub">Die letzten zehn Neuerungen – die neueste steht oben.</p><div class="help-cards">${NEWS.slice(0,10).map(n=>`<div class="help-card"><h4><span class="help-new" title="Version ${n[0]}">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></div>`).join('')}</div>${NEWS.length>10?'<p style="margin-top:14px"><button type="button" class="btn sm" id="helpAllNews">Alle Versionen …</button></p>':''}`;
       try{localStorage.setItem(NEWS_SEEN_KEY,String(verNum(NEWS[0][0])))}catch(e){}
       const an=$('#helpAllNews');if(an)an.onclick=()=>{content.innerHTML=`<h3>Alle Versionen</h3>`+NEWS.map(n=>`<section><h4><span class="help-new">v${n[0]}</span> ${esc(n[1])}</h4><p>${esc(n[2])}</p></section>`).join('');content.scrollTop=0}}
+    else if(id==='teilen'){content.innerHTML=helpShareHtml()}
     else{const c=HELP_CH.find(x=>x[0]===id);content.innerHTML=`<h3>${esc(c[1])}</h3>`+c[2].filter(k=>!(id==='setup'&&k==='Farbgestaltung')).map(k=>H[k]).filter(Boolean).map(h=>`<section><h4>${esc(h[0])}</h4><p>${esc(h[1])}</p></section>`).join('')+
       (id==='setup'?'<p style="margin-top:12px"><button type="button" class="btn primary sm" data-hgo="setup">Bereiche ein- und ausblenden …</button></p><h3 style="margin-top:26px">Farbgestaltung</h3><p class="help-cards-sub">Auch über einen Tipp aufs App-Symbol oben links. Gilt für dieses Gerät.</p><div class="help-theme">'+themeChooserHtml()+'</div>':id==='backup'?'<p style="margin-top:12px" class="flex"><button type="button" class="btn sm" data-hgo="bk">Alle Backup-Optionen …</button><button type="button" class="btn sm" data-hgo="chk">Daten prüfen …</button></p>':'')}
     if(id==='setup')bindThemeChooser(content);content.scrollTop=0;renderNav()};
@@ -4727,7 +4744,8 @@ function showHelp(q,chapter){
     NEWS.forEach(n=>{if(w.every(x=>(n[1]+' '+n[2]).toLowerCase().includes(x)))hits.push(['Neu · v'+n[0],[n[1],n[2]]])});
     content.innerHTML=`<h3>Suche: „${esc(search.value.trim())}“</h3>`+(hits.length?hits.slice(0,40).map(([c,h])=>`<section><div class="help-chapter-tag">${esc(c)}</div><h4>${mark(h[0])}</h4><p>${mark(h[1])}</p></section>`).join(''):'<p class="help-empty">Nichts gefunden. Versuche ein anderes Wort.</p>');renderNav()};
   nav.onclick=e=>{const b=e.target.closest('[data-hc]');if(!b)return;search.value='';renderChapter(b.dataset.hc)};
-  content.onclick=e=>{const b=e.target.closest('[data-hgo]');if(!b)return;D.close();({setup:setupDialog,bk:openBackup,chk:showDataCheck})[b.dataset.hgo]()};
+  content.onclick=e=>{const sh=e.target.closest('[data-share]');if(sh){({sys:shareApp,mail:mailApp,copy:copyApp})[sh.dataset.share]();return}
+    const b=e.target.closest('[data-hgo]');if(!b)return;D.close();({setup:setupDialog,bk:openBackup,chk:showDataCheck})[b.dataset.hgo]()};
   search.oninput=doSearch;
   if(q)doSearch();else renderChapter(active);
   if(matchMedia('(hover:hover)').matches)setTimeout(()=>search.focus(),50);
@@ -5439,6 +5457,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.88','App weitergeben','Neu in der Hilfe: „Weitergeben“ – den Link zum Finanz-Manager per AirDrop, Mail oder Nachricht verschicken. Es geht nur der Link raus, keine Daten.'],
   ['1.87','Hüpfer auch am iPad','Ein Doppeltipp aufs App-Symbol lässt es jetzt auch am iPad hüpfen, wie im Classroom-Manager. Am Mac genügt ein Doppelklick.'],
   ['1.86','„+ Ausgabe“ unter Buchungen','Auf iPad und Mac sitzt der blaue Knopf zum schnellen Erfassen einer Ausgabe jetzt oben in „Buchungen“ statt in der Kopfzeile. Am iPhone bleibt das Plus oben.'],
   ['1.85','Reiter wischen','Auf dem iPad lässt sich die Reiterleiste oben seitlich wischen, wenn nicht alle Reiter hineinpassen. Der gewählte Reiter rückt automatisch ins Bild.'],
