@@ -481,6 +481,9 @@ details.more.flat>summary{display:none}
 @media (max-width:700px){.rv-grid3{gap:8px}.rv-k{padding:8px}.rv-k b{font-size:16px}.rv-cols{grid-template-columns:1fr}}
 .rv-list li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center}
 .rv-list li.rv-none,.rv-plain li{display:block}
+.rv-list li.rv-click{cursor:pointer;border-radius:8px;margin:0 -6px;padding-left:6px;padding-right:6px}
+.rv-list li.rv-click:hover{background:var(--ui-pale)}
+.rv-list li.rv-click .rv-t b::after{content:" ›";color:#9aa6b6;font-weight:400}
 .rv-t{display:flex;flex-direction:column;min-width:0}
 .rv-t small{color:var(--ink-2);font-size:12px}
 .rv-e{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1769,7 +1772,7 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 189; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 190; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4359,11 +4362,15 @@ function reviewYear(y){
     w1:wAt((+y+1)+'-01-01'),w0:wAt(y+'-01-01')};
 }
 function rvDelta(v,a,goodDown){const d=v-a;if(Math.abs(d)<1)return '<span class="muted">wie üblich</span>';const good=goodDown?d<0:d>0;return `<span class="${good?'up-good':'down-bad'}">${d>0?'+':'−'}${fmt0(Math.abs(d))}</span>`}
-function rvCats(list,cmp){return list.length?list.map(x=>`<li><i class="sw" style="background:${catColor(x.c.k)}"></i><span class="rv-t"><b>${x.c.n}</b><small>${fmt0(x.v)} statt ${fmt0(x.a)}</small></span><span class="${x.d>0?'down-bad':'up-good'} rv-n">${x.d>0?'+':'−'}${fmt0(Math.abs(x.d))}</span></li>`).join(''):`<li class="muted rv-none">nichts Auffälliges</li>`}
+function rvCats(list,yms){return list.length?list.map(x=>`<li${yms?` class="rv-click" data-rvk="${x.c.k}" data-rvym="${yms}" role="button" tabindex="0" title="Einzelne Posten anzeigen"`:''}><i class="sw" style="background:${catColor(x.c.k)}"></i><span class="rv-t"><b>${x.c.n}</b><small>${fmt0(x.v)} statt ${fmt0(x.a)}</small></span><span class="${x.d>0?'down-bad':'up-good'} rv-n">${x.d>0?'+':'−'}${fmt0(Math.abs(x.d))}</span></li>`).join(''):`<li class="muted rv-none">nichts Auffälliges</li>`}
+/* 1.90: Kategorie im Rückblick antippen → einzelne Posten */
+document.addEventListener('click',e=>{const li=e.target.closest('[data-rvk]');if(!li)return;const k=li.dataset.rvk,p=li.dataset.rvym;
+  const yms=/^\d{4}$/.test(p)?[...new Set(S.tx.filter(t=>t.ym&&t.ym.startsWith(p+'-')).map(t=>t.ym))].sort():[p];if(yms.length)showCatPeriod(k,yms)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-rvk]')){e.preventDefault();e.target.click()}});
 function reviewMonthHtml(R){
   const tile=(l,v,a,gd)=>`<div class="rv-k"><small>${l}</small><b>${fmt0(v)}</b><span>${rvDelta(v,a,gd)}</span><span>Ø ${fmt0(a)}</span></div>`;
   return `<div class="rv-grid3">${tile('Einnahmen',R.o.inc,R.inc,false)}${tile('Ausgaben',R.o.exp,R.exp,true)}${tile('Ersparnis',R.o.save,R.save,false)}</div>
-    <div class="rv-cols"><div><h3>Mehr als üblich</h3><ul class="rv-list">${rvCats(R.up)}</ul></div><div><h3>Weniger als üblich</h3><ul class="rv-list">${rvCats(R.dn)}</ul></div>
+    <div class="rv-cols"><div><h3>Mehr als üblich</h3><ul class="rv-list">${rvCats(R.up,R.ym)}</ul></div><div><h3>Weniger als üblich</h3><ul class="rv-list">${rvCats(R.dn,R.ym)}</ul></div>
     <div><h3>Größte Einzelausgaben</h3><ul class="rv-list">${R.big.map(t=>`<li><i class="sw" style="background:${catColor(t.cat)}"></i><span class="rv-t"><span class="rv-e" title="${esc(t.desc)}"><span class="pvd">${esc(t.desc)}</span></span><small>${CATN[t.cat]}</small></span><b class="rv-n">${fmt0(t.amt)}</b></li>`).join('')||'<li class="muted rv-none">–</li>'}</ul></div></div>
     <p class="small muted" style="margin:10px 0 0">Vergleich mit dem Durchschnitt der ${R.n} Monate davor${R.o.inc?` · Sparquote ${pct(R.o.save/R.o.inc,0)} (Ø ${pct(R.inc?R.save/R.inc:0,0)})`:''}.</p>`;
 }
@@ -4395,7 +4402,7 @@ function etfHtml(y){
 function reviewYearHtml(Y){
   const tile=(l,v,a,gd)=>`<div class="rv-k"><small>${l} ${Y.y}</small><b>${fmt0(v)}</b><span>${rvDelta(v,a,gd)}</span><span>${+Y.y-1}: ${fmt0(a)}</span></div>`;
   return `<div class="rv-grid3">${tile('Einnahmen',Y.inc,Y.pinc,false)}${tile('Ausgaben',Y.exp,Y.pexp,true)}${tile('Ersparnis',Y.save,Y.psave,false)}</div>
-    <div class="rv-cols"><div><h3>Gestiegen gegenüber ${+Y.y-1}</h3><ul class="rv-list">${rvCats(Y.up)}</ul></div><div><h3>Gesunken gegenüber ${+Y.y-1}</h3><ul class="rv-list">${rvCats(Y.dn)}</ul></div>
+    <div class="rv-cols"><div><h3>Gestiegen gegenüber ${+Y.y-1}</h3><ul class="rv-list">${rvCats(Y.up,Y.y)}</ul></div><div><h3>Gesunken gegenüber ${+Y.y-1}</h3><ul class="rv-list">${rvCats(Y.dn,Y.y)}</ul></div>
     <div><h3>Gespart & Vermögen</h3><ul class="rv-list rv-plain"><li>Sparquote <b>${pct(Y.inc?Y.save/Y.inc:0,1)}</b> <span class="muted">(${+Y.y-1}: ${pct(Y.pinc?Y.psave/Y.pinc:0,1)})</span></li>${Y.w1!=null&&Y.w0!=null?`<li>Nettovermögen <b>${fmt0(Y.w1)}</b> <span class="${Y.w1>=Y.w0?'up-good':'down-bad'}">${Y.w1>=Y.w0?'+':'−'}${fmt0(Math.abs(Y.w1-Y.w0))}</span> im Jahr</li>`:''}</ul></div></div>`+etfHtml(Y.y);
 }
 function rReview(){
@@ -5527,6 +5534,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.90','Rückblick: Posten anzeigen','Im Monats- und Jahresrückblick lassen sich die Bereiche unter „Mehr/Weniger als üblich“ bzw. „Gestiegen/Gesunken“ jetzt antippen – dann erscheinen die einzelnen Posten.'],
   ['1.89','Sperre mit Touch ID','Hilfe → App einrichten → Sperre: Der Finanz-Manager lässt sich jetzt mit Touch ID oder Face ID sperren – beim Öffnen und nach einer wählbaren Zeit im Hintergrund. Gilt pro Gerät.'],
   ['1.88','App weitergeben','Neu in der Hilfe: „Weitergeben“ – den Link zum Finanz-Manager per AirDrop, Mail oder Nachricht verschicken. Es geht nur der Link raus, keine Daten.'],
   ['1.87','Hüpfer auch am iPad','Ein Doppeltipp aufs App-Symbol lässt es jetzt auch am iPad hüpfen, wie im Classroom-Manager. Am Mac genügt ein Doppelklick.'],
