@@ -1,6 +1,6 @@
 // Finanz-Manager – Service Worker
 // Bei jedem Update VERSION um 1 erhöhen. Die App zeigt sie als Versionsnummer an (1 = 0.01, 12 = 0.12, 100 = 1.00).
-const VERSION = 194;
+const VERSION = 195;
 const CACHE = 'finanz-manager-v' + VERSION;
 const ASSETS = ['./', './index.html', './manifest.json', './app-icon-192.png', './app-icon-512.png', './app-icon-180.png', './app-icon.svg', './favicon.ico', './app-icon-maskable-512.png', './pdf.min.js', './pdf.worker.min.js', './exceljs.min.js'];
 

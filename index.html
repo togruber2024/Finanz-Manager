@@ -544,6 +544,8 @@ details.more.flat>summary{display:none}
 .bc-dlg .bc-act{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
 .bc-dlg pre{white-space:pre-wrap;font-size:12px;max-height:50vh;overflow:auto;background:var(--surface-2);padding:10px;border-radius:8px}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bx-h>span.on{color:#6fcf97}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bx-fmt label:has(input:checked){background:var(--surface-2);border-color:var(--ui-t)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bx-fmt label,:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bx-list{border-color:var(--ctl-border)}
 .bk-last{margin:10px 0 12px;font-size:13px;color:var(--ink-2)}.bk-last.is-due{color:#a56522;font-weight:600}
 .bk-pw summary{cursor:pointer;font-size:13px;color:var(--ink-2);margin-bottom:8px}
 .bk-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
@@ -1849,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 194; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 195; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5741,6 +5743,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.95','Backup-Fenster im Dunkelmodus','Das gewählte Dateiformat (z. B. „HTML“) ist im Dunkelmodus wieder lesbar.'],
   ['1.94','Neues App-Symbol','Das App-Symbol passt jetzt zu Classroom- und Nachschreib-Manager: gleicher Blauverlauf, weiße Balken und das € im orangen Knopf oben rechts.'],
   ['1.93','Backup wie im Classroom-Manager','Das Backup-Fenster ist neu geordnet: Speicherort, automatische Sicherung, Verschlüsselung, Zusätzlich sichern, Speicher und Daten prüfen. Neu: Backups verschlüsseln mit Touch ID / Face ID und Notfall-Passwort (auch die automatischen), frühere Sicherungen 30 Tage behalten, Komplettsicherung mit den Einstellungen dieses Geräts, Speicheranzeige, Fehlerprotokoll, Excel als Backup-Format und ein sichereres „Alle Daten löschen“.'],
   ['1.92','Eigener Speicher','Alle Daten liegen jetzt in der eigenen Datenbank „finanz-manager“ des Browsers. Der kleine Speicher, den sich alle Apps unter dieser Adresse teilen (z. B. der Classroom-Manager), bleibt frei. Rückgängig merkt sich die letzten 20 Schritte – auch nach einem Neustart der App. Der Browser wird gebeten, die Daten nicht von selbst zu löschen.'],
