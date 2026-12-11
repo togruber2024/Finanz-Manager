@@ -515,6 +515,34 @@ details.more.flat>summary{display:none}
 #backupBtn.due::after{content:"";position:absolute;top:-3px;left:-3px;width:9px;height:9px;border-radius:50%;background:#e08a1e;box-shadow:0 0 0 2px var(--surface)}
 #backupBtn.ok{color:#2e7d4f;background:#effaf3;border-color:#9fd3b2}
 :is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) #backupBtn.ok{background:#16301f;color:#7fd39b;border-color:#2e6b44}
+.bx-list{border:1px solid var(--ui-line);border-radius:14px;overflow:hidden;margin:12px 0 16px;text-align:left;background:var(--surface)}
+.bx-row+.bx-row{border-top:1px solid var(--ui-line)}
+.bx-h{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border:0;background:none;font:inherit;font-size:15.5px;font-weight:600;color:var(--ink);cursor:pointer;text-align:left}
+.bx-h>i{font-style:normal;color:#8a96a8;width:12px;flex:none;transition:transform .15s}.bx-row.open .bx-h>i{transform:rotate(90deg)}
+.bx-h>span{margin-left:auto;font-weight:400;font-size:13.5px;color:var(--ink-2);text-align:right}.bx-h>span.on{color:#1f6f43;font-weight:600}
+.bx-b{display:none;padding:0 16px 16px 40px;font-size:14px;line-height:1.45}.bx-row.open .bx-b{display:block}
+#dlgForm .bx-b p,#dlgForm .bx-b div.small{margin:0 0 10px;text-align:left;hyphens:manual}
+.bx-b .muted{color:var(--ink-2);font-size:13px}
+.bx-b label.bx-chk{display:flex;gap:9px;align-items:flex-start;margin:0 0 10px;cursor:pointer}.bx-b label.bx-chk input{margin-top:3px;flex:none}
+.bx-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 10px}.bx-line .btn{flex:none}.bx-line span{flex:1 1 220px;font-size:13px;color:var(--ink-2)}
+.bx-bar{height:10px;border-radius:5px;background:var(--grid);overflow:hidden;margin:6px 0 10px}.bx-bar b{display:block;height:100%;background:#34a853}
+.bx-tbl{display:grid;grid-template-columns:1fr auto;gap:3px 16px;font-size:13px;margin-bottom:10px}.bx-tbl b{text-align:right;font-weight:600}
+.bx-h3{font-size:14px;font-weight:600;margin:4px 0 8px;text-align:left}
+.bx-fmt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 4px;text-align:left}
+.bx-fmt label{position:relative;border:1px solid var(--ui-line);border-radius:12px;padding:11px 13px;cursor:pointer;font-size:12.5px;color:var(--ink-2);line-height:1.35;background:var(--surface)}
+.bx-fmt label input{position:absolute;opacity:0;pointer-events:none}
+.bx-fmt label b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:3px}
+.bx-fmt label:has(input:checked){border:2px solid var(--ui);background:var(--ui-pale);padding:10px 12px}
+.bx-fmt label:has(input:disabled){opacity:.45;cursor:not-allowed}
+@media (max-width:560px){.bx-fmt{grid-template-columns:1fr}.bx-b{padding-left:16px}}
+.bx-danger{color:#c2413a!important;border-color:#e7b9b5!important}
+.bc-dlg{border:0;border-radius:18px;padding:22px;max-width:400px;width:calc(100% - 32px);box-shadow:0 20px 60px #0004;background:var(--surface);color:var(--ink)}
+.bc-dlg::backdrop{background:#1b25354d}
+.bc-dlg p{margin:0 0 12px;line-height:1.45;font-size:14.5px;white-space:pre-wrap}.bc-dlg input{width:100%;box-sizing:border-box;margin:0 0 8px;height:40px;font-size:16px}
+.bc-dlg .bc-err{color:#c2413a;font-size:13px;min-height:1em;margin:0 0 8px}
+.bc-dlg .bc-act{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.bc-dlg pre{white-space:pre-wrap;font-size:12px;max-height:50vh;overflow:auto;background:var(--surface-2);padding:10px;border-radius:8px}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .bx-h>span.on{color:#6fcf97}
 .bk-last{margin:10px 0 12px;font-size:13px;color:var(--ink-2)}.bk-last.is-due{color:#a56522;font-weight:600}
 .bk-pw summary{cursor:pointer;font-size:13px;color:var(--ink-2);margin-bottom:8px}
 .bk-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--surface-2);font-size:13px}
@@ -1595,7 +1623,7 @@ html.fm-locked #fmLock{display:flex}
       <p class="desc mb">Die App speichert alle Änderungen automatisch im Browser – nur auf diesem Gerät. Die App‑Datei selbst enthält keine Finanzdaten. Sichere regelmäßig ein Backup (auch zum Übertragen auf ein anderes Gerät).</p>
       <div class="flex mb"><button class="btn primary" id="dExport">Backup sichern …</button><button class="btn" id="dXlsx">Excel-Export</button><label class="btn">Sicherung laden …<input type="file" id="dImport" accept=".html,.xlsx,.json,text/html,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
       <p class="small muted mb">Beide Formate stellen alles wieder her: die HTML-Sicherung (im Browser lesbar, optional mit Passwort) und die Excel-Datei (mit Jahresblättern, Formeln und allen Buchungen). <span id="dLast"></span></p>
-      <div class="flex mb"><button class="btn" id="dCsv">Alle Posten als CSV</button><button class="btn danger" id="dReset">Alle Daten löschen</button></div>
+      <div class="flex mb"><button class="btn" id="dCsv">Alle Posten als CSV</button><button class="btn danger" id="dReset">Alle Daten löschen</button><button hidden id="dResetOld"></button></div>
       <div class="note" id="dInfo"></div>
     </div>
   </div>
@@ -1772,33 +1800,55 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-/* 1.91: Daten liegen in IndexedDB (großer Speicher) statt im kleinen localStorage, den sich alle Apps dieser Adresse teilen.
-   localStorage dient nur noch als Notlösung, falls IndexedDB nicht verfügbar ist. */
+/* 1.92: Eigener Speicher – alle Daten in der IndexedDB-Datenbank „finanz-manager“.
+   Alle Web-Apps unter togruber2024.github.io teilen sich den kleinen localStorage (ca. 5 Mio. Zeichen); dort bleiben nur winzige Einstellungen.
+   Fremde Schlüssel (classroom-, notenrechner-, sitzplan…, fahrten-manager- …) werden nie gelesen, gesichert, überschrieben oder gelöscht. */
+const DB_NAME='finanz-manager', DB_OLD='finanz-manager-data', HIST_MAX=20;
+const idbOpen=(name,ver,up)=>new Promise((res,rej)=>{const r=indexedDB.open(name,ver);if(up)r.onupgradeneeded=()=>up(r.result);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});
+const idbRun=(db,store,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(store,mode);let out;const q=fn(t.objectStore(store));if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('abort'))});
 const IDB=(()=>{let db=null;
-  const open=()=>db?Promise.resolve(db):new Promise((res,rej)=>{const r=indexedDB.open('finanz-manager-data',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{db=r.result;db.onversionchange=()=>{db.close();db=null};res(db)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});
-  const run=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));let out;if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('abort'))}));
-  return{get:k=>run('readonly',st=>st.get(k)),put:(k,v)=>run('readwrite',st=>st.put(v,k)),del:k=>run('readwrite',st=>st.delete(k))}})();
-let IDB_OK=false, RAW=null, UNDO_SNAP=null;
+  const open=()=>db?Promise.resolve(db):idbOpen(DB_NAME,1,d=>{if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('history'))d.createObjectStore('history',{autoIncrement:true})})
+    .then(d=>{db=d;d.onversionchange=()=>{d.close();db=null};return d});
+  const kv=(mode,fn)=>open().then(d=>idbRun(d,'kv',mode,fn)), h=(mode,fn)=>open().then(d=>idbRun(d,'history',mode,fn));
+  return{get:k=>kv('readonly',st=>st.get(k)),put:(k,v)=>kv('readwrite',st=>st.put(v,k)),del:k=>kv('readwrite',st=>st.delete(k)),
+    hCount:()=>h('readonly',st=>st.count()),hClear:()=>h('readwrite',st=>st.clear()),
+    hPush:v=>h('readwrite',st=>{st.add(v);const c=st.count();c.addEventListener('success',()=>{let extra=c.result-HIST_MAX;if(extra>0){const cur=st.openCursor();cur.onsuccess=()=>{const x=cur.result;if(x&&extra-->0){x.delete();x.continue()}}}});return c}),
+    hPop:()=>h('readwrite',st=>{const out={};const cur=st.openCursor(null,'prev');cur.onsuccess=()=>{const x=cur.result;if(x){out.result=x.value;x.delete()}};return{set onsuccess(f){cur.addEventListener('success',()=>f())},get result(){return out.result}}})}})();
+let PERSIST=false, IDB_OK=false, RAW=null, UNDO_SNAP=null, MEM_HIST=[], HIST_N=0, HQ=Promise.resolve();
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 async function storeBoot(){
-  let ls=lsGet(STORE), lsU=lsGet('finanz-manager-undo');
+  const ls=lsGet(STORE), lsU=lsGet('finanz-manager-undo');
   try{
-    let v=await IDB.get('data');
-    // Liegt (noch) etwas im localStorage, ist es der neuere Stand (alte Version oder Notlösung) → nach IndexedDB übernehmen
+    let v=await IDB.get('data'), u=await IDB.get('undo');
+    // Übergang von 1.91 (Datenbank „finanz-manager-data“)
+    try{if(indexedDB.databases&&(await indexedDB.databases()).some(d=>d.name===DB_OLD)||!indexedDB.databases){
+      const od=await idbOpen(DB_OLD,1,d=>d.createObjectStore('kv'));
+      const ov=od.objectStoreNames.contains('kv')?await idbRun(od,'kv','readonly',st=>st.get('data')):null, ou=od.objectStoreNames.contains('kv')?await idbRun(od,'kv','readonly',st=>st.get('undo')):null;od.close();
+      if(ov!=null&&v==null){await IDB.put('data',ov);if((await IDB.get('data'))!==ov)throw new Error('verify');v=ov}
+      if(ou!=null&&u==null){await IDB.put('undo',ou);u=ou}
+      if(ov==null||(await IDB.get('data'))===ov)indexedDB.deleteDatabase(DB_OLD)}}catch(e){if(e&&e.message==='verify')throw e}
+    // Übergang aus dem localStorage: kopieren, prüfen, erst dann löschen. Liegt dort etwas, ist es der neuere Stand.
     if(ls){await IDB.put('data',ls);if((await IDB.get('data'))!==ls)throw new Error('verify');v=ls;lsDel(STORE)}
-    if(lsU){try{await IDB.put('undo',lsU);lsDel('finanz-manager-undo')}catch(e){}}
+    if(lsU){await IDB.put('undo',lsU);if((await IDB.get('undo'))===lsU){u=lsU;lsDel('finanz-manager-undo')}}
     RAW=v||null;IDB_OK=true;
-    try{const u=await IDB.get('undo');const o=u?JSON.parse(u):null;UNDO_SNAP=o&&o.at?o:null}catch(e){}
-    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+    try{const o=u?JSON.parse(u):null;UNDO_SNAP=o&&o.at?o:null}catch(e){}
+    try{HIST_N=await IDB.hCount()}catch(e){HIST_N=0}
+    try{if(navigator.storage&&navigator.storage.persist){PERSIST=await navigator.storage.persisted();if(!PERSIST)PERSIST=await navigator.storage.persist()}}catch(e){}
   }catch(e){IDB_OK=false;RAW=ls;try{UNDO_SNAP=lsU?JSON.parse(lsU):null}catch(_){}}
 }
 function storeWrite(str){RAW=str;
   if(IDB_OK)IDB.put('data',str).then(()=>lsDel(STORE)).catch(()=>{IDB_OK=false;storeWriteLs(str)});else storeWriteLs(str)}
 function storeWriteLs(str){try{localStorage.setItem(STORE,str)}catch(e){toast('Speichern im Browser nicht möglich – bitte Backup herunterladen')}}
-function storeClear(){RAW=null;lsDel(STORE);if(IDB_OK)IDB.del('data').catch(()=>{})}
+function storeClear(){RAW=null;lsDel(STORE);histClear();if(IDB_OK)IDB.del('data').catch(()=>{})}
 function undoSet(o){UNDO_SNAP=o;const str=o?JSON.stringify(o):null;
   if(IDB_OK)(o?IDB.put('undo',str):IDB.del('undo')).catch(()=>{});else{try{o?localStorage.setItem('finanz-manager-undo',str):localStorage.removeItem('finanz-manager-undo')}catch(e){}}}
-const VERSION_FALLBACK = 191; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+/* Rückgängig-Verlauf: die letzten 20 Stände in der Datenbank (nicht im localStorage); ohne Datenbank nur im Arbeitsspeicher */
+function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MAX)MEM_HIST.shift();HIST_N=MEM_HIST.length;return}
+  HIST_N=Math.min(HIST_N+1,HIST_MAX);HQ=HQ.then(()=>IDB.hPush(str)).catch(()=>{})}
+function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
+  const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
+function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
+const VERSION_FALLBACK = 193; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1891,12 +1941,12 @@ function stampNew(){
   if(st.stampFrom==null) return;
   const now=Date.now(); for(const t of S.tx) if(t.id>st.stampFrom&&!t.at) t.at=now;
 }
-let UNDO=[], LAST_STR=null, LAST_CORE=null, UNDO_SKIP=false;
+let LAST_STR=null, LAST_CORE=null, UNDO_SKIP=false;
 const coreStr=()=>JSON.stringify(S,function(k,v){return k==='settings'&&this===S?undefined:v});
 function save(){
   stampNew();
   const str=JSON.stringify(S), core=coreStr();
-  if(LAST_CORE!=null&&core!==LAST_CORE){if(!UNDO_SKIP){UNDO.push(LAST_STR);if(UNDO.length>15)UNDO.shift()}if(typeof autoBackupSoon==='function')autoBackupSoon()}
+  if(LAST_CORE!=null&&core!==LAST_CORE){if(!UNDO_SKIP)histPush(LAST_STR);if(typeof autoBackupSoon==='function')autoBackupSoon()}
   LAST_STR=str; LAST_CORE=core;
   storeWrite(str);
   invalidate(); if(typeof rUndo==='function')rUndo();
@@ -3513,7 +3563,7 @@ $('#bSuggest').onclick=()=>{const l=agg().list.filter(o=>o.complete).slice(-12);
 function rData(){
   const n=S.tx.length; const yms=allYms();
   let bytes=(RAW||'').length;
-  $('#dInfo').innerHTML=`${fnum(n)} Posten · ${yms.length} Monate${yms.length?` (${ymLong(yms[0])} – ${ymLong(yms[yms.length-1])})`:''} · ${S.wealth.snaps.length} Vermögensstände · ${fnum(S.rules.length)} gelernte Händler · ${bytes?(IDB_OK?'in der Datenbank des Browsers gespeichert (':'im Browser gespeichert (')+fnum(bytes/1024)+' KB)':'nicht gespeichert'}`;
+  $('#dInfo').innerHTML=`${fnum(n)} Posten · ${yms.length} Monate${yms.length?` (${ymLong(yms[0])} – ${ymLong(yms[yms.length-1])})`:''} · ${S.wealth.snaps.length} Vermögensstände · ${fnum(S.rules.length)} gelernte Händler · ${bytes?(IDB_OK?'in der eigenen Datenbank „finanz-manager“ gespeichert (':'im Browser gespeichert (')+fnum(bytes/1024)+' KB'+(IDB_OK?(PERSIST?', vor automatischem Löschen geschützt':', Schutz vor automatischem Löschen nicht bestätigt'):'')+')':'nicht gespeichert'}`;
   $('#dLast').textContent=S.settings.lastBackup?'Letzte Sicherung: '+new Date(S.settings.lastBackup).toLocaleDateString('de-DE'):'Noch keine Sicherung aus dieser App erstellt.';
   rMisc();
 }
@@ -3555,7 +3605,7 @@ function mergeInto(d){
   for(const [ym,m] of Object.entries(S.months)){const o=d.months[ym]=d.months[ym]||{salary:null,extra:0,interest:null,note:''};for(const f of ['salary','interest'])if(o[f]==null&&m[f]!=null)o[f]=m[f]}
   return n;
 }
-function applyLoaded(d){setTimeout(()=>{applyHidden();rUndo()},0);if(S&&S.tx&&S.tx.length){undoSet({at:Date.now(),data:JSON.parse(JSON.stringify(S))})}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;S.settings.lastBackupAt=Date.now();markSync();fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
+function applyLoaded(d){const dev=d&&d._device;if(d&&'_device' in d){d={...d};delete d._device}if(dev){const n=applyDeviceSettings(dev);if(n)setTimeout(()=>toast('Komplettsicherung: auch '+n+' Einstellungen dieses Geräts übernommen'),900)}setTimeout(()=>{applyHidden();rUndo()},0);if(S&&S.tx&&S.tx.length){undoSet({at:Date.now(),data:JSON.parse(JSON.stringify(S))})}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;S.settings.lastBackupAt=Date.now();markSync();fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
 async function importFile(f,force){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
   const sv=(d.settings||{}).savedWith;
@@ -3576,7 +3626,8 @@ $('#dImport').onchange=e=>{importFile(e.target.files[0]);e.target.value=''};
 $('#wImport').onchange=e=>{importFile(e.target.files[0]);e.target.value=''};
 $('#wEmpty').onclick=()=>{S=ensure({version:2,tx:[],months:{[NOW_YM]:{salary:null,extra:0,interest:null,note:''}},wealth:{accounts:['Girokonto','Tagesgeld','Depot'],snaps:[]}});save();$('#welcome').classList.remove('show');render()};
 function showWelcome(){$('#welcome').classList.add('show')}
-$('#dReset').onclick=()=>openDlg('<h2>Alle Daten in diesem Browser löschen?</h2><p>Lade vorher eine Sicherung herunter, falls du die Daten behalten willst.</p>',
+$('#dReset').onclick=()=>resetAll();
+$('#dResetOld').onclick=()=>openDlg('<h2>Alle Daten in diesem Browser löschen?</h2><p>Lade vorher eine Sicherung herunter, falls du die Daten behalten willst.</p>',
   [['Abbrechen'],['Alles löschen','danger',()=>{storeClear();undoSet(null);S=null;invalidate();showWelcome();toast('Gelöscht')}]]);
 
 
@@ -3762,7 +3813,7 @@ $('#quickAdd').onclick=()=>{
 };
 
 // ---------- Sicherung & Export ----------
-const VIEWER = "\u003c!DOCTYPE html>\n\u003chtml lang=\"de\">\u003chead>\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>Finanz-Manager \u2013 Sicherung __DATE__\u003c/title>\n\u003cstyle>\n:root{--page:#f6f6f4;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--accent:#257de0;--neg:#c22f30}\n@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--accent:#338ced;--neg:#eb6263}}\n*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif}\nmain{max-width:1100px;margin:0 auto;padding:24px 20px}\nh1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}.sub{color:var(--ink2);margin:0 0 18px}\n.card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:16px;margin-bottom:16px;overflow:auto}\n.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}@media(max-width:800px){.kpis{grid-template-columns:1fr 1fr}}\n.k{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:12px 14px}.k .l{color:var(--ink2);font-size:12px}.k .v{font-size:22px;font-weight:650}\ntable{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:left;white-space:nowrap}th{color:var(--ink2);font-size:12px;font-weight:600}\ntd.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.t td{font-weight:650}.neg{color:var(--neg)}\ninput{font:inherit;padding:7px 10px;border:1px solid var(--grid);border-radius:8px;background:var(--surface);color:var(--ink)}\nbutton{font:inherit;padding:7px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer}\n.lock{max-width:420px;margin:12vh auto}.muted{color:var(--ink2);font-size:12px}\n.wrap td.d{white-space:normal}\n@media print{body{background:#fff;color:#000}.card,.k{border-color:#ccc;break-inside:avoid}#q{display:none}}\n@page{size:A4 portrait;margin:14mm}\n\u003c/style>\u003c/head>\u003cbody>\u003cmain id=\"app\">\u003c/main>\n\u003cscript type=\"application/json\" id=\"fm-backup\">__PAYLOAD__\u003c/script>\n\u003cscript>\n\"use strict\";\nconst P=JSON.parse(document.getElementById('fm-backup').textContent);\nconst app=document.getElementById('app');\nconst CATN={wohnen:'Wohnen & Energie',versicherung:'Versicherungen & Vorsorge',unterhalt:'Unterhalt',lebensmittel:'Lebensmittel & Drogerie',mobilitaet:'Mobilit\u00e4t',kleidung:'Kleidung & Schuhe',haushalt:'Haushalt & Technik',freizeit:'Freizeit & Essen gehen',urlaub:'Urlaub & Reisen',gesundheit:'Gesundheit & Pflege',abos:'Abos & Kommunikation',geschenke:'Geschenke & Familie',sonstiges:'Sonstiges',verkauf:'Verkaufserl\u00f6se',steuer:'Steuer-Notizen'};\nconst EXP=Object.keys(CATN).filter(k=>k!=='verkauf'&&k!=='steuer');\nconst MN=['Januar','Februar','M\u00e4rz','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];\nconst f=v=>(v||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' \u20ac';\nconst f0=v=>(v||0).toLocaleString('de-DE',{maximumFractionDigits:0})+' \u20ac';\nconst e=s=>String(s??'').replace(/[&\u003c>\"]/g,c=>({'&':'&amp;','\u003c':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst ml=ym=>{const [y,m]=ym.split('-');return MN[+m-1]+' '+y};\nconst b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));\nasync function gunzip(u8){return JSON.parse(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}\nasync function decrypt(pw){\n  const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));\n  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(P.salt),iterations:P.iter,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);\n  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(P.iv)},key,b(P.data));\n  return P.z?gunzip(new Uint8Array(plain)):JSON.parse(new TextDecoder().decode(plain));\n}\nfunction render(S){\n  const months={};\n  for(const ym of Object.keys(S.months)) months[ym]={ym,cats:{},exp:0,inc:0};\n  for(const t of S.tx){const o=months[t.ym]||(months[t.ym]={ym:t.ym,cats:{},exp:0,inc:0});o.cats[t.cat]=(o.cats[t.cat]||0)+t.amt;if(EXP.includes(t.cat))o.exp+=t.amt}\n  for(const o of Object.values(months)){const m=S.months[o.ym]||{};o.inc=(+m.salary||0)+(+m.extra||0)+(+m.interest||0)+(o.cats.verkauf||0);o.save=o.inc-o.exp}\n  const L=Object.values(months).sort((a,b)=>a.ym.localeCompare(b.ym)).filter(o=>o.inc||o.exp);\n  const years=[...new Set(L.map(o=>o.ym.slice(0,4)))];\n  const snaps=(S.wealth?.snaps||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>({...s,total:s.values?s.values.reduce((a,b)=>a+b,0):s.total}));\n  const lw=snaps[snaps.length-1];\n  const l12=L.slice(-13,-1);\n  let h=`\u003ch1>Finanz-Manager \u2013 Sicherung\u003c/h1>\u003cp class=\"sub\">Erstellt am ${e(P.created)} \u00b7 ${S.tx.length.toLocaleString('de-DE')} Posten \u00b7 ${L.length} Monate. Diese Datei kann in der App unter \u201eBackup \u2304 \u2192 Wiederherstellen \u2026\u201c wiederhergestellt werden.\u003c/p>`;\n  h+=`\u003cdiv class=\"kpis\">\u003cdiv class=\"k\">\u003cdiv class=\"l\">Nettoverm\u00f6gen\u003c/div>\u003cdiv class=\"v\">${lw?f0(lw.total):'\u2013'}\u003c/div>\u003cdiv class=\"muted\">${lw?'Stand '+new Date(lw.date).toLocaleDateString('de-DE'):''}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Einnahmen (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.inc,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Ausgaben (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.exp,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Ersparnis (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.save,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Jahre im \u00dcberblick\u003c/h2>\u003ctable>\u003ctr>\u003cth>Jahr\u003c/th>\u003cth class=\"n\">Monate\u003c/th>\u003cth class=\"n\">Einnahmen\u003c/th>\u003cth class=\"n\">Ausgaben\u003c/th>\u003cth class=\"n\">Ersparnis\u003c/th>\u003cth class=\"n\">Sparquote\u003c/th>\u003c/tr>`+\n     years.map(y=>{const ms=L.filter(o=>o.ym.startsWith(y));const i=ms.reduce((a,o)=>a+o.inc,0),x=ms.reduce((a,o)=>a+o.exp,0);return `\u003ctr>\u003ctd>${y}\u003c/td>\u003ctd class=\"n\">${ms.length}\u003c/td>\u003ctd class=\"n\">${f0(i)}\u003c/td>\u003ctd class=\"n\">${f0(x)}\u003c/td>\u003ctd class=\"n ${i-x\u003c0?'neg':''}\">${f0(i-x)}\u003c/td>\u003ctd class=\"n\">${i?((i-x)/i*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %':'\u2013'}\u003c/td>\u003c/tr>`}).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Ausgaben nach Gruppe (\u00d8 pro Monat)\u003c/h2>\u003ctable>\u003ctr>\u003cth>Gruppe\u003c/th>${years.map(y=>`\u003cth class=\"n\">${y}\u003c/th>`).join('')}\u003c/tr>`+\n     EXP.map(k=>`\u003ctr>\u003ctd>${CATN[k]}\u003c/td>${years.map(y=>{const ms=L.filter(o=>o.ym.startsWith(y));return `\u003ctd class=\"n\">${f0(ms.reduce((a,o)=>a+(o.cats[k]||0),0)/Math.max(1,ms.length))}\u003c/td>`}).join('')}\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Monate\u003c/h2>\u003ctable>\u003ctr>\u003cth>Monat\u003c/th>\u003cth class=\"n\">Einnahmen\u003c/th>\u003cth class=\"n\">Ausgaben\u003c/th>\u003cth class=\"n\">Ersparnis\u003c/th>\u003c/tr>`+L.slice().reverse().map(o=>`\u003ctr>\u003ctd>${ml(o.ym)}\u003c/td>\u003ctd class=\"n\">${f(o.inc)}\u003c/td>\u003ctd class=\"n\">${f(o.exp)}\u003c/td>\u003ctd class=\"n ${o.save\u003c0?'neg':''}\">${f(o.save)}\u003c/td>\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  if(snaps.length) h+=`\u003cdiv class=\"card\">\u003ch2>Verm\u00f6gen\u003c/h2>\u003ctable>\u003ctr>\u003cth>Datum\u003c/th>${(S.wealth.accounts||[]).map(a=>`\u003cth class=\"n\">${e(a)}\u003c/th>`).join('')}\u003cth class=\"n\">Summe\u003c/th>\u003c/tr>`+snaps.slice().reverse().map(s=>`\u003ctr>\u003ctd>${new Date(s.date).toLocaleDateString('de-DE')}\u003c/td>${(S.wealth.accounts||[]).map((a,i)=>`\u003ctd class=\"n\">${s.values?f0(s.values[i]):''}\u003c/td>`).join('')}\u003ctd class=\"n\">\u003cb>${f0(s.total)}\u003c/b>\u003c/td>\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card wrap\">\u003cdiv style=\"display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px\">\u003ch2 style=\"margin:0\">Alle Posten\u003c/h2>\u003cinput id=\"q\" type=\"search\" placeholder=\"Suchen \u2026\">\u003c/div>\u003ctable id=\"tx\">\u003c/table>\u003c/div>`;\n  app.innerHTML=h;\n  const rows=S.tx.slice().sort((a,b)=>b.ym.localeCompare(a.ym));\n  const draw=()=>{const q=(document.getElementById('q').value||'').toLowerCase();const r=rows.filter(t=>!q||t.desc.toLowerCase().includes(q)||(CATN[t.cat]||'').toLowerCase().includes(q));\n    document.getElementById('tx').innerHTML=`\u003ctr>\u003cth>Monat\u003c/th>\u003cth>Gruppe\u003c/th>\u003cth>Beschreibung\u003c/th>\u003cth class=\"n\">Betrag\u003c/th>\u003c/tr>`+r.slice(0,3000).map(t=>`\u003ctr>\u003ctd>${ml(t.ym)}\u003c/td>\u003ctd>${CATN[t.cat]||e(t.cat)}\u003c/td>\u003ctd class=\"d\">${e(t.desc)}\u003c/td>\u003ctd class=\"n\">${f(t.amt)}\u003c/td>\u003c/tr>`).join('')+(r.length>3000?`\u003ctr>\u003ctd colspan=\"4\" class=\"muted\">\u2026 ${r.length-3000} weitere \u2013 Suche eingrenzen\u003c/td>\u003c/tr>`:'')};\n  document.getElementById('q').oninput=draw; draw();\n}\nif(P.enc){\n  app.innerHTML=`\u003cdiv class=\"card lock\">\u003ch1>Finanz-Manager\u003c/h1>\u003cp class=\"sub\">Diese Sicherung vom ${e(P.created)} ist mit einem Passwort gesch\u00fctzt.\u003c/p>\u003cform id=\"pf\" style=\"display:flex;gap:8px\">\u003cinput type=\"password\" id=\"pw\" placeholder=\"Passwort\" autofocus style=\"flex:1\">\u003cbutton>\u00d6ffnen\u003c/button>\u003c/form>\u003cp class=\"muted\" id=\"msg\">\u003c/p>\u003c/div>`;\n  document.getElementById('pf').onsubmit=async ev=>{ev.preventDefault();try{render(await decrypt(document.getElementById('pw').value))}catch(err){document.getElementById('msg').textContent=window.crypto&&crypto.subtle?'Falsches Passwort.':'Dieser Browser kann die Datei hier nicht entschl\u00fcsseln \u2013 bitte in Safari oder Chrome \u00f6ffnen.'}};\n} else if(P.z){gunzip(b64(P.data)).then(render).catch(()=>{app.innerHTML='\u003cdiv class=\"card\">\u003cp>Dieser Browser kann die komprimierte Sicherung nicht anzeigen. Bitte in einem aktuellen Safari, Chrome oder Edge \u00f6ffnen \u2013 oder in der App unter \u201eBackup \u2304 \u2192 Wiederherstellen \u2026\u201c laden.\u003c/p>\u003c/div>'})} else render(P.data);\n\u003c/script>\u003c/body>\u003c/html>\n";
+const VIEWER = "\u003c!DOCTYPE html>\n\u003chtml lang=\"de\">\u003chead>\u003cmeta charset=\"utf-8\">\u003cmeta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\u003ctitle>Finanz-Manager \u2013 Sicherung __DATE__\u003c/title>\n\u003cstyle>\n:root{--page:#f6f6f4;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--accent:#257de0;--neg:#c22f30}\n@media (prefers-color-scheme:dark){:root{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--accent:#338ced;--neg:#eb6263}}\n*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,\"Segoe UI\",sans-serif}\nmain{max-width:1100px;margin:0 auto;padding:24px 20px}\nh1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}.sub{color:var(--ink2);margin:0 0 18px}\n.card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:16px;margin-bottom:16px;overflow:auto}\n.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}@media(max-width:800px){.kpis{grid-template-columns:1fr 1fr}}\n.k{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:12px 14px}.k .l{color:var(--ink2);font-size:12px}.k .v{font-size:22px;font-weight:650}\ntable{border-collapse:collapse;width:100%}th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:left;white-space:nowrap}th{color:var(--ink2);font-size:12px;font-weight:600}\ntd.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr.t td{font-weight:650}.neg{color:var(--neg)}\ninput{font:inherit;padding:7px 10px;border:1px solid var(--grid);border-radius:8px;background:var(--surface);color:var(--ink)}\nbutton{font:inherit;padding:7px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;cursor:pointer}\n.lock{max-width:420px;margin:12vh auto}.muted{color:var(--ink2);font-size:12px}\n.wrap td.d{white-space:normal}\n@media print{body{background:#fff;color:#000}.card,.k{border-color:#ccc;break-inside:avoid}#q{display:none}}\n@page{size:A4 portrait;margin:14mm}\n\u003c/style>\u003c/head>\u003cbody>\u003cmain id=\"app\">\u003c/main>\n\u003cscript type=\"application/json\" id=\"fm-backup\">__PAYLOAD__\u003c/script>\n\u003cscript>\n\"use strict\";\nconst P=JSON.parse(document.getElementById('fm-backup').textContent);\nconst app=document.getElementById('app');\nconst CATN={wohnen:'Wohnen & Energie',versicherung:'Versicherungen & Vorsorge',unterhalt:'Unterhalt',lebensmittel:'Lebensmittel & Drogerie',mobilitaet:'Mobilit\u00e4t',kleidung:'Kleidung & Schuhe',haushalt:'Haushalt & Technik',freizeit:'Freizeit & Essen gehen',urlaub:'Urlaub & Reisen',gesundheit:'Gesundheit & Pflege',abos:'Abos & Kommunikation',geschenke:'Geschenke & Familie',sonstiges:'Sonstiges',verkauf:'Verkaufserl\u00f6se',steuer:'Steuer-Notizen'};\nconst EXP=Object.keys(CATN).filter(k=>k!=='verkauf'&&k!=='steuer');\nconst MN=['Januar','Februar','M\u00e4rz','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];\nconst f=v=>(v||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' \u20ac';\nconst f0=v=>(v||0).toLocaleString('de-DE',{maximumFractionDigits:0})+' \u20ac';\nconst e=s=>String(s??'').replace(/[&\u003c>\"]/g,c=>({'&':'&amp;','\u003c':'&lt;','>':'&gt;','\"':'&quot;'}[c]));\nconst ml=ym=>{const [y,m]=ym.split('-');return MN[+m-1]+' '+y};\nconst b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));\nasync function gunzip(u8){return JSON.parse(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}\nasync function decrypt(pw){\n  const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));\n  const W=P.enc===2?P.wrap:P;\n  let key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b(W.salt),iterations:W.iter,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);\n  if(P.enc===2){const m=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(W.iv)},key,b(W.data));key=await crypto.subtle.importKey('raw',m,'AES-GCM',false,['decrypt'])}\n  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(P.iv)},key,b(P.data));\n  return P.z?gunzip(new Uint8Array(plain)):JSON.parse(new TextDecoder().decode(plain));\n}\nfunction render(S){\n  const months={};\n  for(const ym of Object.keys(S.months)) months[ym]={ym,cats:{},exp:0,inc:0};\n  for(const t of S.tx){const o=months[t.ym]||(months[t.ym]={ym:t.ym,cats:{},exp:0,inc:0});o.cats[t.cat]=(o.cats[t.cat]||0)+t.amt;if(EXP.includes(t.cat))o.exp+=t.amt}\n  for(const o of Object.values(months)){const m=S.months[o.ym]||{};o.inc=(+m.salary||0)+(+m.extra||0)+(+m.interest||0)+(o.cats.verkauf||0);o.save=o.inc-o.exp}\n  const L=Object.values(months).sort((a,b)=>a.ym.localeCompare(b.ym)).filter(o=>o.inc||o.exp);\n  const years=[...new Set(L.map(o=>o.ym.slice(0,4)))];\n  const snaps=(S.wealth?.snaps||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>({...s,total:s.values?s.values.reduce((a,b)=>a+b,0):s.total}));\n  const lw=snaps[snaps.length-1];\n  const l12=L.slice(-13,-1);\n  let h=`\u003ch1>Finanz-Manager \u2013 Sicherung\u003c/h1>\u003cp class=\"sub\">Erstellt am ${e(P.created)} \u00b7 ${S.tx.length.toLocaleString('de-DE')} Posten \u00b7 ${L.length} Monate. Diese Datei kann in der App unter \u201eBackup \u2304 \u2192 Wiederherstellen \u2026\u201c wiederhergestellt werden.\u003c/p>`;\n  h+=`\u003cdiv class=\"kpis\">\u003cdiv class=\"k\">\u003cdiv class=\"l\">Nettoverm\u00f6gen\u003c/div>\u003cdiv class=\"v\">${lw?f0(lw.total):'\u2013'}\u003c/div>\u003cdiv class=\"muted\">${lw?'Stand '+new Date(lw.date).toLocaleDateString('de-DE'):''}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Einnahmen (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.inc,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Ausgaben (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.exp,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>`+\n     `\u003cdiv class=\"k\">\u003cdiv class=\"l\">\u00d8 Ersparnis (12 Mon.)\u003c/div>\u003cdiv class=\"v\">${f0(l12.reduce((a,o)=>a+o.save,0)/Math.max(1,l12.length))}\u003c/div>\u003c/div>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Jahre im \u00dcberblick\u003c/h2>\u003ctable>\u003ctr>\u003cth>Jahr\u003c/th>\u003cth class=\"n\">Monate\u003c/th>\u003cth class=\"n\">Einnahmen\u003c/th>\u003cth class=\"n\">Ausgaben\u003c/th>\u003cth class=\"n\">Ersparnis\u003c/th>\u003cth class=\"n\">Sparquote\u003c/th>\u003c/tr>`+\n     years.map(y=>{const ms=L.filter(o=>o.ym.startsWith(y));const i=ms.reduce((a,o)=>a+o.inc,0),x=ms.reduce((a,o)=>a+o.exp,0);return `\u003ctr>\u003ctd>${y}\u003c/td>\u003ctd class=\"n\">${ms.length}\u003c/td>\u003ctd class=\"n\">${f0(i)}\u003c/td>\u003ctd class=\"n\">${f0(x)}\u003c/td>\u003ctd class=\"n ${i-x\u003c0?'neg':''}\">${f0(i-x)}\u003c/td>\u003ctd class=\"n\">${i?((i-x)/i*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %':'\u2013'}\u003c/td>\u003c/tr>`}).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Ausgaben nach Gruppe (\u00d8 pro Monat)\u003c/h2>\u003ctable>\u003ctr>\u003cth>Gruppe\u003c/th>${years.map(y=>`\u003cth class=\"n\">${y}\u003c/th>`).join('')}\u003c/tr>`+\n     EXP.map(k=>`\u003ctr>\u003ctd>${CATN[k]}\u003c/td>${years.map(y=>{const ms=L.filter(o=>o.ym.startsWith(y));return `\u003ctd class=\"n\">${f0(ms.reduce((a,o)=>a+(o.cats[k]||0),0)/Math.max(1,ms.length))}\u003c/td>`}).join('')}\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card\">\u003ch2>Monate\u003c/h2>\u003ctable>\u003ctr>\u003cth>Monat\u003c/th>\u003cth class=\"n\">Einnahmen\u003c/th>\u003cth class=\"n\">Ausgaben\u003c/th>\u003cth class=\"n\">Ersparnis\u003c/th>\u003c/tr>`+L.slice().reverse().map(o=>`\u003ctr>\u003ctd>${ml(o.ym)}\u003c/td>\u003ctd class=\"n\">${f(o.inc)}\u003c/td>\u003ctd class=\"n\">${f(o.exp)}\u003c/td>\u003ctd class=\"n ${o.save\u003c0?'neg':''}\">${f(o.save)}\u003c/td>\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  if(snaps.length) h+=`\u003cdiv class=\"card\">\u003ch2>Verm\u00f6gen\u003c/h2>\u003ctable>\u003ctr>\u003cth>Datum\u003c/th>${(S.wealth.accounts||[]).map(a=>`\u003cth class=\"n\">${e(a)}\u003c/th>`).join('')}\u003cth class=\"n\">Summe\u003c/th>\u003c/tr>`+snaps.slice().reverse().map(s=>`\u003ctr>\u003ctd>${new Date(s.date).toLocaleDateString('de-DE')}\u003c/td>${(S.wealth.accounts||[]).map((a,i)=>`\u003ctd class=\"n\">${s.values?f0(s.values[i]):''}\u003c/td>`).join('')}\u003ctd class=\"n\">\u003cb>${f0(s.total)}\u003c/b>\u003c/td>\u003c/tr>`).join('')+`\u003c/table>\u003c/div>`;\n  h+=`\u003cdiv class=\"card wrap\">\u003cdiv style=\"display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px\">\u003ch2 style=\"margin:0\">Alle Posten\u003c/h2>\u003cinput id=\"q\" type=\"search\" placeholder=\"Suchen \u2026\">\u003c/div>\u003ctable id=\"tx\">\u003c/table>\u003c/div>`;\n  app.innerHTML=h;\n  const rows=S.tx.slice().sort((a,b)=>b.ym.localeCompare(a.ym));\n  const draw=()=>{const q=(document.getElementById('q').value||'').toLowerCase();const r=rows.filter(t=>!q||t.desc.toLowerCase().includes(q)||(CATN[t.cat]||'').toLowerCase().includes(q));\n    document.getElementById('tx').innerHTML=`\u003ctr>\u003cth>Monat\u003c/th>\u003cth>Gruppe\u003c/th>\u003cth>Beschreibung\u003c/th>\u003cth class=\"n\">Betrag\u003c/th>\u003c/tr>`+r.slice(0,3000).map(t=>`\u003ctr>\u003ctd>${ml(t.ym)}\u003c/td>\u003ctd>${CATN[t.cat]||e(t.cat)}\u003c/td>\u003ctd class=\"d\">${e(t.desc)}\u003c/td>\u003ctd class=\"n\">${f(t.amt)}\u003c/td>\u003c/tr>`).join('')+(r.length>3000?`\u003ctr>\u003ctd colspan=\"4\" class=\"muted\">\u2026 ${r.length-3000} weitere \u2013 Suche eingrenzen\u003c/td>\u003c/tr>`:'')};\n  document.getElementById('q').oninput=draw; draw();\n}\nif(P.enc){\n  app.innerHTML=`\u003cdiv class=\"card lock\">\u003ch1>Finanz-Manager\u003c/h1>\u003cp class=\"sub\">Diese Sicherung vom ${e(P.created)} ist mit einem Passwort gesch\u00fctzt.\u003c/p>\u003cform id=\"pf\" style=\"display:flex;gap:8px\">\u003cinput type=\"password\" id=\"pw\" placeholder=\"Passwort\" autofocus style=\"flex:1\">\u003cbutton>\u00d6ffnen\u003c/button>\u003c/form>\u003cp class=\"muted\" id=\"msg\">\u003c/p>\u003c/div>`;\n  document.getElementById('pf').onsubmit=async ev=>{ev.preventDefault();try{render(await decrypt(document.getElementById('pw').value))}catch(err){document.getElementById('msg').textContent=window.crypto&&crypto.subtle?'Falsches Passwort.':'Dieser Browser kann die Datei hier nicht entschl\u00fcsseln \u2013 bitte in Safari oder Chrome \u00f6ffnen.'}};\n} else if(P.z){gunzip(b64(P.data)).then(render).catch(()=>{app.innerHTML='\u003cdiv class=\"card\">\u003cp>Dieser Browser kann die komprimierte Sicherung nicht anzeigen. Bitte in einem aktuellen Safari, Chrome oder Edge \u00f6ffnen \u2013 oder in der App unter \u201eBackup \u2304 \u2192 Wiederherstellen \u2026\u201c laden.\u003c/p>\u003c/div>'})} else render(P.data);\n\u003c/script>\u003c/body>\u003c/html>\n";
 const b64e=buf=>{let s='';const a=new Uint8Array(buf);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s)};
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function pwKey(pw,salt,iter,usage){return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,[usage])}
@@ -3773,6 +3824,68 @@ async function gunzipStr(bytes){return await new Response(new Blob([bytes]).stre
 function b64big(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
 async function encryptObj(obj,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=250000;const key=await pwKey(pw,salt,iter,'encrypt');const z=CAN_GZ;const plain=z?await gzBytes(JSON.stringify(obj)):new TextEncoder().encode(JSON.stringify(obj));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,plain));return {enc:true,...(z?{z:1}:{}),iter,salt:b64e(salt),iv:b64e(iv),data:b64big(ct)}}
 async function decryptObj(P,pw){const key=await pwKey(pw,b64d(P.salt),P.iter,'decrypt');const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(P.iv)},key,b64d(P.data));return JSON.parse(P.z?await gunzipStr(new Uint8Array(plain)):new TextDecoder().decode(plain))}
+/* 1.93: kleine Dialoge (eigenes <dialog>, damit das Backup-Fenster offen bleiben kann) */
+function bcDlg(html){const d=document.createElement('dialog');d.className='bc-dlg';d.innerHTML=html;document.body.append(d);d.showModal();return d}
+function bcAsk(text,{ok='OK',cancel='Abbrechen',danger=false}={}){return new Promise(res=>{const d=bcDlg(`<p>${esc(text)}</p><div class="bc-act">${cancel?`<button type="button" class="btn" data-c>${esc(cancel)}</button>`:''}<button type="button" class="btn ${danger?'danger':'primary'}" data-o>${esc(ok)}</button></div>`);
+  const done=v=>{d.close();d.remove();res(v)};d.querySelector('[data-o]').onclick=()=>done(true);const c=d.querySelector('[data-c]');if(c)c.onclick=()=>done(false);d.addEventListener('cancel',e=>{e.preventDefault();done(false)})})}
+function bcInput(text,{type='text',twice=false,ok='OK',danger=false,check}={}){return new Promise(res=>{const d=bcDlg(`<p>${esc(text)}</p><input type="${type}" autocomplete="${type==='password'?(twice?'new-password':'current-password'):'off'}" aria-label="Eingabe">${twice?`<input type="${type}" autocomplete="new-password" placeholder="Wiederholen" aria-label="Wiederholen">`:''}<div class="bc-err"></div><div class="bc-act"><button type="button" class="btn" data-c>Abbrechen</button><button type="button" class="btn ${danger?'danger':'primary'}" data-o>${esc(ok)}</button></div>`);
+  const [a,b]=d.querySelectorAll('input'),err=d.querySelector('.bc-err'),done=v=>{d.close();d.remove();res(v)};setTimeout(()=>a.focus(),30);
+  const go=()=>{const m=check&&check(a.value,b&&b.value);if(m){err.textContent=m;return}done(a.value)};
+  d.querySelector('[data-o]').onclick=go;d.querySelector('[data-c]').onclick=()=>done(null);d.addEventListener('cancel',e=>{e.preventDefault();done(null)});d.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}})})}
+/* 1.93: Backups verschlüsseln wie im Classroom-Manager – ein zufälliger Backup-Schlüssel (AES-256-GCM); in jeder Datei steckt er zweimal,
+   selbst verschlüsselt: mit dem Notfall-Passwort (PBKDF2) und – falls eingerichtet – mit Touch ID / Face ID (Passkey mit PRF).
+   Die Einrichtung liegt nur auf diesem Gerät (Datenbank „finanz-manager“, nicht im Backup). Speichern braucht keine Bestätigung. */
+const BKC=(()=>{
+  const rnd=n=>crypto.getRandomValues(new Uint8Array(n));let cfg=null;
+  const canPK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext&&location.protocol!=='file:');
+  const load=async()=>{try{cfg=IDB_OK?((await IDB.get('backup-crypto'))||null):null}catch(e){cfg=null}};
+  const store=async c=>{cfg=c;if(!IDB_OK)throw new Error('Die Datenbank des Browsers ist nicht verfügbar.');await (c?IDB.put('backup-crypto',c):IDB.del('backup-crypto'))};
+  const aes=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+  const seal=async(key,bytes)=>{const iv=rnd(12);return{iv:b64e(iv),data:b64big(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes)))}};
+  const unseal=async(key,box)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(box.iv)},key,b64d(box.data)));
+  const wrapPw=async(master,pw)=>{const salt=rnd(16),iter=250000;return{salt:b64e(salt),iter,...await seal(await pwKey(pw,salt,iter,'encrypt'),master)}};
+  const unwrapPw=async(w,pw)=>unseal(await pwKey(pw,b64d(w.salt),w.iter,'decrypt'),w);
+  async function prfKey(credId,salt){const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64d(credId)}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:b64d(salt)}}}}});
+    const x=c&&c.getClientExtensionResults&&c.getClientExtensionResults(),out=x&&x.prf&&x.prf.results&&x.prf.results.first;
+    if(!out)throw Object.assign(new Error('Dieses Gerät unterstützt die Verschlüsselung mit Touch ID nicht.'),{name:'NoPrf'});return aes(new Uint8Array(out))}
+  async function prfCreate(){const c=await navigator.credentials.create({publicKey:{rp:{name:'Finanz-Manager'},user:{id:rnd(16),name:'Finanz-Manager Backup',displayName:'Finanz-Manager Backup'},challenge:rnd(32),
+      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'required',userVerification:'required'},timeout:60000,extensions:{prf:{}}}});
+    const x=c.getClientExtensionResults&&c.getClientExtensionResults();if(x&&x.prf&&x.prf.enabled===false)throw Object.assign(new Error('Touch ID kann hier nicht für die Verschlüsselung genutzt werden.'),{name:'NoPrf'});return b64e(c.rawId)}
+  function touchButton(title,text){return new Promise(res=>{const d=bcDlg(`<p><b>${esc(title)}</b>\n${esc(text)}</p><div class="bc-act" style="flex-direction:column;align-items:stretch"><button type="button" class="btn primary" data-t>Mit Touch ID / Face ID öffnen</button><button type="button" class="btn" data-p>Notfall-Passwort eingeben</button><button type="button" class="btn" data-c>Abbrechen</button></div>`);
+    const done=v=>{d.close();d.remove();res(v)};d.querySelector('[data-t]').onclick=()=>done('touch');d.querySelector('[data-p]').onclick=()=>done('pw');d.querySelector('[data-c]').onclick=()=>done(null);d.addEventListener('cancel',e=>{e.preventDefault();done(null)})})}
+  const pwCheck=(a,b)=>!a?'Bitte ein Passwort eingeben.':b!==undefined&&a!==b?'Die Passwörter stimmen nicht überein.':b!==undefined&&a.length<6?'Bitte mindestens 6 Zeichen verwenden.':'';
+  async function setup(){const master=cfg&&cfg.master?b64d(cfg.master):rnd(32);let c={...(cfg||{})};
+    if(!c.pw){const pw=await bcInput('Notfall-Passwort festlegen. Es öffnet deine verschlüsselten Backups, wenn Touch ID nicht verfügbar ist (z. B. auf einem anderen Gerät). Gut aufbewahren – ohne Touch ID und ohne dieses Passwort lässt sich ein Backup nicht mehr öffnen.',{type:'password',twice:true,check:pwCheck});if(pw===null)return false;
+      c={...c,master:b64e(master),keyId:b64e(rnd(8)),pw:await wrapPw(master,pw)}}
+    if(!c.prf&&canPK()){try{const credId=await prfCreate(),salt=b64e(rnd(32));let key;
+        try{key=await prfKey(credId,salt)}catch(e){if(e.name==='NoPrf')throw e;const t=await touchButton('Touch ID bestätigen','Einmal bestätigen, damit Touch ID deine Backups öffnen kann.');if(t!=='touch')throw e;key=await prfKey(credId,salt)}
+        c.prf={credId,salt,...await seal(key,master)}}
+      catch(e){await bcAsk((e&&e.name==='NoPrf'?e.message:'Touch ID wurde nicht eingerichtet.')+' Die Backups werden trotzdem verschlüsselt und lassen sich mit dem Notfall-Passwort öffnen.',{cancel:''})}}
+    await store({...c,on:true});return true}
+  async function changePw(){if(!cfg||!cfg.master)return;const pw=await bcInput('Neues Notfall-Passwort. Es gilt für alle künftigen Backups; ältere Backups öffnen weiterhin mit dem alten Passwort (oder Touch ID).',{type:'password',twice:true,check:pwCheck});if(pw===null)return;await store({...cfg,pw:await wrapPw(b64d(cfg.master),pw)});toast('Notfall-Passwort geändert')}
+  async function redoTouch(){if(!cfg||!cfg.master)return;cfg={...cfg,prf:null};await setup()}
+  async function encrypt(bytes){const body=await seal(await aes(b64d(cfg.master)),bytes);return{enc:2,keyId:cfg.keyId,wrap:cfg.pw,...(cfg.prf?{prf:cfg.prf}:{}),...body}}
+  async function decrypt(P){const title='Verschlüsseltes Backup'+(P.created?' vom '+P.created:'');let master=null;
+    if(P.prf&&canPK()){const via=async()=>unseal(await prfKey(P.prf.credId,P.prf.salt),P.prf);const t0=performance.now();
+      try{master=await via()}catch(e){if(e&&e.name==='NotAllowedError'&&performance.now()-t0<600){const c=await touchButton(title,'Zum Öffnen Touch ID oder Face ID verwenden.');if(c===null)throw new Error('abgebrochen');if(c==='touch'){try{master=await via()}catch(_){}}}}}
+    while(!master){const pw=await bcInput(title+(P.prf&&canPK()?' – Touch ID hat nicht geklappt. Bitte das Notfall-Passwort eingeben.':' – bitte das Notfall-Passwort eingeben.'),{type:'password',ok:'Öffnen',check:a=>a?'':'Bitte ein Passwort eingeben.'});
+      if(pw===null)throw new Error('abgebrochen');try{master=await unwrapPw(P.wrap,pw)}catch(e){await bcAsk('Das Passwort ist falsch.',{cancel:''})}}
+    const raw=await unseal(await aes(master),P);const data=JSON.parse(P.z?await gunzipStr(raw):new TextDecoder().decode(raw));
+    if(!(cfg&&cfg.master)){try{await store({on:true,master:b64e(master),keyId:P.keyId,pw:P.wrap,prf:P.prf||null,adopted:Date.now()})}catch(e){}}
+    return data}
+  return{load,on:()=>!!(cfg&&cfg.on&&cfg.master),hasPrf:()=>!!(cfg&&cfg.prf),canPK,setup,changePw,redoTouch,off:async()=>{if(cfg)await store({...cfg,on:false})},encrypt,decrypt}})();
+/* 1.93: Komplettsicherung – Einstellungen dieses Geräts (nur eigene, bekannte Schlüssel; fremde Apps werden nie gelesen) */
+const DEVICE_KEYS=['finanz-manager-theme','finanz-manager-palette','finanz-manager-privacy','finanz-manager-pmode','finanz-manager-pbes','finanz-manager-wmode','finanz-manager-quick','finanz-manager-tips','finanz-manager-dprange','finanz-manager-pos','finanz-manager-backup-location','finanz-manager-backup-format','finanz-manager-news-seen','finanz-manager-safari-hint','fm-jahr-ansicht','fm-jahr-teil','fm-proj-lock'];
+function deviceSettings(){const o={};for(const k of DEVICE_KEYS){const v=lsGet(k);if(v!=null)o[k]=v}return o}
+function applyDeviceSettings(o){let n=0;for(const k of DEVICE_KEYS)if(o&&typeof o[k]==='string'){try{localStorage.setItem(k,o[k]);n++}catch(e){}}
+  try{applyPalette(curPalette());setAppearance(curAppearance());setPrivacy(lsGet(PV_KEY)==='1')}catch(e){}return n}
+/* 1.93: Fehlerprotokoll – nur Fehlermeldungen dieses Geräts, ohne Beträge; liegt in der Datenbank */
+const ERRLOG=(()=>{let L=[];const put=()=>{if(IDB_OK)IDB.put('errors',L).catch(()=>{})};
+  const add=(w,m,src)=>{m=String(m||'').replace(/\d[\d.,]*\s?€/g,'… €').slice(0,240);if(!m)return;L.push({t:Date.now(),w,m,s:src||''});if(L.length>40)L=L.slice(-40);put()};
+  addEventListener('error',e=>add('Fehler',e.message,(e.filename||'').split('/').pop()+(e.lineno?':'+e.lineno:'')));
+  addEventListener('unhandledrejection',e=>add('Promise',e.reason&&(e.reason.message||e.reason)));
+  const ce=console.error.bind(console);console.error=(...a)=>{try{const x=a.find(v=>v instanceof Error)||a[0];add('Meldung',x&&x.message||(typeof x==='string'?x:''))}catch(_){}ce(...a)};
+  return{load:async()=>{try{if(IDB_OK)L=(await IDB.get('errors'))||[]}catch(e){}},list:()=>L.slice(),clear:()=>{L=[];put()}}})();
 const today=()=>new Date().toISOString().slice(0,10);
 const todayDe=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 // Speicherort wie im Classroom-Manager: Downloads · Jedes Mal fragen · Fester Ordner
@@ -3780,19 +3893,21 @@ const BL_KEY='finanz-manager-backup-location', CAN_ASK=typeof window.showSaveFil
 function blMode(){let m='';try{m=localStorage.getItem(BL_KEY)||''}catch(e){}if(m==='folder'&&!FS_OK)m='';return ['downloads','ask','folder'].includes(m)?m:(CAN_ASK?'ask':'downloads')}
 function backupName(){const n=new Date(),p=v=>String(v).padStart(2,'0');return `Finanz-Manager-${n.getFullYear()}-${p(n.getMonth()+1)}-${p(n.getDate())}-${p(n.getHours())}-${p(n.getMinutes())}.html`}
 // gibt true zurück, wenn gespeichert (ohne Download-Leiste bei „Jedes Mal fragen“ und „Fester Ordner“)
-async function backupHtml(pw){
-  const name=backupName(), mode=blMode(); let target=null;
+async function backupHtml(pw,full){
+  const name=full?backupName().replace('Finanz-Manager-','Finanz-Manager-Komplett-'):backupName(), mode=blMode(); let target=null;
   if(mode==='folder'){const h=await fsGet();if(h){let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted')target={file:await h.getFileHandle(name,{create:true}),where:h.name}}}
   else if(mode==='ask'&&CAN_ASK){try{target={file:await window.showSaveFilePicker({suggestedName:name,types:[{description:'Finanz-Manager-Backup',accept:{'text/html':['.html']}}]})}}catch(e){if(e.name==='AbortError'){toast('Speichern abgebrochen');return false}throw e}}
-  const html=await backupString(pw);
+  const html=await backupString(pw,full);
   if(target){const w=await target.file.createWritable();await w.write(new Blob([html],{type:'text/html'}));await w.close();toast(target.where?`Gespeichert im Ordner „${target.where}“: ${name}`:'Backup gespeichert: '+name)}
   else download(name,html,'text/html;charset=utf-8');
   backupDone(); return true;
 }
-async function backupString(pw){
+async function backupString(pw,full){
   S.settings.savedWith=VERSION_FALLBACK;S.settings.lastBackupAt=Date.now();
   const created=todayDe()+', '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr';
-  const payload=pw?{...await encryptObj(S,pw),created}:CAN_GZ?{enc:false,z:1,created,data:b64big(await gzBytes(JSON.stringify(S)))}:{enc:false,created,data:S};
+  const obj=full?{...S,_device:deviceSettings()}:S;
+  const payload=BKC.on()?{...await BKC.encrypt(CAN_GZ?await gzBytes(JSON.stringify(obj)):new TextEncoder().encode(JSON.stringify(obj))),...(CAN_GZ?{z:1}:{}),created}
+    :pw?{...await encryptObj(obj,pw),created}:CAN_GZ?{enc:false,z:1,created,data:b64big(await gzBytes(JSON.stringify(obj)))}:{enc:false,created,data:obj};
   return VIEWER.replace('__DATE__',()=>todayDe()).replace('__PAYLOAD__',()=>JSON.stringify(payload).replace(/<\//g,'<\\/'));
 }
 function backupDialog(){
@@ -3917,6 +4032,7 @@ async function readBackupFile(f){
     const m=text.match(/<script type="application\/json" id="fm-backup">([\s\S]*?)<\/script>/); if(!m) throw new Error('Keine Finanz-Manager-Sicherung');
     const P=JSON.parse(m[1]);
     if(!P.enc) return P.z?JSON.parse(await gunzipStr(b64d(P.data))):P.data;
+    if(P.enc===2) return await BKC.decrypt(P);
     return await new Promise((res,rej)=>openDlg(`<h2>Passwort</h2><p class="desc mb">Diese Sicherung vom ${esc(P.created)} ist verschlüsselt.</p><div class="formrow"><label>Passwort</label><input type="password" name="pw" autofocus></div>`,
       [['Öffnen','primary',async fe=>{try{res(await decryptObj(P,fe.pw.value))}catch(e){rej(new Error('Falsches Passwort'))}}]],()=>rej(new Error('abgebrochen'))));
   }
@@ -4450,35 +4566,89 @@ function rReview(){
 // ---------- Backup-Knopf (wie im Classroom-Manager) ----------
 const UNDO_KEY='finanz-manager-undo';
 function lastBackupText(){const lb=S&&S.settings.lastBackup;if(!lb)return 'Noch kein Backup erstellt.';const d=Math.round((new Date(today())-new Date(lb))/864e5);return 'Letztes Backup: '+(d<=0?'heute':d===1?'gestern':'vor '+d+' Tagen')+' ('+lb.slice(8)+'.'+lb.slice(5,7)+'.'+lb.slice(0,4)+')'}
+/* 1.93: Alle Daten löschen wie im Classroom-Manager: erst Backup anbieten, dann „LÖSCHEN“ eintippen */
+async function resetAll(){$('#dlg').open&&$('#dlg').close();
+  if(!await bcAsk('Alle Daten dieses Geräts löschen? Posten, Monate, Gehalt, Vermögen, gelernte Zuordnungen und Einstellungen werden entfernt. Das lässt sich nur mit einem Backup rückgängig machen.',{ok:'Weiter',danger:true}))return;
+  if(S&&S.tx&&S.tx.length&&await bcAsk('Vorher ein Backup speichern?',{ok:'Backup speichern',cancel:'Ohne Backup weiter'})){
+    try{await backupHtml(null)}catch(e){console.error(e)}
+    if(!await bcAsk('Wurde das Backup gespeichert? Erst dann weiter.',{ok:'Ja, weiter'}))return}
+  const t=await bcInput('Zum Bestätigen bitte LÖSCHEN eintippen:',{ok:'Alle Daten löschen',danger:true});if(t===null)return;
+  if(t.trim().toUpperCase()!=='LÖSCHEN'){await bcAsk('Nicht gelöscht – die Eingabe war nicht „LÖSCHEN“.',{cancel:''});return}
+  storeClear();undoSet(null);for(const k of [...DEVICE_KEYS,'fm-lock','finanz-manager-lastsync','finanz-manager-last-version',PV_KEY])lsDel(k);
+  try{if(IDB_OK){await IDB.del('backup-crypto');await IDB.del('errors')}await HQ}catch(e){}
+  S=null;invalidate();toast('Alle Daten auf diesem Gerät wurden gelöscht');setTimeout(()=>location.reload(),600)}
 function undoInfo(){return UNDO_SNAP&&UNDO_SNAP.at?UNDO_SNAP:null}
+const BF_KEY='finanz-manager-backup-format';
+function bkFormat(){const f=lsGet(BF_KEY);return f==='xlsx'&&BKC.on()?'html':['html','xlsx','full'].includes(f)?f:'html'}
+const BX_NAMES={tx:'Posten',imported:'Import-Protokoll',rules:'Gelernte Händler & Regeln',payslips:'Gehalt & Steuer',taxes:'Gehalt & Steuer',taxDocs:'Gehalt & Steuer',wealth:'Vermögen & Depot',trx:'Vermögen & Depot',quotes:'Vermögen & Depot',car:'Auto & Strom',power:'Auto & Strom',months:'Monate & Notizen'};
 function openBackup(){
-  const due=backupDue(), u=undoInfo();
-  openDlg(`<h2>Backup</h2><p class="desc" style="margin-top:6px;padding-right:36px;text-align:left">Sichert alle Posten, Monate, Gehaltsmitteilungen, Vermögen, Auto & Strom, gelernte Zuordnungen und Einstellungen in einer Datei.</p>
-    <p class="bk-last ${due?'is-due':''}">${lastBackupText()}${S&&S.settings.importSinceBackup?' · seitdem importiert':''}</p>
-    <details class="bk-pw"><summary>Mit Passwort verschlüsseln</summary>
-      <div class="formrow"><label>Passwort</label><input type="password" name="pw" autocomplete="new-password" placeholder="leer = ohne Passwort"></div>
-      <div class="formrow"><label>Wiederholen</label><input type="password" name="pw2" autocomplete="new-password"></div>
-      <p class="small muted">AES‑256. Ohne das Passwort lässt sich die Datei weder ansehen noch wiederherstellen.</p></details>
+  const u=undoInfo(), due=backupDue();
+  const row=(id,title,body)=>`<div class="bx-row" data-bx="${id}"><button type="button" class="bx-h" aria-expanded="false"><i>›</i>${title}<span></span></button><div class="bx-b">${body}</div></div>`;
+  openDlg(`<h2>Backup</h2><p class="bk-last ${due?'is-due':''}" style="text-align:left;padding-right:36px">${lastBackupText()}${S&&S.settings.importSinceBackup?' · seitdem importiert':''}</p>
     ${u?`<div class="bk-undo"><span>Stand vor dem letzten Wiederherstellen (${new Date(u.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} Uhr)</span><button type="button" class="btn sm" id="bkUndo">Rückgängig</button></div>`:''}
-    <div class="bk-auto small" id="bkAuto"></div>
-    <fieldset class="bl bk-data"><legend>Daten, Import & Export</legend>
-      <div class="bk-grid">
-        <button type="button" class="bk-tile" data-bkd="imp"><b>Import & Zuordnungen …</b><span>Kontoauszüge, PayPal, Amazon, gelernte Händler, eigene Namen</span></button>
-        <button type="button" class="bk-tile" data-bkd="chk"><b>Daten prüfen …</b><span>Doppelte, fehlende und auffällige Posten, „Sonstiges“ nachsortieren</span></button>
-        <button type="button" class="bk-tile" data-bkd="xlsx"><b>Excel-Export</b><span>Jahresblätter mit Formeln – lässt sich auch wiederherstellen</span></button>
-        <button type="button" class="bk-tile" data-bkd="csv"><b>Alle Posten als CSV</b><span>Für andere Programme</span></button>
-      </div>
-      <div class="bk-info"><span id="bkInfo"></span><button type="button" class="bk-reset" data-bkd="reset">Alle Daten löschen …</button></div>
-    </fieldset>
-    <p class="small muted" id="bkStatus" style="min-height:1em;margin:8px 0 0"></p>`,
-    [['Öffnen …','',()=>$('#anyFile').click()],['Speichern','primary',async f=>{const a=f.pw.value,b=f.pw2.value;if(a!==b){toast('Die Passwörter stimmen nicht überein');setTimeout(openBackup,50);return}
-      try{if(await backupHtml(a||null))backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
-  $('#dlg').style.maxWidth='620px'; autoDirUi();
-  try{rData();$('#bkInfo').innerHTML=$('#dInfo').innerHTML}catch(e){}
-  $('#dlgForm').querySelectorAll('[data-bkd]').forEach(b=>b.onclick=()=>{const k=b.dataset.bkd;$('#dlg').close();
-    if(k==='imp')show('import');else if(k==='chk')showDataCheck();else if(k==='xlsx')$('#dXlsx').click();else if(k==='csv')$('#dCsv').click();else if(k==='reset')$('#dReset').click()});
-  const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();undoSet(null);S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
+    <div class="bx-list">
+      ${row('loc','Speicherort','<div id="bkLoc"></div>')}
+      ${row('auto','Automatische Sicherung','<div id="bkAutoS"></div>')}
+      ${row('crypt','Verschlüsselung',`<label class="bx-chk"><input type="checkbox" id="bcOn"><span><b>Backups verschlüsseln</b></span></label>
+        <p class="muted">Backup-Dateien (auch die automatische Sicherung) sind nur mit Touch ID / Face ID oder deinem Notfall-Passwort lesbar. Auf deinen Geräten mit demselben iCloud-Schlüsselbund reicht Touch ID. Excel und CSV lassen sich nicht verschlüsseln.</p>
+        <div id="bcInfo"></div><p class="muted"><b>Notfall-Passwort gut aufbewahren:</b> Ohne Touch ID und ohne dieses Passwort lässt sich ein verschlüsseltes Backup nicht mehr öffnen.</p>`)}
+      ${row('more','Zusätzlich sichern',`<div class="bx-line"><button type="button" class="btn sm" data-bkd="full">Komplettsicherung speichern …</button><span>Backup plus die Einstellungen dieses Geräts (Farbe, Ansichten, Datenschutz-Modus) – gut für ein neues Gerät. Laden wie ein normales Backup.</span></div>
+        <div class="bx-line"><button type="button" class="btn sm" data-bkd="csv">Alle Posten als CSV …</button><span>Für andere Programme – lässt sich nicht wiederherstellen.</span></div>
+        <div class="bx-line"><button type="button" class="btn sm" data-bkd="imp">Import & Zuordnungen …</button><span>Kontoauszüge, PayPal, Amazon, gelernte Händler, eigene Namen</span></div>`)}
+      ${row('store','Speicher','<div id="bkStore">…</div>')}
+      ${row('check','Daten prüfen',`<div class="bx-line"><button type="button" class="btn sm" data-bkd="chk">Daten prüfen …</button><span>Doppelte, fehlende und auffällige Posten, „Sonstiges“ nachsortieren</span></div>
+        <div class="bx-line"><button type="button" class="btn sm" id="bkErr">Fehlerprotokoll …</button><span id="bkErrT"></span></div>
+        <div class="bx-line" style="border-top:1px solid var(--ui-line);padding-top:12px"><button type="button" class="btn sm bx-danger" data-bkd="reset">Alle Daten löschen …</button><span>Löscht alle Daten auf diesem Gerät. Backups und andere Geräte bleiben erhalten.</span></div>`)}
+    </div>
+    <div class="bx-h3">Dateiformat beim Speichern</div>
+    <div class="bx-fmt">
+      <label><input type="radio" name="bkf" value="html"><b>HTML</b>Im Browser ansehen, in der App wiederherstellen · Standard</label>
+      <label><input type="radio" name="bkf" value="xlsx"><b>Excel (XLSX)</b>Jahresblätter mit Formeln und eingebettetem Backup</label>
+      <label><input type="radio" name="bkf" value="full"><b>Komplett</b>Backup plus Einstellungen dieses Geräts – gut für ein neues Gerät</label>
+    </div>
+    <p class="small muted" id="bkStatus" style="min-height:1em;margin:8px 0 0;text-align:left"></p>`,
+    [['Wiederherstellen …','',()=>$('#anyFile').click()],['Speichern','primary',async()=>{const f=bkFormat();
+      try{if(f==='xlsx'){await exportExcel();backupFlash()}else if(await backupHtml(null,f==='full'))backupFlash()}catch(e){console.error(e);toast('Backup fehlgeschlagen')}}]]);
+  const D=$('#dlg'),F=$('#dlgForm');D.style.maxWidth='640px';
+  F.querySelectorAll('.bx-h').forEach(h=>h.onclick=()=>{const r=h.parentElement,o=!r.classList.contains('open');F.querySelectorAll('.bx-row').forEach(x=>{x.classList.remove('open');x.querySelector('.bx-h').setAttribute('aria-expanded','false')});if(o){r.classList.add('open');h.setAttribute('aria-expanded','true');if(r.dataset.bx==='store')bkStoreUi()}});
+  const st=(id,t,on)=>{const e=F.querySelector(`[data-bx="${id}"] .bx-h>span`);if(e){e.textContent=t;e.classList.toggle('on',!!on)}};
+  // Dateiformat
+  const fmtSync=()=>{const f=bkFormat();F.querySelectorAll('input[name=bkf]').forEach(r=>{r.checked=r.value===f;if(r.value==='xlsx')r.disabled=BKC.on()})};
+  F.querySelectorAll('input[name=bkf]').forEach(r=>r.onchange=()=>{try{localStorage.setItem(BF_KEY,r.value)}catch(e){}fmtSync()});
+  // Verschlüsselung
+  const cSync=()=>{const on=BKC.on();$('#bcOn').checked=on;st('crypt',on?'🔒 An · '+(BKC.hasPrf()?'Touch ID':'Passwort'):'Aus',on);
+    $('#bcInfo').innerHTML=on?`<div class="bx-line">${BKC.hasPrf()?'<span>✓ Touch ID / Face ID eingerichtet (iCloud-Schlüsselbund)</span>':`<span>– Touch ID nicht eingerichtet</span>${BKC.canPK()?'<button type="button" class="btn sm" data-bc="touch">Einrichten</button>':''}`}</div><div class="bx-line"><span>✓ Notfall-Passwort festgelegt</span><button type="button" class="btn sm" data-bc="pw">Ändern</button></div>`:'';fmtSync()};
+  $('#bcOn').onchange=async e=>{const c=e.target;c.disabled=true;try{if(c.checked){if(!await BKC.setup())c.checked=false;else toast('Backups werden ab jetzt verschlüsselt')}else{await BKC.off();toast('Backups werden nicht mehr verschlüsselt')}}catch(err){console.error(err);c.checked=false;await bcAsk('Verschlüsselung konnte nicht eingerichtet werden: '+(err.message||err),{cancel:''})}finally{c.disabled=false;cSync()}};
+  $('#bcInfo').onclick=async e=>{const b=e.target.closest('[data-bc]');if(!b)return;if(b.dataset.bc==='pw')await BKC.changePw();else await BKC.redoTouch();cSync()};
+  // Speicherort & Automatik
+  autoDirUi().then(()=>{const m=blMode();st('loc',!CAN_ASK&&!FS_OK?'Downloads':m==='folder'?'Fester Ordner':m==='ask'?'Jedes Mal fragen':'Downloads');
+    st('auto',!FS_OK?'nur am Mac (Chrome/Edge)':S&&S.settings.autoDir?'1 Min. nach Änderung'+(S.settings.autoKeep!==false?' · 30 Tage':''):'Aus',FS_OK&&S&&S.settings.autoDir)});
+  st('more','Komplett · CSV · Import');st('check','Unstimmigkeiten finden');
+  bkStoreUi(true);cSync();
+  const eL=ERRLOG.list();$('#bkErrT').textContent=eL.length?`${eL.length} ${eL.length===1?'Eintrag':'Einträge'}, zuletzt ${new Date(eL[eL.length-1].t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Hilft bei der Fehlersuche – enthält keine Beträge.`:'Keine Fehler aufgezeichnet.';$('#bkErr').disabled=!eL.length;
+  $('#bkErr').onclick=async()=>{const L=ERRLOG.list();if(!L.length)return;const fm=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const text=`Finanz-Manager ${verLabel(VERSION_FALLBACK)} · ${navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,120)}\n`+L.slice().reverse().map(e=>`${fm(e.t)} · ${e.w}: ${e.m}${e.s?' ('+e.s+')':''}`).join('\n');
+    if(await bcAsk(text,{ok:'Kopieren',cancel:'Schließen'})){try{await navigator.clipboard.writeText(text);if(await bcAsk('Das Fehlerprotokoll wurde kopiert. Soll es jetzt geleert werden?',{ok:'Leeren',cancel:'Behalten'})){ERRLOG.clear();$('#bkErrT').textContent='Keine Fehler aufgezeichnet.';$('#bkErr').disabled=true}}catch(e){bcAsk('Kopieren war nicht möglich. Bitte einen Screenshot machen.',{cancel:''})}}};
+  F.querySelectorAll('[data-bkd]').forEach(b=>b.onclick=async()=>{const k=b.dataset.bkd;
+    if(k==='full'){try{if(await backupHtml(null,true)){backupFlash();$('#bkStatus').textContent='✓ Komplettsicherung gespeichert'}}catch(e){console.error(e);toast('Backup fehlgeschlagen')}return}
+    D.close();if(k==='imp')show('import');else if(k==='chk')showDataCheck();else if(k==='csv')$('#dCsv').click();else if(k==='reset')resetAll()});
+  const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;D.close();undoSet(null);S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
 }
+async function bkStoreUi(statusOnly){const F=$('#dlgForm'),el=$('#bkStore');if(!el)return;
+  let est=null;try{est=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():null}catch(e){}
+  const raw=(RAW||'').length, own=[STORE,'finanz-manager-undo','fm-lock','finanz-manager-device','finanz-manager-lastsync','finanz-manager-last-version',...DEVICE_KEYS].reduce((a,k)=>a+((lsGet(k)||'').length+k.length),0);
+  const hs=F.querySelector('[data-bx="store"] .bx-h>span');if(hs){hs.textContent=IDB_OK?'eigene Datenbank'+(PERSIST?' · geschützt':''):'kleiner Speicher (Notlösung)';hs.classList.toggle('on',IDB_OK&&PERSIST)}
+  if(statusOnly)return;
+  const G={};if(S)for(const k of Object.keys(S)){if(k==='settings'||k==='version'||k==='budgets')continue;const n=BX_NAMES[k]||'Übrige';G[n]=(G[n]||0)+JSON.stringify(S[k]).length}
+  const tot=Object.values(G).reduce((a,b)=>a+b,0)||1, rows=Object.entries(G).sort((a,b)=>b[1]-a[1]);
+  const pc=v=>v/tot<.01?'<1 %':Math.round(v/tot*100)+' %', mio=n=>(n/1e6).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mio.';
+  const q=est&&est.quota?Math.max(.005,(est.usage||0)/est.quota):0;
+  el.innerHTML=`<p>${IDB_OK?`Der Finanz-Manager speichert in seiner eigenen Datenbank „finanz-manager“ – ${mio(raw)} Zeichen${S?` (${fnum(S.tx.length)} Posten)`:''}. Der kleine Speicher, den sich alle Apps unter dieser Adresse teilen, wird nur für Einstellungen genutzt (${fnum(own)} Zeichen).`:`Die Datenbank des Browsers ist hier nicht verfügbar – die Daten liegen im kleinen gemeinsamen Speicher (${mio(raw)} Zeichen).`}</p>
+    ${est&&est.quota?`<div class="bx-bar"><b style="width:${(q*100).toFixed(1)}%"></b></div><p class="muted">Belegt: ${(est.usage/1048576).toLocaleString('de-DE',{maximumFractionDigits:1})} MB von etwa ${(est.quota/1073741824).toLocaleString('de-DE',{maximumFractionDigits:1})} GB, die der Browser dieser Adresse anbietet.</p>`:''}
+    <div class="bx-tbl">${rows.map(([n,v])=>`<span>${n}</span><b>${pc(v)}</b>`).join('')}<span>Rückgängig (${HIST_N} von ${HIST_MAX} Schritten)</span><b>in der Datenbank</b></div>
+    <p class="muted">${IDB_OK?(PERSIST?'✓ Der Browser hat zugesagt, die Daten nicht von selbst zu löschen.':'Der Browser hat (noch) nicht zugesagt, die Daten nicht von selbst zu löschen – regelmäßige Backups sind deshalb besonders wichtig. Als App auf dem Home-Bildschirm bzw. im Dock klappt das meist.'):''}</p>
+    <p class="muted" id="bkInfo"></p>`;
+  try{rData();$('#bkInfo').innerHTML=$('#dInfo').innerHTML}catch(e){}}
 function backupFlash(){const b=$('#backupBtn');if(!b||b.classList.contains('ok'))return;const l=b.querySelector('.lbl'),t0=l.textContent;b.classList.add('ok');l.textContent='Gesichert ✓';setTimeout(()=>{b.classList.remove('ok');l.textContent=t0},2500)}
 function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=due?backupDue()+' – jetzt sichern':'Backup · '+lastBackupText()}
 // Backup ⌄ öffnet das Menü wie im Classroom-Manager: Jetzt sichern · Öffnen … · Alle Backup-Optionen …
@@ -4658,8 +4828,9 @@ document.addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.
 
 
 // ---------- Rückgängig ----------
-function rUndo(){const b=$('#undoBtn');if(!b)return;b.disabled=!UNDO.length;b.title=UNDO.length?`Letzte Änderung rückgängig machen (⌘Z) – noch ${UNDO.length} Schritt${UNDO.length>1?'e':''}`:'Nichts rückgängig zu machen'}
-function doUndo(){if(!UNDO.length){toast('Nichts rückgängig zu machen');return}const prev=UNDO.pop();S=ensure(JSON.parse(prev));UNDO_SKIP=true;save();UNDO_SKIP=false;render();rUndo();toast('Rückgängig gemacht')}
+function rUndo(){const b=$('#undoBtn');if(!b)return;b.disabled=!HIST_N;b.title=HIST_N?`Letzte Änderung rückgängig machen (⌘Z) – noch ${HIST_N} Schritt${HIST_N>1?'e':''}`:'Nichts rückgängig zu machen'}
+let UNDO_BUSY=false;
+async function doUndo(){if(UNDO_BUSY)return;if(!HIST_N){toast('Nichts rückgängig zu machen');return}UNDO_BUSY=true;try{const prev=await histPop();if(!prev){HIST_N=0;rUndo();toast('Nichts rückgängig zu machen');return}S=ensure(migrate(JSON.parse(prev)));UNDO_SKIP=true;save();UNDO_SKIP=false;render();rUndo();toast('Rückgängig gemacht')}finally{UNDO_BUSY=false}}
 $('#undoBtn').onclick=doUndo;
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select')&&!$('#dlg').open){e.preventDefault();doUndo()}});
 
@@ -4881,7 +5052,11 @@ async function autoBackupNow(interactive){
   const h=await fsGet();if(!h)return false;
   let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted'&&interactive)p=await h.requestPermission({mode:'readwrite'});
   if(p!=='granted'){NEED_PERM=true;return false}
-  try{const fh=await h.getFileHandle('Finanz-Manager '+deviceName()+'.html',{create:true});const w=await fh.createWritable();await w.write(await backupString(null));await w.close();
+  try{const html=await backupString(null),dev=deviceName();const fh=await h.getFileHandle('Finanz-Manager '+dev+'.html',{create:true});const w=await fh.createWritable();await w.write(html);await w.close();
+    if(S.settings.autoKeep!==false){try{const day=today(),dh=await h.getFileHandle('Finanz-Manager '+dev+' '+day+'.html',{create:true}),w2=await dh.createWritable();await w2.write(html);await w2.close();
+      const lim=new Date(Date.now()-30*864e5).toISOString().slice(0,10),pre='Finanz-Manager '+dev+' ',old=[];
+      for await(const [n,e] of h.entries()){if(e.kind==='file'&&n.startsWith(pre)){const m=n.slice(pre.length).match(/^(\d{4}-\d\d-\d\d)\.html$/);if(m&&m[1]<lim)old.push(n)}}
+      for(const n of old){try{await h.removeEntry(n)}catch(e){}}}catch(e){console.error(e)}}
     S.settings.lastBackup=today();S.settings.lastBackupAt=Date.now();S.settings.importSinceBackup=false;markSync();UNDO_SKIP=true;save();UNDO_SKIP=false;rBackupBanner();return true}catch(e){console.error(e);return false}
 }
 document.addEventListener('pointerdown',()=>{if(NEED_PERM){NEED_PERM=false;autoBackupNow(true)}},true);
@@ -4889,19 +5064,24 @@ async function newestFromFolder(){const h=await fsGet();if(!h)return null;let p=
   let best=null;for await(const [n,e] of h.entries()){if(e.kind!=='file'||!/^Finanz-Manager.*\.html$/i.test(n))continue;const f=await e.getFile();if(!best||f.lastModified>best.lastModified)best=f}return best}
 async function quickRestore(menu){if(FS_OK&&S&&(S.settings.autoDir||blMode()==='folder')){const f=await newestFromFolder();if(f){toast('Neuestes Backup: '+f.name);importFile(f);return}}(menu?$('#dImport'):$('#anyFile')).click()}
 async function autoDirUi(){
-  const el=$('#bkAuto');if(!el)return;
-  if(!CAN_ASK&&!FS_OK){el.innerHTML='<span class="muted">Speicherort: Downloads. In Safari legt der Browser die Datei immer in „Downloads“ ab; einen festen Ordner gibt es nur am Mac/PC in Chrome oder Edge.</span>';return}
+  const loc=$('#bkLoc'),au0=$('#bkAutoS');if(!loc)return;
+  if(!CAN_ASK&&!FS_OK){loc.innerHTML='<p class="muted">Speicherort: Downloads. In Safari legt der Browser die Datei immer in „Downloads“ ab; einen festen Ordner gibt es nur am Mac/PC in Chrome oder Edge.</p>';
+    if(au0)au0.innerHTML='<p class="muted">Die automatische Sicherung in einen Ordner gibt es nur am Mac/PC in Chrome oder Edge. Hier erinnert die App ans Sichern, sobald es Zeit wird.</p>';return}
   const mode=blMode(), h=FS_OK?await fsGet():null;
-  el.innerHTML=`<fieldset class="bl"><legend>Speicherort</legend><div class="bl-opts">
+  loc.innerHTML=`<div class="bl-opts" style="margin-bottom:10px">
       <label><input type="radio" name="bl" value="downloads" ${mode==='downloads'?'checked':''}> Downloads</label>
       ${CAN_ASK?`<label><input type="radio" name="bl" value="ask" ${mode==='ask'?'checked':''}> Jedes Mal fragen</label>`:''}
       ${FS_OK?`<label><input type="radio" name="bl" value="folder" ${mode==='folder'?'checked':''}> Fester Ordner</label>`:''}</div>
-    ${mode==='folder'?`<div class="bl-folder"><span class="blf-n"><svg class="blf-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>${h?esc(h.name):'Noch kein Ordner gewählt'}</span><button type="button" class="btn sm" id="blPick">${h?'Ändern …':'Ordner wählen …'}</button></div>
-      <label class="bl-auto"><input type="checkbox" id="blAuto" ${S.settings.autoDir?'checked':''} ${h?'':'disabled'}> Automatisch sichern – etwa 1 Minute nach jeder Änderung (als „Finanz-Manager ${esc(deviceName())}.html“)</label>`:''}
-    <p class="small muted" style="margin:6px 0 0">${mode==='folder'?'Backups landen ohne Rückfrage in diesem Ordner, z. B. in iCloud Drive – andere Geräte im selben Ordner erkennen neuere Backups.':mode==='ask'?'Beim Sichern fragt der Browser, wo die Datei hin soll.':'Die Datei landet im Ordner „Downloads“.'}</p></fieldset>`;
-  el.querySelectorAll('input[name=bl]').forEach(r=>r.onchange=async()=>{try{localStorage.setItem(BL_KEY,r.value)}catch(e){}if(r.value==='folder'&&!(await fsGet()))await pickFolder();autoDirUi()});
+    ${mode==='folder'?`<div class="bl-folder"><span class="blf-n"><svg class="blf-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>${h?esc(h.name):'Noch kein Ordner gewählt'}</span><button type="button" class="btn sm" id="blPick">${h?'Ändern …':'Ordner wählen …'}</button></div>`:''}
+    <p class="muted" style="margin:8px 0 0">${mode==='folder'?'Backups landen ohne Rückfrage in diesem Ordner, z. B. in iCloud Drive – andere Geräte im selben Ordner erkennen neuere Backups.':mode==='ask'?'Beim Sichern fragt der Browser, wo die Datei hin soll.':'Die Datei landet im Ordner „Downloads“.'}</p>`;
+  if(au0)au0.innerHTML=!FS_OK?'<p class="muted">Die automatische Sicherung in einen Ordner gibt es nur am Mac/PC in Chrome oder Edge.</p>'
+    :`<label class="bx-chk"><input type="checkbox" id="blAuto" ${S.settings.autoDir?'checked':''} ${h?'':'disabled'}><span>Automatisch sichern – etwa 1 Minute nach jeder Änderung (als „Finanz-Manager ${esc(deviceName())}.html“)</span></label>
+      <label class="bx-chk"><input type="checkbox" id="blKeep" ${S.settings.autoKeep!==false?'checked':''} ${h&&S.settings.autoDir?'':'disabled'}><span>Frühere Sicherungen behalten – zusätzlich je Tag eine Datei mit Datum, die letzten 30 Tage</span></label>
+      <p class="muted">${h?'Backups landen ohne Rückfrage im Ordner „'+esc(h.name)+'“ – z. B. in iCloud Drive; andere Geräte im selben Ordner erkennen neuere Backups.':'Wähle dafür unter „Speicherort“ einen festen Ordner.'}${BKC.on()?' Die automatischen Sicherungen sind verschlüsselt.':''}</p>`;
+  loc.querySelectorAll('input[name=bl]').forEach(r=>r.onchange=async()=>{try{localStorage.setItem(BL_KEY,r.value)}catch(e){}if(r.value==='folder'&&!(await fsGet()))await pickFolder();autoDirUi()});
   const pk=$('#blPick');if(pk)pk.onclick=async()=>{await pickFolder();autoDirUi()};
-  const au=$('#blAuto');if(au)au.onchange=async()=>{S.settings.autoDir=au.checked;save();if(au.checked){if(await autoBackupNow(true))backupFlash()}};
+  const au=$('#blAuto');if(au)au.onchange=async()=>{S.settings.autoDir=au.checked;save();autoDirUi();if(au.checked){if(await autoBackupNow(true))backupFlash()}};
+  const kp=$('#blKeep');if(kp)kp.onchange=()=>{S.settings.autoKeep=kp.checked;save()};
 }
 async function pickFolder(){try{const d=await showDirectoryPicker({mode:'readwrite',id:'finanz-backup'});await fsSet(d);toast('Backups werden ab jetzt im Ordner „'+d.name+'“ gespeichert');return true}catch(e){if(e.name!=='AbortError')toast('Ordner konnte nicht gewählt werden');return false}}
 
@@ -5489,7 +5669,7 @@ function syncThemeColor(){try{const t=document.documentElement.dataset.theme;if(
   const c=t==='dark'?'#191919':'#ffffff';document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',c))}catch(e){}}
 function resetThemeColor(){try{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',/dark/.test(m.getAttribute('media')||'')?'#191919':'#ffffff'))}catch(e){}}
 syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
-storeBoot().then(()=>{if(load()){const nm=fixMigrate();cleanupExcel();{const al=autoLinkRefunds();if(al)setTimeout(()=>toast(al+' Erstattungen/Rücksendungen automatisch ihrer Ausgabe zugeordnet'),2500)}if(nm||S.settings.fixFrom){save()}UNDO=[];rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome()});
+storeBoot().then(async()=>{await BKC.load();await ERRLOG.load();if(load()){const nm=fixMigrate();cleanupExcel();{const al=autoLinkRefunds();if(al)setTimeout(()=>toast(al+' Erstattungen/Rücksendungen automatisch ihrer Ausgabe zugeordnet'),2500)}if(nm||S.settings.fixFrom){UNDO_SKIP=true;save();UNDO_SKIP=false}rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome()});
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
 $('#appVer').style.cursor='pointer';$('#appVer').title='Was ist neu?';$('#appVer').onclick=()=>showNews();
@@ -5560,6 +5740,8 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.93','Backup wie im Classroom-Manager','Das Backup-Fenster ist neu geordnet: Speicherort, automatische Sicherung, Verschlüsselung, Zusätzlich sichern, Speicher und Daten prüfen. Neu: Backups verschlüsseln mit Touch ID / Face ID und Notfall-Passwort (auch die automatischen), frühere Sicherungen 30 Tage behalten, Komplettsicherung mit den Einstellungen dieses Geräts, Speicheranzeige, Fehlerprotokoll, Excel als Backup-Format und ein sichereres „Alle Daten löschen“.'],
+  ['1.92','Eigener Speicher','Alle Daten liegen jetzt in der eigenen Datenbank „finanz-manager“ des Browsers. Der kleine Speicher, den sich alle Apps unter dieser Adresse teilen (z. B. der Classroom-Manager), bleibt frei. Rückgängig merkt sich die letzten 20 Schritte – auch nach einem Neustart der App. Der Browser wird gebeten, die Daten nicht von selbst zu löschen.'],
   ['1.91','Größerer Speicher','Deine Daten liegen jetzt in der Datenbank des Browsers (IndexedDB) statt im kleinen Zwischenspeicher, den sich alle Apps dieser Adresse teilen. Der Umzug passiert beim ersten Start automatisch. Auch der Stand vor dem letzten Wiederherstellen liegt jetzt dort.'],
   ['1.90','Rückblick: Posten anzeigen','Im Monats- und Jahresrückblick lassen sich die Bereiche unter „Mehr/Weniger als üblich“ bzw. „Gestiegen/Gesunken“ jetzt antippen – dann erscheinen die einzelnen Posten.'],
   ['1.89','Sperre mit Touch ID','Hilfe → App einrichten → Sperre: Der Finanz-Manager lässt sich jetzt mit Touch ID oder Face ID sperren – beim Öffnen und nach einer wählbaren Zeit im Hintergrund. Gilt pro Gerät.'],
