@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Finanz-Manager</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="app-icon-192.png">
-<link rel="apple-touch-icon" href="app-icon-180.png">
+<link rel="icon" type="image/svg+xml" href="app-icon.svg?v=194">
+<link rel="icon" href="favicon.ico?v=194" sizes="any">
+<link rel="apple-touch-icon" href="app-icon-180.png?v=194">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1294,9 +1295,9 @@ html.fm-locked #fmLock{display:flex}
 <script>try{if(JSON.parse(localStorage.getItem('fm-lock')||'{}').on)document.documentElement.classList.add('fm-locked')}catch(e){}</script>
 </head>
 <body>
-<div id="fmLock" role="dialog" aria-modal="true" aria-label="Finanz-Manager gesperrt"><img src="app-icon-192.png" alt=""><h2>Finanz-Manager ist gesperrt</h2><p>Deine Finanzdaten sind geschützt.</p><button class="ul" type="button" id="lkBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.5a6 6 0 0 1-1.2 3.6"/><path d="M8.6 9.3A4 4 0 0 1 16 11v2.2c0 2.2-.5 4.2-1.5 5.8"/><path d="M6.2 7.4A7 7 0 0 1 19 11v1.5"/><path d="M5 11a7 7 0 0 1 .4-2.3M5 14.2c0 1.3-.3 2.6-.8 3.7"/><path d="M8 12.5v1.2a9 9 0 0 1-1.4 4.8"/></svg>Entsperren</button><small>mit Touch ID oder Face ID · klappt das nicht, bietet dein Gerät den Gerätecode an</small><div class="lk-err" id="lkErr"></div><button type="button" class="lk-re" id="lkRe">Passkey fehlt? Neu anlegen …</button></div>
+<div id="fmLock" role="dialog" aria-modal="true" aria-label="Finanz-Manager gesperrt"><img src="app-icon-192.png?v=194" alt=""><h2>Finanz-Manager ist gesperrt</h2><p>Deine Finanzdaten sind geschützt.</p><button class="ul" type="button" id="lkBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3.5a6 6 0 0 1-1.2 3.6"/><path d="M8.6 9.3A4 4 0 0 1 16 11v2.2c0 2.2-.5 4.2-1.5 5.8"/><path d="M6.2 7.4A7 7 0 0 1 19 11v1.5"/><path d="M5 11a7 7 0 0 1 .4-2.3M5 14.2c0 1.3-.3 2.6-.8 3.7"/><path d="M8 12.5v1.2a9 9 0 0 1-1.4 4.8"/></svg>Entsperren</button><small>mit Touch ID oder Face ID · klappt das nicht, bietet dein Gerät den Gerätecode an</small><div class="lk-err" id="lkErr"></div><button type="button" class="lk-re" id="lkRe">Passkey fehlt? Neu anlegen …</button></div>
 <header class="top"><div class="top-inner">
-  <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png" alt=""></button><div class="brand-text"><div class="brand-title">Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div><p class="brand-sub">Die lokale Finanzverwaltung</p></div></div>
+  <div class="brand"><button type="button" class="appicon" id="appIcon" title="Nach Updates suchen" aria-label="Nach Updates suchen"><img src="app-icon-180.png?v=194" alt=""></button><div class="brand-text"><div class="brand-title">Finanz-Manager <span class="ver" id="appVer" title="Version (aus sw.js)"></span></div><p class="brand-sub">Die lokale Finanzverwaltung</p></div></div>
   <nav class="tabs" id="tabs">
     <button data-g="overview" data-s="Übersicht" class="active"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Übersicht</span></button>
     <button data-g="book" data-s="Buchungen"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Buchungen</span></button>
@@ -1848,7 +1849,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 193; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 194; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5740,6 +5741,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.94','Neues App-Symbol','Das App-Symbol passt jetzt zu Classroom- und Nachschreib-Manager: gleicher Blauverlauf, weiße Balken und das € im orangen Knopf oben rechts.'],
   ['1.93','Backup wie im Classroom-Manager','Das Backup-Fenster ist neu geordnet: Speicherort, automatische Sicherung, Verschlüsselung, Zusätzlich sichern, Speicher und Daten prüfen. Neu: Backups verschlüsseln mit Touch ID / Face ID und Notfall-Passwort (auch die automatischen), frühere Sicherungen 30 Tage behalten, Komplettsicherung mit den Einstellungen dieses Geräts, Speicheranzeige, Fehlerprotokoll, Excel als Backup-Format und ein sichereres „Alle Daten löschen“.'],
   ['1.92','Eigener Speicher','Alle Daten liegen jetzt in der eigenen Datenbank „finanz-manager“ des Browsers. Der kleine Speicher, den sich alle Apps unter dieser Adresse teilen (z. B. der Classroom-Manager), bleibt frei. Rückgängig merkt sich die letzten 20 Schritte – auch nach einem Neustart der App. Der Browser wird gebeten, die Daten nicht von selbst zu löschen.'],
   ['1.91','Größerer Speicher','Deine Daten liegen jetzt in der Datenbank des Browsers (IndexedDB) statt im kleinen Zwischenspeicher, den sich alle Apps dieser Adresse teilen. Der Umzug passiert beim ersten Start automatisch. Auch der Stand vor dem letzten Wiederherstellen liegt jetzt dort.'],
