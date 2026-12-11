@@ -1772,7 +1772,33 @@ function lohnChecks(res){
 
 "use strict";
 const STORE = 'finanz-manager-daten';
-const VERSION_FALLBACK = 190; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+/* 1.91: Daten liegen in IndexedDB (großer Speicher) statt im kleinen localStorage, den sich alle Apps dieser Adresse teilen.
+   localStorage dient nur noch als Notlösung, falls IndexedDB nicht verfügbar ist. */
+const IDB=(()=>{let db=null;
+  const open=()=>db?Promise.resolve(db):new Promise((res,rej)=>{const r=indexedDB.open('finanz-manager-data',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{db=r.result;db.onversionchange=()=>{db.close();db=null};res(db)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});
+  const run=(mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));let out;if(q)q.onsuccess=()=>{out=q.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('abort'))}));
+  return{get:k=>run('readonly',st=>st.get(k)),put:(k,v)=>run('readwrite',st=>st.put(v,k)),del:k=>run('readwrite',st=>st.delete(k))}})();
+let IDB_OK=false, RAW=null, UNDO_SNAP=null;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+async function storeBoot(){
+  let ls=lsGet(STORE), lsU=lsGet('finanz-manager-undo');
+  try{
+    let v=await IDB.get('data');
+    // Liegt (noch) etwas im localStorage, ist es der neuere Stand (alte Version oder Notlösung) → nach IndexedDB übernehmen
+    if(ls){await IDB.put('data',ls);if((await IDB.get('data'))!==ls)throw new Error('verify');v=ls;lsDel(STORE)}
+    if(lsU){try{await IDB.put('undo',lsU);lsDel('finanz-manager-undo')}catch(e){}}
+    RAW=v||null;IDB_OK=true;
+    try{const u=await IDB.get('undo');const o=u?JSON.parse(u):null;UNDO_SNAP=o&&o.at?o:null}catch(e){}
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  }catch(e){IDB_OK=false;RAW=ls;try{UNDO_SNAP=lsU?JSON.parse(lsU):null}catch(_){}}
+}
+function storeWrite(str){RAW=str;
+  if(IDB_OK)IDB.put('data',str).then(()=>lsDel(STORE)).catch(()=>{IDB_OK=false;storeWriteLs(str)});else storeWriteLs(str)}
+function storeWriteLs(str){try{localStorage.setItem(STORE,str)}catch(e){toast('Speichern im Browser nicht möglich – bitte Backup herunterladen')}}
+function storeClear(){RAW=null;lsDel(STORE);if(IDB_OK)IDB.del('data').catch(()=>{})}
+function undoSet(o){UNDO_SNAP=o;const str=o?JSON.stringify(o):null;
+  if(IDB_OK)(o?IDB.put('undo',str):IDB.del('undo')).catch(()=>{});else{try{o?localStorage.setItem('finanz-manager-undo',str):localStorage.removeItem('finanz-manager-undo')}catch(e){}}}
+const VERSION_FALLBACK = 191; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1857,7 +1883,7 @@ function migrate(d){
 // ---------- Zustand ----------
 function ensure(d){if(d.taxDocs)for(const k in d.taxDocs){const x=d.taxDocs[k];if(x&&x.joint&&x.src!=='ELSTER'){delete x.joint;delete x.brutto;delete x.eink;delete x.wk;x.redo=true}}if(d.settings&&d.settings.stampFrom==null&&Array.isArray(d.tx))d.settings.stampFrom=d.tx.reduce((a,t)=>Math.max(a,t.id),0);d.rules=d.rules||[];d.settings=d.settings||{ownNames:[]};d.imported=d.imported||[];d.events=d.events||[];d.budgets=d.budgets||{};d.checks=d.checks||[];d.payslips=d.payslips||{};d.taxes=d.taxes||{};d.car=d.car||[];d.power=d.power||[];d.wealth=d.wealth||{accounts:[],snaps:[]};return d}
 function load(){
-  try{const raw=localStorage.getItem(STORE); if(raw){const d=JSON.parse(raw);const v=d.version||1;S=ensure(migrate(d));if(S.settings.stampFrom==null){S.settings.stampFrom=S.tx.reduce((a,t)=>Math.max(a,t.id),0)}if(v<2){save();setTimeout(()=>toast('Daten auf die neuen Gruppen umgestellt'),400)}return true}}catch(e){console.error(e)}
+  try{const raw=RAW; if(raw){const d=JSON.parse(raw);const v=d.version||1;S=ensure(migrate(d));if(S.settings.stampFrom==null){S.settings.stampFrom=S.tx.reduce((a,t)=>Math.max(a,t.id),0)}if(v<2){save();setTimeout(()=>toast('Daten auf die neuen Gruppen umgestellt'),400)}return true}}catch(e){console.error(e)}
   return false;
 }
 function stampNew(){
@@ -1872,7 +1898,7 @@ function save(){
   const str=JSON.stringify(S), core=coreStr();
   if(LAST_CORE!=null&&core!==LAST_CORE){if(!UNDO_SKIP){UNDO.push(LAST_STR);if(UNDO.length>15)UNDO.shift()}if(typeof autoBackupSoon==='function')autoBackupSoon()}
   LAST_STR=str; LAST_CORE=core;
-  try{localStorage.setItem(STORE,str)}catch(e){toast('Speichern im Browser nicht möglich – bitte Backup herunterladen')}
+  storeWrite(str);
   invalidate(); if(typeof rUndo==='function')rUndo();
 }
 let AGG=null;
@@ -3486,8 +3512,8 @@ $('#bSuggest').onclick=()=>{const l=agg().list.filter(o=>o.complete).slice(-12);
 // ---------- DATEN ----------
 function rData(){
   const n=S.tx.length; const yms=allYms();
-  let bytes=0;try{bytes=(localStorage.getItem(STORE)||'').length}catch(e){}
-  $('#dInfo').innerHTML=`${fnum(n)} Posten · ${yms.length} Monate${yms.length?` (${ymLong(yms[0])} – ${ymLong(yms[yms.length-1])})`:''} · ${S.wealth.snaps.length} Vermögensstände · ${fnum(S.rules.length)} gelernte Händler · ${bytes?'im Browser gespeichert ('+fnum(bytes/1024)+' KB)':'nicht gespeichert'}`;
+  let bytes=(RAW||'').length;
+  $('#dInfo').innerHTML=`${fnum(n)} Posten · ${yms.length} Monate${yms.length?` (${ymLong(yms[0])} – ${ymLong(yms[yms.length-1])})`:''} · ${S.wealth.snaps.length} Vermögensstände · ${fnum(S.rules.length)} gelernte Händler · ${bytes?(IDB_OK?'in der Datenbank des Browsers gespeichert (':'im Browser gespeichert (')+fnum(bytes/1024)+' KB)':'nicht gespeichert'}`;
   $('#dLast').textContent=S.settings.lastBackup?'Letzte Sicherung: '+new Date(S.settings.lastBackup).toLocaleDateString('de-DE'):'Noch keine Sicherung aus dieser App erstellt.';
   rMisc();
 }
@@ -3529,7 +3555,7 @@ function mergeInto(d){
   for(const [ym,m] of Object.entries(S.months)){const o=d.months[ym]=d.months[ym]||{salary:null,extra:0,interest:null,note:''};for(const f of ['salary','interest'])if(o[f]==null&&m[f]!=null)o[f]=m[f]}
   return n;
 }
-function applyLoaded(d){setTimeout(()=>{applyHidden();rUndo()},0);if(S&&S.tx&&S.tx.length){try{localStorage.setItem(UNDO_KEY,JSON.stringify({at:Date.now(),data:S}))}catch(e){}}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;S.settings.lastBackupAt=Date.now();markSync();fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
+function applyLoaded(d){setTimeout(()=>{applyHidden();rUndo()},0);if(S&&S.tx&&S.tx.length){undoSet({at:Date.now(),data:JSON.parse(JSON.stringify(S))})}S=ensure(migrate(d));S.settings.lastBackup=today();S.settings.importSinceBackup=false;S.settings.lastBackupAt=Date.now();markSync();fixMigrate();cleanupExcel();save();$('#welcome').classList.remove('show');render()}
 async function importFile(f,force){if(!f)return;
   let d;try{d=await readBackupFile(f);if(!d||!d.tx||!d.months)throw new Error('ungültig')}catch(err){if(err.message!=='abgebrochen')toast(err.message==='Falsches Passwort'?'Falsches Passwort':'Datei ist keine gültige Sicherung');return}
   const sv=(d.settings||{}).savedWith;
@@ -3551,7 +3577,7 @@ $('#wImport').onchange=e=>{importFile(e.target.files[0]);e.target.value=''};
 $('#wEmpty').onclick=()=>{S=ensure({version:2,tx:[],months:{[NOW_YM]:{salary:null,extra:0,interest:null,note:''}},wealth:{accounts:['Girokonto','Tagesgeld','Depot'],snaps:[]}});save();$('#welcome').classList.remove('show');render()};
 function showWelcome(){$('#welcome').classList.add('show')}
 $('#dReset').onclick=()=>openDlg('<h2>Alle Daten in diesem Browser löschen?</h2><p>Lade vorher eine Sicherung herunter, falls du die Daten behalten willst.</p>',
-  [['Abbrechen'],['Alles löschen','danger',()=>{try{localStorage.removeItem(STORE)}catch(e){}S=null;invalidate();showWelcome();toast('Gelöscht')}]]);
+  [['Abbrechen'],['Alles löschen','danger',()=>{storeClear();undoSet(null);S=null;invalidate();showWelcome();toast('Gelöscht')}]]);
 
 
 
@@ -4424,7 +4450,7 @@ function rReview(){
 // ---------- Backup-Knopf (wie im Classroom-Manager) ----------
 const UNDO_KEY='finanz-manager-undo';
 function lastBackupText(){const lb=S&&S.settings.lastBackup;if(!lb)return 'Noch kein Backup erstellt.';const d=Math.round((new Date(today())-new Date(lb))/864e5);return 'Letztes Backup: '+(d<=0?'heute':d===1?'gestern':'vor '+d+' Tagen')+' ('+lb.slice(8)+'.'+lb.slice(5,7)+'.'+lb.slice(0,4)+')'}
-function undoInfo(){try{const u=JSON.parse(localStorage.getItem(UNDO_KEY)||'null');return u&&u.at?u:null}catch(e){return null}}
+function undoInfo(){return UNDO_SNAP&&UNDO_SNAP.at?UNDO_SNAP:null}
 function openBackup(){
   const due=backupDue(), u=undoInfo();
   openDlg(`<h2>Backup</h2><p class="desc" style="margin-top:6px;padding-right:36px;text-align:left">Sichert alle Posten, Monate, Gehaltsmitteilungen, Vermögen, Auto & Strom, gelernte Zuordnungen und Einstellungen in einer Datei.</p>
@@ -4451,7 +4477,7 @@ function openBackup(){
   try{rData();$('#bkInfo').innerHTML=$('#dInfo').innerHTML}catch(e){}
   $('#dlgForm').querySelectorAll('[data-bkd]').forEach(b=>b.onclick=()=>{const k=b.dataset.bkd;$('#dlg').close();
     if(k==='imp')show('import');else if(k==='chk')showDataCheck();else if(k==='xlsx')$('#dXlsx').click();else if(k==='csv')$('#dCsv').click();else if(k==='reset')$('#dReset').click()});
-  const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();try{localStorage.removeItem(UNDO_KEY)}catch(e){}S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
+  const ub=$('#bkUndo'); if(ub) ub.onclick=()=>{const u=undoInfo();if(!u)return;$('#dlg').close();undoSet(null);S=ensure(u.data);save();render();toast('Stand vor dem Wiederherstellen ist zurück')};
 }
 function backupFlash(){const b=$('#backupBtn');if(!b||b.classList.contains('ok'))return;const l=b.querySelector('.lbl'),t0=l.textContent;b.classList.add('ok');l.textContent='Gesichert ✓';setTimeout(()=>{b.classList.remove('ok');l.textContent=t0},2500)}
 function rBackupBtn(){const b=$('#backupBtn');if(!b)return;const due=!!backupDue();b.classList.toggle('due',due);b.title=due?backupDue()+' – jetzt sichern':'Backup · '+lastBackupText()}
@@ -5463,7 +5489,7 @@ function syncThemeColor(){try{const t=document.documentElement.dataset.theme;if(
   const c=t==='dark'?'#191919':'#ffffff';document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',c))}catch(e){}}
 function resetThemeColor(){try{document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.setAttribute('content',/dark/.test(m.getAttribute('media')||'')?'#191919':'#ffffff'))}catch(e){}}
 syncThemeColor();matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>setTimeout(syncThemeColor,50));
-if(load()){const nm=fixMigrate();cleanupExcel();{const al=autoLinkRefunds();if(al)setTimeout(()=>toast(al+' Erstattungen/Rücksendungen automatisch ihrer Ausgabe zugeordnet'),2500)}if(nm||S.settings.fixFrom){save()}UNDO=[];rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome();
+storeBoot().then(()=>{if(load()){const nm=fixMigrate();cleanupExcel();{const al=autoLinkRefunds();if(al)setTimeout(()=>toast(al+' Erstattungen/Rücksendungen automatisch ihrer Ausgabe zugeordnet'),2500)}if(nm||S.settings.fixFrom){save()}UNDO=[];rUndo();applyHidden();render();restorePos();setTimeout(showTip,1500);if(nm)setTimeout(()=>toast(`${nm} noch nicht abgebuchte Fixkosten aus ${ymLong(S.settings.fixFrom)} entfernt – Verträge kommen jetzt aus dem Kontoauszug`),1500)} else showWelcome()});
 function setVer(n){$('#appVer').textContent=(n/100).toFixed(2)}
 setVer(VERSION_FALLBACK);
 $('#appVer').style.cursor='pointer';$('#appVer').title='Was ist neu?';$('#appVer').onclick=()=>showNews();
@@ -5534,6 +5560,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.91','Größerer Speicher','Deine Daten liegen jetzt in der Datenbank des Browsers (IndexedDB) statt im kleinen Zwischenspeicher, den sich alle Apps dieser Adresse teilen. Der Umzug passiert beim ersten Start automatisch. Auch der Stand vor dem letzten Wiederherstellen liegt jetzt dort.'],
   ['1.90','Rückblick: Posten anzeigen','Im Monats- und Jahresrückblick lassen sich die Bereiche unter „Mehr/Weniger als üblich“ bzw. „Gestiegen/Gesunken“ jetzt antippen – dann erscheinen die einzelnen Posten.'],
   ['1.89','Sperre mit Touch ID','Hilfe → App einrichten → Sperre: Der Finanz-Manager lässt sich jetzt mit Touch ID oder Face ID sperren – beim Öffnen und nach einer wählbaren Zeit im Hintergrund. Gilt pro Gerät.'],
   ['1.88','App weitergeben','Neu in der Hilfe: „Weitergeben“ – den Link zum Finanz-Manager per AirDrop, Mail oder Nachricht verschicken. Es geht nur der Link raus, keine Daten.'],
