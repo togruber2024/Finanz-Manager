@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 203; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 204; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4175,10 +4175,20 @@ const isManual=t=>!t.k&&t.src!=='bank'&&!t.fix;
 function manualCredits(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt<0&&isManual(t)&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
 function manualCash(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt>0&&isManual(t)&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
 const cashCovered=d=>!!(S.spendCash&&S.spendCash[d]);
+// 2.04: Kontoabgänge, die beim Import als Umbuchung galten (z. B. Dauerauftrag an eine Person mit gleichem Nachnamen),
+// zählen doch als Ausgabe, wenn es im Monat einen Posten mit genau diesem Betrag gibt
+function xMatched(ym){const out=[];const pool=new Map();for(const t of S.tx.filter(t=>t.ym===ym&&t.amt>0&&CATS.some(c=>c.k===t.cat))){const k=r2(t.amt).toFixed(2);pool.set(k,(pool.get(k)||0)+1)}
+  const nonX=new Map();for(const d of Object.keys(S.spendD||{}).filter(d=>d.startsWith(ym)))for(const k in S.spendD[d])if(!k.endsWith('x')){const a=(-(+k)).toFixed(2);nonX.set(a,(nonX.get(a)||0)+S.spendD[d][k])}
+  for(const [k,n] of nonX){if(pool.has(k))pool.set(k,Math.max(0,pool.get(k)-n))}
+  for(const d of Object.keys(S.spendD||{}).filter(d=>d.startsWith(ym)).sort())for(const k in S.spendD[d]){if(!k.endsWith('x'))continue;const a=r2(-(+k.slice(0,-1)));if(a<=0)continue;const kk=a.toFixed(2);
+    for(let i=0;i<S.spendD[d][k];i++){if((pool.get(kk)||0)>0){pool.set(kk,pool.get(kk)-1);out.push({d,amt:a})}}}
+  return out}
+function cashNotX(ym,X){const m=new Map();for(const x of X){const k=x.amt.toFixed(2);m.set(k,(m.get(k)||0)+1)}return manualCash(ym).filter(t=>{const k=r2(t.amt).toFixed(2);if(m.get(k)>0){m.set(k,m.get(k)-1);return false}return true})}
 function spendCurve(ym,upto){
   const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), out=[]; let run=0;
   const off={}; for(const t of manualCredits(ym)){const d=manDay(t);off[d]=(off[d]||0)+t.amt}
-  for(const t of manualCash(ym)){const d=manDay(t);if(cashCovered(d))off[d]=(off[d]||0)+t.amt}
+  const X=xMatched(ym);for(const t of cashNotX(ym,X)){const d=manDay(t);if(cashCovered(d))off[d]=(off[d]||0)+t.amt}
+  for(const x of X)off[x.d]=(off[x.d]||0)+x.amt;
   for(let d=1;d<=31;d++){
     const ds=ym+'-'+String(Math.min(d,n)).padStart(2,'0');
     if(upto&&ds>upto){out.push(null);continue}
@@ -4196,7 +4206,8 @@ function spendRecon(ym,upto){
     let dd=d,booked=false;for(let i=0;i<6&&!booked;i++,dd=nextDay(dd)){const x=S.spendD[dd];if(x&&x[a.toFixed(2)])booked=true}
     if(!booked)bank.push({d,amt:r2(-a),pend:true})}
   for(const t of manualCredits(ym)){const d=manDay(t);if(d<=upto)bank.push({d,amt:t.amt,man:true})}
-  for(const t of manualCash(ym)){const d=manDay(t);if(d<=upto&&cashCovered(d))bank.push({d,amt:t.amt,cash:true})}
+  const X=xMatched(ym);for(const x of X)if(x.d<=upto)bank.push({d:x.d,amt:x.amt});
+  for(const t of cashNotX(ym,X)){const d=manDay(t);if(d<=upto&&cashCovered(d))bank.push({d,amt:t.amt,cash:true})}
   const tx=S.tx.filter(t=>t.ym===ym&&CATS.some(c=>c.k===t.cat));
   const pool=new Map();for(const t of tx){const k=t.amt.toFixed(2);(pool.get(k)||pool.set(k,[]).get(k)).push(t)}
   const bOnly=[];for(const b of bank){const l=pool.get(b.amt.toFixed(2));if(l&&l.length)l.shift();else bOnly.push(b)}
@@ -5774,6 +5785,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.04','Daueraufträge an Familie zählen','Überweisungen, die der Import als Umbuchung erkannt hat (z. B. an eine Person mit gleichem Nachnamen), zählen in der Ausgabenkurve doch mit, wenn es im Monat einen Posten mit genau diesem Betrag gibt – z. B. Kindesunterhalt.'],
   ['2.03','„Was fehlt?“ findet Posten im Nachbarmonat','Steht ein Kontobetrag unter „Auf dem Konto, aber kein Posten“, zeigt das Fenster jetzt, ob ein Posten mit demselben Betrag im Monat davor oder danach liegt – mit Knopf zum Verschieben.'],
   ['2.02','Import: Gutschriften nicht erneut anbieten','Schon übernommene Gutschriften (z. B. Verkäufe) werden beim erneuten Import nicht mehr als fehlender Posten angeboten.'],
   ['2.01','Import: fehlende Posten zuverlässig erkennen','Korrektur zu 2.00: Aufgeteilte Posten („Teil von …“) wurden fälschlich als passender Posten gezählt, sodass fehlende Buchungen weiter übersprungen wurden.'],
