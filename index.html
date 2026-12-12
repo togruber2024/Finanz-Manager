@@ -1227,7 +1227,7 @@ details.pd-y summary{grid-template-columns:10px auto 1fr auto}
 .qtbl{width:100%;border-collapse:collapse;font-size:13px}.qtbl td,.qtbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.qtbl .num{text-align:right}
 @media(max-width:600px){.qtbl.qq th:nth-child(2),.qtbl.qq td:nth-child(2){display:none}.qtbl.qq input[name^=q]{width:84px!important}.qtbl.qq td:first-child{min-width:110px}}
 .dpr{display:flex;align-items:center;gap:10px;margin:16px 0 8px;flex-wrap:wrap}.dpr .chip{padding:4px 12px;font-size:13px}
-.grid.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.dpr-n{margin:6px 0 14px}.dpr-sep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px;flex-shrink:0}
+.grid.g5{grid-template-columns:repeat(5,minmax(0,1fr))}.dpr-n{margin:6px 0 14px}.dp-sh{margin:4px 0 8px}.dpr{border-top:1px solid var(--border);padding-top:16px;margin-top:22px!important}.dpr-sep{width:1px;align-self:stretch;background:var(--border);margin:2px 4px;flex-shrink:0}
 @media (max-width:700px){.grid.g5{grid-template-columns:1fr 1fr!important}.dpr .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.dpr .chip{flex-shrink:0}}
 @media (max-width:700px){
   .ph-pill.pp{flex-direction:column;align-items:stretch;justify-content:center;gap:4px;padding:0 12px}
@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 212; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 213; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3374,7 +3374,7 @@ function dpPosGain(p,st,en){
   const net=-sum(R.filter(r=>r.d>=st).map(r=>r.a));let v1=p.value;
   if(en&&en<'9999'){const sh1=R.reduce((s,r)=>s+(/SELL|CANCEL/.test(r.t)?-Math.abs(r.sh):r.sh),0);v1=0;if(sh1>1e-6){const lp=R.filter(r=>r.p).pop();if(!lp||(new Date(en)-new Date(lp.d))/864e5>62)return null;v1=sh1*lp.p}}
   return v1-v0-net}
-function dprBar(){const Y=dprYears();return `<div class="dpr"><span class="small muted">Zeitraum</span><div class="chips">${Object.keys(DPR_L).map(k=>`<button type="button" class="chip ${k===DPR?'on':''}" data-dpr="${k}">${k}</button>`).join('')}${Y.length?'<span class="dpr-sep"></span>'+Y.map(k=>`<button type="button" class="chip ${k===DPR?'on':''}" data-dpr="${k}">${k}</button>`).join(''):''}</div></div>`}
+function dprBar(){const Y=dprYears();return `<div class="dpr"><h3 class="tc-t" style="margin:0">Zeitraum</h3><div class="chips">${Object.keys(DPR_L).map(k=>`<button type="button" class="chip ${k===DPR?'on':''}" data-dpr="${k}">${k}</button>`).join('')}${Y.length?'<span class="dpr-sep"></span>'+Y.map(k=>`<button type="button" class="chip ${k===DPR?'on':''}" data-dpr="${k}">${k}</button>`).join(''):''}</div></div>`}
 // Käufe eines Monats (Klick auf eine Säule)
 let DPM=null;
 function dpMonthDlg(ym,B,ci){B=((S.trx&&S.trx.rows)||[]).filter(r=>r.t==='BUY');const MS=[...new Set(B.map(r=>r.d.slice(0,7)))].sort(),mi=MS.indexOf(ym);DPM={ym,ci,MS};const L=B.filter(r=>r.d.startsWith(ym)).sort((a,b)=>a.d<b.d?-1:1);if(!L.length)return;
@@ -3416,7 +3416,7 @@ function rDepot(){
   const hasFlow=trSeries().length>=3;const hasBuys=C&&S.trx.rows.some(r=>r.t==='BUY');const hasAvg=it.some(p=>(p.trCost??p.cost)&&p.qty);
   const RG=dpRange(),ST=dprStart(),EN=dprEnd(),GMISS=DPR==='Max'?[]:it.filter(p=>dpPosGain(p,ST,EN)==null),sg=v=>(v>=0?'+':'−')+fmt0(Math.abs(v));
   $('#wDepotBody').innerHTML=`<p class="desc">${src}</p>
-   <div class="grid g4 kpis dp-k">${kpi('Depotwert',fmt0(val),it.length+' Positionen')}${kpi('Kursgewinn',(g>=0?'+':'')+fmt0(g),cost?(g>=0?'+':'')+pct(g/cost,1):'')}${kpi('Investiert',fmt0(cost),'Einstand aller Positionen')}${(()=>{const E=Object.entries(cls).sort((a,b)=>b[1]-a[1]);return kpi('Anlageklassen',E[0][0]+' '+pct(E[0][1]/clsT,0),E.slice(1).map(([k,v])=>k+' '+pct(v/clsT,0)).join(' · '))})()}</div>
+   <h3 class="tc-t dp-sh">Stand heute <span class="small muted" style="font-weight:400">ändert sich nicht mit dem Zeitraum</span></h3><div class="grid g4 kpis dp-k">${kpi('Depotwert',fmt0(val),it.length+' Positionen')}${kpi('Kursgewinn',(g>=0?'+':'')+fmt0(g),cost?(g>=0?'+':'')+pct(g/cost,1):'')}${kpi('Investiert',fmt0(cost),'Einstand aller Positionen')}${(()=>{const E=Object.entries(cls).sort((a,b)=>b[1]-a[1]);return kpi('Anlageklassen',E[0][0]+' '+pct(E[0][1]/clsT,0),E.slice(1).map(([k,v])=>k+' '+pct(v/clsT,0)).join(' · '))})()}</div>
    ${dprBar()}${!RG&&DPR!=='Max'?`<p class="small muted dpr-n">Für ${dprL()} fehlen Kontostände von Trade Republic (mindestens zwei) – Kennzahlen gibt es erst ab dem ersten erfassten Stand. Gewinn je Position und Käufe stammen aus den Buchungen.</p>`:''}${RG?`<div class="grid g5 kpis dp-rk">${RG.all?kpi('Wert',fmt0(RG.b.v),'Depot + Cash'):kpi('Wertänderung',sg(RG.b.v-RG.a.v),dprL())}${kpi(RG.all?'Eingezahlt':'davon Einzahlungen',sg(RG.ein),'netto')}${kpi('Ertrag',sg(RG.ert),RG.all?'Wert − Einzahlungen':'Kurse, Zinsen, Dividenden')}${kpi('IZF p. a.',RG.izf==null?'–':(RG.izf>=0?'+':'')+pct(RG.izf,1),RG.izf==null?'erst ab 1 Jahr':'tatsächliche Rendite')}${kpi('TWROR',(RG.tw>=0?'+':'')+pct(RG.tw,1),RG.twpa!=null?(RG.twpa>=0?'+':'')+pct(RG.twpa,1)+' p. a.':'im Zeitraum')}</div>
    <p class="small muted dpr-n">${new Date(RG.a.date).toLocaleDateString('de-DE')} bis ${new Date(RG.b.date).toLocaleDateString('de-DE')}${RG.b.now?' (heutige Kurse)':''} · Trade Republic Depot + Cash${DPR==='1M'?' · aus Monatsständen, kein Tagesverlauf':''}</p>`:''}
    <div class="grid g2 dp-g">
@@ -5803,6 +5803,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.13','Depot: „Stand heute“ und „Zeitraum“ getrennt','Die obere Kachelreihe heißt jetzt „Stand heute“ – sie ändert sich nicht mit dem Zeitraum. Darunter, abgetrennt, die Zeitraum-Auswahl mit den Kennzahlen für den gewählten Zeitraum bzw. das Jahr.'],
   ['2.12','Depot: Zeitraum-Leiste bleibt','Die Zeitraum-Auswahl verschwand bei Jahren ohne Trade-Republic-Kontostände (z. B. 2022). Sie bleibt jetzt stehen, dazu ein Hinweis, warum die Kennzahlen fehlen.'],
   ['2.11','Depot: einzelne Jahre','Bei „Zeitraum“ im Depot gibt es neben 1M … Max jetzt auch die einzelnen Jahre (2026, 2025, 2024 …). Kennzahlen, Gewinn je Position, Eingezahlt und Wert sowie die Käufe beziehen sich dann genau auf dieses Kalenderjahr.'],
   ['2.10','Monatsfenster wie im Diagramm','Oben stehen jetzt dieselben Blöcke wie im Diagramm – Fixkosten, Lebensmittel … und „Weitere“ – mit derselben Summe. Antippen zeigt die Posten; bei „Weitere“ steht dabei, aus welcher Gruppe sie stammen.'],
