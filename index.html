@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 202; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 203; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4201,7 +4201,10 @@ function spendRecon(ym,upto){
   const pool=new Map();for(const t of tx){const k=t.amt.toFixed(2);(pool.get(k)||pool.set(k,[]).get(k)).push(t)}
   const bOnly=[];for(const b of bank){const l=pool.get(b.amt.toFixed(2));if(l&&l.length)l.shift();else bOnly.push(b)}
   const tOnly=[...pool.values()].flat();
-  return {txSum:r2(sum(tx.map(t=>t.amt))),bOnly,tOnly};
+  // 2.03: Kontobetrag ohne Posten im Monat – liegt ein Posten mit demselben Betrag im Monat davor/danach?
+  const other=new Map(),usedO=new Set();
+  for(const b of bOnly){if(b.man||b.cash)continue;const o=S.tx.find(t=>t.ym!==ym&&Math.abs(ymDiff(t.ym,ym))<=1&&!usedO.has(t.id)&&Math.abs(r2(t.amt))===Math.abs(r2(b.amt))&&CATS.some(c=>c.k===t.cat));if(o){usedO.add(o.id);other.set(b,o)}}
+  return {txSum:r2(sum(tx.map(t=>t.amt))),bOnly,tOnly,other};
 }
 function showRecon(ym,upto){
   const R=spendRecon(ym,upto);
@@ -4210,11 +4213,14 @@ function showRecon(ym,upto){
     <p class="desc mb">Die Karte „Ausgaben im Monat“ zählt, was laut Kontoauszug bis zum ${dmy(upto)} abgegangen ist. Die Kachel „Ausgaben“ oben zählt die Posten, die im Monat erfasst sind. Abgeglichen wird nach Betrag.</p>
     <h3 style="margin:12px 0 6px">Auf dem Konto, aber kein Posten <span class="muted small">${fmt(sum(R.bOnly.map(b=>b.amt)))}</span></h3>
     <p class="small muted" style="margin:0 0 6px">z. B. Bargeld-Abhebungen (werden beim Import übersprungen), vorgemerkte Buchungen oder ein Import, der noch nicht übernommen wurde</p>
-    <div style="max-height:30vh;overflow:auto">${li(R.bOnly,b=>`<tr><td>${dmy(b.d)}</td><td class="num">${fmt(b.amt)}</td><td class="small muted">${b.pend?'vorgemerkt':b.man?'Gutschrift von Hand':b.amt<0?'Gutschrift':''}</td></tr>`)}</div>
+    <div style="max-height:30vh;overflow:auto">${li(R.bOnly,b=>{const o=R.other.get(b);return `<tr><td>${dmy(b.d)}</td><td class="num">${fmt(b.amt)}</td><td class="small muted">${o?`Posten liegt im ${ymLong(o.ym)}: „${esc(o.desc)}“ <button type="button" class="btn sm" data-mv="${o.id}" data-d="${b.d}">in ${MNL[+ym.slice(5)-1]} verschieben</button>`:b.pend?'vorgemerkt':b.man?'Gutschrift von Hand':b.amt<0?'Gutschrift':''}</td></tr>`})}</div>
     <h3 style="margin:14px 0 6px">Posten, aber nicht (bis ${dmy(upto)}) auf dem Konto <span class="muted small">${fmt(sum(R.tOnly.map(t=>t.amt)))}</span></h3>
     <p class="small muted" style="margin:0 0 6px">z. B. bar bezahlt, von einem anderen Konto, von Hand mit anderem Betrag erfasst oder nach dem letzten importierten Tag gebucht</p>
     <div style="max-height:30vh;overflow:auto">${li(R.tOnly,t=>`<tr><td>${t.d?dmy(t.d):'–'}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="num">${fmt(t.amt)}</td></tr>`)}</div>`,[['Schließen','primary']]);
-  $('#dlg').style.maxWidth='640px';
+  $('#dlg').style.maxWidth='760px';
+  $('#dlgForm').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;const t=S.tx.find(x=>x.id===b.dataset.mv);if(!t)return;
+    const old=t.ym;t.ym=ym;if(b.dataset.d)t.d=b.dataset.d;S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
+    save();render();toast(`„${t.desc}“ von ${ymLong(old)} in ${ymLong(ym)} verschoben`);showRecon(ym,upto)};
 }
 // Ø der Vormonate (Kontoauszug-Tagessummen) bis zu einem Tag – wie in der Karte „Ausgaben im Monat“
 function spendAvgTo(ym,day){const keys=Object.keys(S.spend||{});if(!keys.length)return null;
@@ -5768,6 +5774,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.03','„Was fehlt?“ findet Posten im Nachbarmonat','Steht ein Kontobetrag unter „Auf dem Konto, aber kein Posten“, zeigt das Fenster jetzt, ob ein Posten mit demselben Betrag im Monat davor oder danach liegt – mit Knopf zum Verschieben.'],
   ['2.02','Import: Gutschriften nicht erneut anbieten','Schon übernommene Gutschriften (z. B. Verkäufe) werden beim erneuten Import nicht mehr als fehlender Posten angeboten.'],
   ['2.01','Import: fehlende Posten zuverlässig erkennen','Korrektur zu 2.00: Aufgeteilte Posten („Teil von …“) wurden fälschlich als passender Posten gezählt, sodass fehlende Buchungen weiter übersprungen wurden.'],
   ['2.00','Fehlende Posten beim Import wiederherstellen','Wurde eine Kontobuchung schon einmal übernommen, der Posten ist aber nicht mehr da (z. B. gelöscht oder durch ein Wiederherstellen verloren), bietet der Import sie jetzt wieder zum Übernehmen an – statt sie als „schon importiert“ zu überspringen.'],
