@@ -4122,7 +4122,9 @@ function spendUpdate(anchors,rows){
   for(const a of anchors){
     if(!a.list||!a.list.length) continue;
     const ds=a.list.map(b=>effDate(b)).sort(); const day={};
-    for(let d=ds[0],i=0;d<=ds[ds.length-1]&&i<400;d=nextDay(d),i++) day[d]={};
+    // 1.96: Der Auszug/Export gilt bis zum Tag seines Kontostands („Kontostand vom …“) – Tage ohne Buchung bis dahin zählen als 0 €, damit die Kurve bis heute reicht
+    let end=ds[ds.length-1];const tdy=isoDay(new Date());if(a.c&&a.c>end&&a.c<=tdy&&ymDiff(a.c.slice(0,7),end.slice(0,7))<=1)end=a.c;
+    for(let d=ds[0],i=0;d<=end&&i<400;d=nextDay(d),i++) day[d]={};
     for(const b of a.list){const k=b.amt.toFixed(2)+(excl(kind.get(bk(b)))?'x':''),d=effDate(b);(day[d]=day[d]||{})[k]=(day[d][k]||0)+1}
     for(const d in day){
       const cur=S.spendD[d]||(S.spendD[d]={}); if(S.spend[d]==null)n++;
@@ -5743,6 +5745,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.96','Ausgabenkurve bis zum Export-Tag','Die Kurve „Ausgaben im Monat“ reicht jetzt bis zum Tag, an dem der Kontoauszug bzw. die CSV-Datei erstellt wurde – auch wenn an den letzten Tagen nichts vom Konto abgegangen ist.'],
   ['1.96','App-Symbol: Haken ohne Ring','Der orange €-Knopf im App-Symbol hat keinen weißen Ring mehr, ist etwas kleiner und dunkler – wie bei allen Manager-Apps. Damit das Dock das neue Symbol zeigt, die App einmal entfernen und neu hinzufügen.'],
   ['1.95','Backup-Fenster im Dunkelmodus','Das gewählte Dateiformat (z. B. „HTML“) ist im Dunkelmodus wieder lesbar.'],
   ['1.94','Neues App-Symbol','Das App-Symbol passt jetzt zu Classroom- und Nachschreib-Manager: gleicher Blauverlauf, weiße Balken und das € im orangen Knopf oben rechts.'],
