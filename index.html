@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 209; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 210; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5357,21 +5357,23 @@ function showPeriodDetail(yms){
     ${one?'':`<p class="small muted" style="margin:0">${M.length} Monate · Ø Ausgaben ${fmt0(exp/M.length)} pro Monat</p>`}
     <h3 class="md-h">Einnahmen</h3><table class="md-t">${incRows}<tr class="tot"><td>Summe</td><td class="num">${fmt(inc)}</td></tr></table>
     ${m.note?`<p class="small muted" style="margin:6px 0 0">Notiz: ${esc(m.note)}</p>`:''}${ev.length?`<p class="small muted" style="margin:6px 0 0">${ev.map(e=>'• '+esc(e.text)+(e.amt!=null?' ('+fmt(e.amt)+')':'')).join('<br>')}</p>`:''}
-    <h3 class="md-h">Ausgaben nach Gruppe <span class="small muted" style="font-weight:400">– antippen für die einzelnen Posten</span></h3>${(()=>{const fx=s(o=>o.fix||0);return fx>=0.5?`<table class="md-t md-click" style="margin-bottom:8px"><tr data-dcp="__fix|${yms.join(',')}"><td><i class="sw" style="background:${css('--s1')}"></i> <b>davon Fixkosten (Verträge)</b><div class="small muted">wie im Diagramm – steckt in den Gruppen unten mit drin (Merkmal F)</div></td><td class="num"><b>${fmt(fx)}</b> <span class="md-go">›</span></td></tr></table>`:''})()}<table class="md-t md-click">${cats.map(([c,v])=>`<tr data-dcp="${c.k}|${yms.join(',')}"><td><i class="sw" style="background:${catColor(c.k)}"></i> ${c.n}</td><td class="num">${fmt(v)} <span class="md-go">›</span></td></tr>`).join('')}</table>
+    <h3 class="md-h">Ausgaben <span class="small muted" style="font-weight:400">– antippen für die einzelnen Posten</span></h3>${(()=>{const rows=SERIES.map(x=>[x,s(o=>o.ser[x.k]||0)]).filter(x=>Math.abs(x[1])>=0.5);if(!rows.length)return '';const wn=CATS.filter(c=>!SERVAR.includes(c.k)).map(c=>c.n.split(' & ')[0]).join(', ');
+      return `<div class="small muted" style="margin:2px 0 4px">So wie im Diagramm (Summe = Ausgaben):</div><table class="md-t md-click" style="margin-bottom:6px">${rows.map(([x,v])=>`<tr data-dcp="__ser:${x.k}|${yms.join(',')}"><td><i class="sw" style="background:${css(x.c)}"></i> ${x.n}${x.k==='fixc'?'<div class="small muted">alle Verträge (Merkmal F), egal welche Gruppe</div>':x.k==='weitere'?`<div class="small muted">ohne Vertrag: ${wn}</div>`:''}</td><td class="num">${fmt(v)} <span class="md-go">›</span></td></tr>`).join('')}</table><div class="small muted" style="margin:10px 0 4px">Nach Gruppe (Verträge stecken hier in ihrer Gruppe):</div>`})()}<table class="md-t md-click">${cats.map(([c,v])=>`<tr data-dcp="${c.k}|${yms.join(',')}"><td><i class="sw" style="background:${catColor(c.k)}"></i> ${c.n}</td><td class="num">${fmt(v)} <span class="md-go">›</span></td></tr>`).join('')}</table>
     <h3 class="md-h">Größte Posten</h3><table class="md-t md-click">${big.map(t=>`<tr data-dmer="${esc(t.desc||'')}"><td>${esc(t.desc||'–')} <span class="small muted">${CATN[t.cat]}${one?'':' · '+ymLabel(t.ym)}</span></td><td class="num">${fmt(t.amt)} <span class="md-go">›</span></td></tr>`).join('')}</table>`,
     one?[...(slip?[['Gehaltsmitteilung','',()=>{show('pay');setTimeout(()=>showSlip(ym),150)}]]:[]),['Ganzen Monat ansehen','primary',()=>{CUR_M=ym;show('month')}]]:[]);
   $('#dlg').style.maxWidth='620px'; suppressTips(); setTimeout(suppressTips,60); setTimeout(suppressTips,400);
 }
+const SVAR_ONE=k=>SERVAR.includes(k)?k:'';
 function showCatDetail(ym,k){showCatPeriod(k,[ym])}
 function showCatPeriod(k,yms){
-  const set=new Set(yms), one=yms.length===1, FX=k==='__fix';
-  const L=S.tx.filter(t=>set.has(t.ym)&&(FX?t.fix&&CATN[t.cat]&&!XCATS.some(x=>x.k===t.cat):t.cat===k)).sort((a,b)=>(b.ym.localeCompare(a.ym))||(b.d||'').localeCompare(a.d||'')||b.amt-a.amt), tot=sum(L.map(t=>t.amt));
-  const A=agg(), base=A.list.filter(o=>o.complete&&o.ym<yms[0]).slice(-12), av=base.length?avg(base.map(o=>FX?(o.fix||0):(o.cats[k]||0))):null;
+  if(k==='__fix')k='__ser:fixc';const set=new Set(yms), one=yms.length===1, SK=k.startsWith('__ser:')?k.slice(6):null, FX=!!SK, SER=SK&&SERIES.find(x=>x.k===SK);
+  const L=S.tx.filter(t=>set.has(t.ym)&&(FX?CATN[t.cat]&&!XCATS.some(x=>x.k===t.cat)&&serOf(t)===SK:t.cat===k)).sort((a,b)=>(b.ym.localeCompare(a.ym))||(b.d||'').localeCompare(a.d||'')||b.amt-a.amt), tot=sum(L.map(t=>t.amt));
+  const A=agg(), base=A.list.filter(o=>o.complete&&o.ym<yms[0]).slice(-12), av=base.length?avg(base.map(o=>FX?(o.ser[SK]||0):(o.cats[k]||0))):null;
   const shown=L.slice(0,200);
-  openDlg(`<h2><i class="sw" style="background:${FX?css('--s1'):catColor(k)};width:12px;height:12px;border-radius:4px;display:inline-block"></i> ${FX?'Fixkosten (Verträge)':CATN[k]} · ${periodLabel(yms)}</h2>
+  openDlg(`<h2><i class="sw" style="background:${FX?css(SER.c):catColor(k)};width:12px;height:12px;border-radius:4px;display:inline-block"></i> ${FX?SER.n:CATN[k]} · ${periodLabel(yms)}</h2>
     <p class="desc" style="text-align:left">${L.length} Posten · <b>${fmt(tot)}</b>${one?(av!=null?` · Ø der 12 Monate davor ${fmt(av)}`:''):` · Ø ${fmt(tot/yms.length)} pro Monat`}</p>
-    <table class="md-t md-click">${shown.map(t=>`<tr data-dmer="${esc(t.desc||'')}"><td class="small muted" style="white-space:nowrap;width:${one?52:84}px">${t.d?dmy(t.d)+(one?'':t.ym.slice(2,4)):ymLabel(t.ym)}</td><td>${esc(t.desc||'–')}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>` <span class="fl on mini" title="${n}">${l}</span>`).join('')}${t.link?' <span class="fl on mini lk" title="mit Erstattung verknüpft">↔</span>':''}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>${L.length>200?'<p class="small muted">… nur die neuesten 200</p>':''}`,
-    one?[['‹ '+ymLong(yms[0]),'',()=>showMonthDetail(yms[0])],['Im Monat bearbeiten','primary',()=>{CUR_M=yms[0];if(!FX)MFILT=k;show('month')}]]:[['In der Suche öffnen','primary',()=>{show('search');$('#sQ').value='';$('#sFlag').value='';$('#sCat').value=FX?'':k;if(FX)$('#sFlag').value='fix';rSearch()}]]);
+    <table class="md-t md-click">${shown.map(t=>`<tr data-dmer="${esc(t.desc||'')}"><td class="small muted" style="white-space:nowrap;width:${one?52:84}px">${t.d?dmy(t.d)+(one?'':t.ym.slice(2,4)):ymLabel(t.ym)}</td><td>${esc(t.desc||'–')}${FX&&SK!=='fixc'?` <span class="small muted">${CATN[t.cat]}</span>`:''}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>` <span class="fl on mini" title="${n}">${l}</span>`).join('')}${t.link?' <span class="fl on mini lk" title="mit Erstattung verknüpft">↔</span>':''}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>${L.length>200?'<p class="small muted">… nur die neuesten 200</p>':''}`,
+    one?[['‹ '+ymLong(yms[0]),'',()=>showMonthDetail(yms[0])],['Im Monat bearbeiten','primary',()=>{CUR_M=yms[0];if(!FX)MFILT=k;show('month')}]]:[['In der Suche öffnen','primary',()=>{show('search');$('#sQ').value='';$('#sFlag').value='';$('#sCat').value=FX?(SVAR_ONE(SK)):k;if(SK==='fixc')$('#sFlag').value='fix';rSearch()}]]);
   $('#dlg').style.maxWidth='640px'; suppressTips();
 }
 // Händler- bzw. Vertragsprofil
@@ -5796,6 +5798,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.10','Monatsfenster wie im Diagramm','Oben stehen jetzt dieselben Blöcke wie im Diagramm – Fixkosten, Lebensmittel … und „Weitere“ – mit derselben Summe. Antippen zeigt die Posten; bei „Weitere“ steht dabei, aus welcher Gruppe sie stammen.'],
   ['2.09','Fixkosten im Monatsfenster','Das Monatsfenster aus den Diagrammen zeigt jetzt oben „davon Fixkosten (Verträge)“ – wie der blaue Teil im Diagramm. Antippen listet alle Verträge des Monats.'],
   ['2.08','Laufender Monat in den Diagrammen','Unter „Letzte 12 Monate“, im laufenden Jahr und bei „Alles“ zeigen „Ausgaben & Einnahmen“ und „Ersparnis pro Monat“ den laufenden Monat jetzt blasser mit an. In die Kacheln oben fließt er weiterhin nicht ein.'],
   ['2.07','Ausgabenkurve und „Was fehlt?“ korrigiert','Ältere importierte Posten wurden als Barzahlung von Hand gewertet und dadurch doppelt gezählt. Außerdem schließt das ✕ die Fenster wieder.'],
