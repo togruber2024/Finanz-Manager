@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 200; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 201; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2355,7 +2355,7 @@ function dedupeRows(rows){
     const h=r.b.date+'|'+r.b.amt.toFixed(2);
     if(imp.has(h)){
       // 2.00: schon einmal übernommen – gibt es den Posten noch? Sonst (z. B. gelöscht oder durch Wiederherstellen verloren) erneut anbieten
-      const want=r2(-r.b.amt), ex=S.tx.find(t=>!used.has(t.id)&&Math.abs(ymDiff(t.ym,r.ym))<=1&&(r2(t.amt)===want||(t.part&&t.desc&&/Teil von/.test(t.desc))));
+      const want=r2(-r.b.amt), ex=S.tx.find(t=>!used.has(t.id)&&Math.abs(ymDiff(t.ym,r.ym))<=1&&r2(t.amt)===want);
       if(ex||r.kind==='transfer'||r.kind==='cash'||r.kind==='salary'){if(ex)used.add(ex.id);r.kind='done';r.act=false;r.note='Diese Buchung wurde bereits übernommen';continue}
       r.kind='check';r.act=true;r.note='War schon einmal übernommen, der Posten fehlt aber – wird wieder angelegt';continue}
     if(r.kind==='transfer'||r.kind==='cash'||r.kind==='salary') continue;
@@ -5768,6 +5768,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.01','Import: fehlende Posten zuverlässig erkennen','Korrektur zu 2.00: Aufgeteilte Posten („Teil von …“) wurden fälschlich als passender Posten gezählt, sodass fehlende Buchungen weiter übersprungen wurden.'],
   ['2.00','Fehlende Posten beim Import wiederherstellen','Wurde eine Kontobuchung schon einmal übernommen, der Posten ist aber nicht mehr da (z. B. gelöscht oder durch ein Wiederherstellen verloren), bietet der Import sie jetzt wieder zum Übernehmen an – statt sie als „schon importiert“ zu überspringen.'],
   ['1.99','Doppelte Kontobuchungen in der Ausgabenkurve','Liest du einen neueren Kontoauszug oder CSV-Export ein, ersetzt er die Tage in seinem Zeitraum vollständig. Buchungen, die ein älterer Import unter einem anderen Tag gespeichert hatte (z. B. als sie noch vorgemerkt waren), zählen dadurch nicht mehr doppelt.'],
   ['1.98','Ausgabenkurve korrigiert','In 1.97 wurden auch Kontobuchungen ohne gelernten Händler als Barzahlung mitgezählt – die Kurve war dadurch zu hoch. Jetzt zählen nur echte Handeinträge.'],
