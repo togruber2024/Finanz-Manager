@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 204; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 205; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2355,7 +2355,7 @@ function dedupeRows(rows){
     const h=r.b.date+'|'+r.b.amt.toFixed(2);
     if(imp.has(h)){
       // 2.00: schon einmal übernommen – gibt es den Posten noch? Sonst (z. B. gelöscht oder durch Wiederherstellen verloren) erneut anbieten
-      const want=r2(-r.b.amt), ex=S.tx.find(t=>!used.has(t.id)&&Math.abs(ymDiff(t.ym,r.ym))<=1&&Math.abs(r2(t.amt))===Math.abs(want));
+      const want=r2(-r.b.amt), ed=effDate(r.b), ex=S.tx.find(t=>!used.has(t.id)&&Math.abs(r2(t.amt))===Math.abs(want)&&(t.d?Math.abs(new Date(t.d)-new Date(ed))<=8*864e5:t.ym===r.ym));
       if(ex||r.b.amt>0||r.kind==='transfer'||r.kind==='cash'||r.kind==='salary'||r.kind==='sale'){if(ex)used.add(ex.id);r.kind='done';r.act=false;r.note='Diese Buchung wurde bereits übernommen';continue}
       r.kind='check';r.act=true;r.note='War schon einmal übernommen, der Posten fehlt aber – wird wieder angelegt';continue}
     if(r.kind==='transfer'||r.kind==='cash'||r.kind==='salary') continue;
@@ -4214,7 +4214,7 @@ function spendRecon(ym,upto){
   const tOnly=[...pool.values()].flat();
   // 2.03: Kontobetrag ohne Posten im Monat – liegt ein Posten mit demselben Betrag im Monat davor/danach?
   const other=new Map(),usedO=new Set();
-  for(const b of bOnly){if(b.man||b.cash)continue;const o=S.tx.find(t=>t.ym!==ym&&Math.abs(ymDiff(t.ym,ym))<=1&&!usedO.has(t.id)&&Math.abs(r2(t.amt))===Math.abs(r2(b.amt))&&CATS.some(c=>c.k===t.cat));if(o){usedO.add(o.id);other.set(b,o)}}
+  for(const b of bOnly){if(b.man||b.cash)continue;const o=S.tx.find(t=>t.ym!==ym&&t.d&&Math.abs(new Date(t.d)-new Date(b.d))<=8*864e5&&!usedO.has(t.id)&&Math.abs(r2(t.amt))===Math.abs(r2(b.amt))&&CATS.some(c=>c.k===t.cat));if(o){usedO.add(o.id);other.set(b,o)}}
   return {txSum:r2(sum(tx.map(t=>t.amt))),bOnly,tOnly,other};
 }
 function showRecon(ym,upto){
@@ -5785,6 +5785,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.05','Gleiche Beträge nicht verwechseln','Beim Import und in „Was fehlt?“ zählt ein Posten nur noch als passend, wenn Betrag und Datum (höchstens eine Woche auseinander) stimmen. Häufige Beträge wie beim Bäcker werden so nicht mehr mit einem Einkauf aus einem anderen Monat verwechselt.'],
   ['2.04','Daueraufträge an Familie zählen','Überweisungen, die der Import als Umbuchung erkannt hat (z. B. an eine Person mit gleichem Nachnamen), zählen in der Ausgabenkurve doch mit, wenn es im Monat einen Posten mit genau diesem Betrag gibt – z. B. Kindesunterhalt.'],
   ['2.03','„Was fehlt?“ findet Posten im Nachbarmonat','Steht ein Kontobetrag unter „Auf dem Konto, aber kein Posten“, zeigt das Fenster jetzt, ob ein Posten mit demselben Betrag im Monat davor oder danach liegt – mit Knopf zum Verschieben.'],
   ['2.02','Import: Gutschriften nicht erneut anbieten','Schon übernommene Gutschriften (z. B. Verkäufe) werden beim erneuten Import nicht mehr als fehlender Posten angeboten.'],
