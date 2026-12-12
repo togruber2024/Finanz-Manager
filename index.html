@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 207; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 208; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1978,6 +1978,8 @@ function agg(){
   AGG={months,list,years}; return AGG;
 }
 function curMonth(){const L=agg().list;return L.find(o=>o.ym===NOW_YM&&(o.inc||o.exp))||L.filter(o=>o.inc||o.exp).pop()}
+function fadeCol(c,a=.38){c=String(c).trim();let m=c.match(/^#([0-9a-f]{3,8})$/i);if(m){let h=m[1];if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h.slice(0,6),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+  m=c.match(/^rgba?\(([^)]+)\)/);if(m){const p=m[1].split(/[ ,\/]+/).filter(Boolean);return `rgba(${p[0]},${p[1]},${p[2]},${a})`}return c}
 function monthsIn(range){
   const L=agg().list.filter(o=>o.complete);
   if(range==='cur'){const c=curMonth();return c?[c]:[]}
@@ -2139,7 +2141,7 @@ function rOverview(){
   const CUR=OV_RANGE==='cur';
   const ms=monthsIn(OV_RANGE);
   const inc0=agg().list.filter(o=>!o.complete&&(o.inc||o.exp)).map(o=>ymLong(o.ym));
-  $('#ovNote').textContent=CUR?(ms[0]?ymLong(ms[0].ym)+(ms[0].complete?'':' – läuft noch'):''):(inc0.length?('Laufend bzw. unvollständig, daher nicht mitgezählt: '+inc0.join(', ')+'.'):'');
+  $('#ovNote').textContent=CUR?(ms[0]?ymLong(ms[0].ym)+(ms[0].complete?'':' – läuft noch'):''):(inc0.length?('Laufend bzw. unvollständig, daher in den Summen nicht mitgezählt (in den Diagrammen blass): '+inc0.join(', ')+'.'):'');
   $('#ovGiro').style.display=CUR?'':'none';
   $('#ovRecent').style.display=CUR?'':'none';
   $('.ovpair').style.display=CUR?'':'none';
@@ -2160,16 +2162,19 @@ function rOverview(){
     kpi('Ersparnis · Sparquote',fmt0(sv),`Sparquote <b>${pct(inc?sv/inc:0)}</b> · Ø ${fmt0(ms.length?sv/ms.length:0)}/Monat`)+
     (lastW?kpi('Nettovermögen',fmt0(lastW.total),`Stand ${new Date(lastW.date).toLocaleDateString('de-DE')} · `+(w12?deltaTxt(lastW.total,w12.total,true,'in 12 Monaten'):'')):kpi('Nettovermögen','–','noch kein Kontostand erfasst'));
   $('#lgSer').innerHTML=legendHtml([...SERIES.map(s=>[s.n,css(s.c)]),['Einnahmen',css('--ink')]]);
-  const msC=CUR?[...last12.filter(o=>!ms[0]||o.ym!==ms[0].ym),...ms]:ms;
-  const labels=msC.map(o=>ymLabel(o.ym));
+  // 2.08: laufender Monat in den Diagrammen blasser mit anzeigen (Kacheln zählen ihn weiter nicht mit)
+  const runO=!CUR?agg().list.find(o=>!o.complete&&o.ym===NOW_YM&&(o.inc||o.exp)&&(OV_RANGE==='12'||OV_RANGE==='all'||OV_RANGE===NOW_YM.slice(0,4))):null;
+  const msC=CUR?[...last12.filter(o=>!ms[0]||o.ym!==ms[0].ym),...ms]:runO?[...ms,runO]:ms;
+  const fadeC=(c,o)=>o===runO?fadeCol(c):c;
+  const labels=msC.map(o=>ymLabel(o.ym)+(o===runO?' (läuft)':''));
   chart('cOvStack',{type:'bar',data:{labels,datasets:[
-    {type:'line',label:'Einnahmen',data:msC.map(o=>o.inc),borderColor:css('--ink'),backgroundColor:css('--ink'),borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.2,order:0},
-    ...SERIES.map(s=>({label:s.n,data:msC.map(o=>Math.max(0,o.ser[s.k])),backgroundColor:css(s.c),...stackStyle,stack:'s'}))]},
+    {type:'line',label:'Einnahmen',data:msC.map(o=>o.inc),borderColor:css('--ink'),backgroundColor:css('--ink'),borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.2,order:0,segment:{borderDash:c=>runO&&c.p1DataIndex===msC.length-1?[4,4]:undefined,borderColor:c=>runO&&c.p1DataIndex===msC.length-1?fadeCol(css('--ink')):undefined}},
+    ...SERIES.map(s=>({label:s.n,data:msC.map(o=>Math.max(0,o.ser[s.k])),backgroundColor:msC.map(o=>fadeC(css(s.c),o)),...stackStyle,stack:'s'}))]},
     options:{...stackedOpts(items=>{const o=msC[items[0].dataIndex];const ev=eventsFor(o.ym).map(e=>'• '+e.text+(e.amt!=null?' ('+fmt(e.amt)+')':''));return ['Ausgaben gesamt: '+fmt(o.exp),'Ersparnis: '+fmt(o.save),...ev,'› Hier tippen für Details']}),onClick:(e,els,c)=>monthChartClick(e,c,i=>msC[i].ym),onHover:(e,els)=>{e.native&&(e.native.target.style.cursor=els.length?'pointer':'')}}});
   const all=agg().list.filter(o=>o.complete); const roll=rolling(all.map(o=>o.save)); const rollMap=Object.fromEntries(all.map((o,i)=>[o.ym,roll[i]]));
   chart('cOvSave',{type:'bar',data:{labels,datasets:[
     {type:'line',label:'Ø 12 Monate',data:msC.map(o=>rollMap[o.ym]),borderColor:css('--ink'),borderWidth:2,pointRadius:0,tension:.25,order:0},
-    {label:'Ersparnis',data:msC.map(o=>o.save),backgroundColor:msC.map(o=>o.save>=0?css('--pos'):css('--neg')),...barStyle,borderSkipped:false}]},
+    {label:'Ersparnis',data:msC.map(o=>o.save),backgroundColor:msC.map(o=>fadeC(o.save>=0?css('--pos'):css('--neg'),o)),...barStyle,borderSkipped:false}]},
     options:{...baseOpts({plugins:tipFooter(items=>{const o=msC[items[0].dataIndex];return ['Sparquote: '+pct(o.inc?o.save/o.inc:0),...eventsFor(o.ym).map(e=>'• '+e.text),'› Hier tippen für Details']})}),onClick:(e,els,c)=>monthChartClick(e,c,i=>msC[i].ym),onHover:(e,els)=>{e.native&&(e.native.target.style.cursor=els.length?'pointer':'')}}});
   const rows=CATS.map(c=>[c,sum(ms.map(o=>o.cats[c.k]))]).sort((a,b)=>b[1]-a[1]);
   const tot=sum(rows.map(r=>r[1])); const mx=Math.max(1,...rows.map(r=>r[1]));
@@ -5791,6 +5796,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.08','Laufender Monat in den Diagrammen','Unter „Letzte 12 Monate“, im laufenden Jahr und bei „Alles“ zeigen „Ausgaben & Einnahmen“ und „Ersparnis pro Monat“ den laufenden Monat jetzt blasser mit an. In die Kacheln oben fließt er weiterhin nicht ein.'],
   ['2.07','Ausgabenkurve und „Was fehlt?“ korrigiert','Ältere importierte Posten wurden als Barzahlung von Hand gewertet und dadurch doppelt gezählt. Außerdem schließt das ✕ die Fenster wieder.'],
   ['2.06','Kontoimport: Tage nicht mehr teilweise überschreiben','Ein neuerer Export ersetzt nur noch die Tage ab seinem ersten Buchungstag. Vorher konnte ein kürzerer Export einen Tag mit Kartenzahlungen vom Vortag überschreiben und dabei andere Buchungen dieses Tages (z. B. einen Dauerauftrag) verlieren. „Was fehlt?“ zeigt außerdem genauer, wo ein passender Posten liegt.'],
   ['2.05','Gleiche Beträge nicht verwechseln','Beim Import und in „Was fehlt?“ zählt ein Posten nur noch als passend, wenn Betrag und Datum (höchstens eine Woche auseinander) stimmen. Häufige Beträge wie beim Bäcker werden so nicht mehr mit einem Einkauf aus einem anderen Monat verwechselt.'],
