@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 197; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 198; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4158,8 +4158,10 @@ function spendDay(d){
 }
 // Von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) gleichen Kontoabgänge aus
 const manDay=t=>t.d||(t.at?isoDay(new Date(t.at)):t.ym+'-01');
-function manualCredits(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt<0&&!t.k&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
-function manualCash(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt>0&&!t.k&&!t.fix&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
+// 1.98: „von Hand“ = nicht aus einem Kontoauszug (src:'bank') übernommen – auch Kontobuchungen ohne gelernten Händler (ohne t.k) sind kein Handeintrag
+const isManual=t=>!t.k&&t.src!=='bank'&&!t.fix;
+function manualCredits(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt<0&&isManual(t)&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
+function manualCash(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt>0&&isManual(t)&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
 const cashCovered=d=>!!(S.spendCash&&S.spendCash[d]);
 function spendCurve(ym,upto){
   const [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(), out=[]; let run=0;
@@ -5754,6 +5756,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['1.98','Ausgabenkurve korrigiert','In 1.97 wurden auch Kontobuchungen ohne gelernten Händler als Barzahlung mitgezählt – die Kurve war dadurch zu hoch. Jetzt zählen nur echte Handeinträge.'],
   ['1.97','Barzahlungen in der Ausgabenkurve','Die Kurve „Ausgaben im Monat“ zählt jetzt deine von Hand erfassten Barzahlungen an ihrem Tag – dafür nicht mehr die Bargeldabhebung vom Konto. Gilt für alle Tage, die nach diesem Update importiert wurden; für den Vergleich mit den Vormonaten die Kontoauszüge der letzten 12 Monate einmal neu einlesen.'],
   ['1.96','Ausgabenkurve bis zum Export-Tag','Die Kurve „Ausgaben im Monat“ reicht jetzt bis zum Tag, an dem der Kontoauszug bzw. die CSV-Datei erstellt wurde – auch wenn an den letzten Tagen nichts vom Konto abgegangen ist.'],
   ['1.96','App-Symbol: Haken ohne Ring','Der orange €-Knopf im App-Symbol hat keinen weißen Ring mehr, ist etwas kleiner und dunkler – wie bei allen Manager-Apps. Damit das Dock das neue Symbol zeigt, die App einmal entfernen und neu hinzufügen.'],
