@@ -1851,7 +1851,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 205; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 207; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2382,7 +2382,7 @@ async function readFiles(files){
       else {const L=parseStatementLines(await pdfLines(f));all.push(...L);anchors.push({...LAST_ANCHOR,list:L})}
     }catch(e){console.error(e);toast('Konnte „'+f.name+'“ nicht lesen')}
   }
-  const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text.slice(0,50);if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
+  const seen=new Set(); const uniq=all.filter(b=>{const k=b.date+'|'+b.amt+'|'+b.text;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a.date.localeCompare(b.date));
   if(!uniq.length){if(ppN==null&&amN==null)toast('Keine Buchungen gefunden');return}
   const gNew=giroUpdate(anchors);
   const rows=uniq.map(classifyBooking); const sNew=spendUpdate(anchors,rows); bankLogUpdate(rows);
@@ -4134,8 +4134,10 @@ function spendUpdate(anchors,rows){
     const cash={};for(const b of a.list){if(kind.get(bk(b))==='cash'&&b.amt<0){const d=effDate(b),k=b.amt.toFixed(2);(cash[d]=cash[d]||{})[k]=(cash[d][k]||0)+1}}
     // 1.99: Eine neuere Datei (späterer Kontostand) ersetzt die Tage in ihrem Zeitraum vollständig – so verschwinden
     // Buchungen, die eine ältere Datei (z. B. noch vorgemerkt) unter einem anderen Tag gespeichert hatte. Ältere Dateien ändern solche Tage nicht mehr; undatierte ergänzen nur.
-    const repl=d=>!!a.c&&(!S.spendAsOf[d]||a.c>=S.spendAsOf[d]);
-    const older=d=>!!a.c&&!!S.spendAsOf[d]&&a.c<S.spendAsOf[d];
+    // 2.06: vollständig abgedeckt sind nur Tage ab dem ersten Buchungstag der Datei – frühere Tage (Kartenzahlung vom Vortag, erst später gebucht) sind nur teilweise drin
+    const firstBook=a.list.map(b=>b.date).sort()[0];
+    const repl=d=>!!a.c&&d>=firstBook&&(!S.spendAsOf[d]||a.c>=S.spendAsOf[d]);
+    const older=d=>!!a.c&&!!S.spendAsOf[d]&&a.c<S.spendAsOf[d]&&d>=firstBook;
     for(const d of Object.keys(day))if(older(d))delete day[d];
     for(const d in day){if(repl(d)){S.spendCash[d]={...(cash[d]||{})}}else{const c=S.spendCash[d]||(S.spendCash[d]={});for(const k in (cash[d]||{}))c[k]=Math.max(c[k]||0,cash[d][k])}}
     for(const d in day){
@@ -4171,7 +4173,10 @@ function spendDay(d){
 // Von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) gleichen Kontoabgänge aus
 const manDay=t=>t.d||(t.at?isoDay(new Date(t.at)):t.ym+'-01');
 // 1.98: „von Hand“ = nicht aus einem Kontoauszug (src:'bank') übernommen – auch Kontobuchungen ohne gelernten Händler (ohne t.k) sind kein Handeintrag
-const isManual=t=>!t.k&&t.src!=='bank'&&!t.fix;
+const isManual=t=>{if(t.k||t.src==='bank'||t.fix)return false;if(!t.d)return true;
+  // 2.07: ältere importierte Posten haben kein src/k – sie erkennt man am Eintrag in S.imported (Buchungstag 0–4 Tage nach dem Kartendatum)
+  const L=S.imported||[];if(!isManual.s||isManual.n!==L.length||isManual.S!==S){isManual.s=new Set(L);isManual.n=L.length;isManual.S=S}
+  const a=(-t.amt).toFixed(2);let d=t.d;for(let i=0;i<5;i++,d=nextDay(d))if(isManual.s.has(d+'|'+a))return false;return true};
 function manualCredits(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt<0&&isManual(t)&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
 function manualCash(ym){const from=S.settings.fixFrom||'2026-12';return S.tx.filter(t=>t.ym===ym&&t.amt>0&&isManual(t)&&(t.at||(t.d&&t.ym>=from))&&CATS.some(c=>c.k===t.cat))}
 const cashCovered=d=>!!(S.spendCash&&S.spendCash[d]);
@@ -4214,7 +4219,7 @@ function spendRecon(ym,upto){
   const tOnly=[...pool.values()].flat();
   // 2.03: Kontobetrag ohne Posten im Monat – liegt ein Posten mit demselben Betrag im Monat davor/danach?
   const other=new Map(),usedO=new Set();
-  for(const b of bOnly){if(b.man||b.cash)continue;const o=S.tx.find(t=>t.ym!==ym&&t.d&&Math.abs(new Date(t.d)-new Date(b.d))<=8*864e5&&!usedO.has(t.id)&&Math.abs(r2(t.amt))===Math.abs(r2(b.amt))&&CATS.some(c=>c.k===t.cat));if(o){usedO.add(o.id);other.set(b,o)}}
+  for(const b of bOnly){if(b.man||b.cash)continue;const inPool=new Set(tx.map(t=>t.id));const o=S.tx.find(t=>!usedO.has(t.id)&&Math.abs(r2(t.amt))===Math.abs(r2(b.amt))&&(t.d?Math.abs(new Date(t.d)-new Date(b.d))<=8*864e5:Math.abs(ymDiff(t.ym,ym))<=1)&&!(t.ym===ym&&CATS.some(c=>c.k===t.cat)));if(o){usedO.add(o.id);other.set(b,o)}}
   return {txSum:r2(sum(tx.map(t=>t.amt))),bOnly,tOnly,other};
 }
 function showRecon(ym,upto){
@@ -4224,14 +4229,15 @@ function showRecon(ym,upto){
     <p class="desc mb">Die Karte „Ausgaben im Monat“ zählt, was laut Kontoauszug bis zum ${dmy(upto)} abgegangen ist. Die Kachel „Ausgaben“ oben zählt die Posten, die im Monat erfasst sind. Abgeglichen wird nach Betrag.</p>
     <h3 style="margin:12px 0 6px">Auf dem Konto, aber kein Posten <span class="muted small">${fmt(sum(R.bOnly.map(b=>b.amt)))}</span></h3>
     <p class="small muted" style="margin:0 0 6px">z. B. Bargeld-Abhebungen (werden beim Import übersprungen), vorgemerkte Buchungen oder ein Import, der noch nicht übernommen wurde</p>
-    <div style="max-height:30vh;overflow:auto">${li(R.bOnly,b=>{const o=R.other.get(b);return `<tr><td>${dmy(b.d)}</td><td class="num">${fmt(b.amt)}</td><td class="small muted">${o?`Posten liegt im ${ymLong(o.ym)}: „${esc(o.desc)}“ <button type="button" class="btn sm" data-mv="${o.id}" data-d="${b.d}">in ${MNL[+ym.slice(5)-1]} verschieben</button>`:b.pend?'vorgemerkt':b.man?'Gutschrift von Hand':b.amt<0?'Gutschrift':''}</td></tr>`})}</div>
+    <div style="max-height:30vh;overflow:auto">${li(R.bOnly,b=>{const o=R.other.get(b);return `<tr><td>${dmy(b.d)}</td><td class="num">${fmt(b.amt)}</td><td class="small muted">${o?(o.ym!==ym?`Posten liegt im ${ymLong(o.ym)}: „${esc(o.desc)}“ <button type="button" class="btn sm" data-mv="${o.id}" data-d="${b.d}">in ${MNL[+ym.slice(5)-1]} verschieben</button>`:`Posten „${esc(o.desc)}“ hat keine gültige Gruppe (${esc(o.cat||'–')}) – im Monat öffnen und Gruppe wählen`):b.pend?'vorgemerkt':b.man?'Gutschrift von Hand':b.amt<0?'Gutschrift':''}</td></tr>`})}</div>
     <h3 style="margin:14px 0 6px">Posten, aber nicht (bis ${dmy(upto)}) auf dem Konto <span class="muted small">${fmt(sum(R.tOnly.map(t=>t.amt)))}</span></h3>
     <p class="small muted" style="margin:0 0 6px">z. B. bar bezahlt, von einem anderen Konto, von Hand mit anderem Betrag erfasst oder nach dem letzten importierten Tag gebucht</p>
     <div style="max-height:30vh;overflow:auto">${li(R.tOnly,t=>`<tr><td>${t.d?dmy(t.d):'–'}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="num">${fmt(t.amt)}</td></tr>`)}</div>`,[['Schließen','primary']]);
   $('#dlg').style.maxWidth='760px';
-  $('#dlgForm').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;const t=S.tx.find(x=>x.id===b.dataset.mv);if(!t)return;
+  // 2.07: zusätzlicher Listener statt onclick – sonst ging das ✕ des Fensters nicht mehr
+  $('#dlgForm').addEventListener('click',function mv(e){const b=e.target.closest('[data-mv]');if(!b){if(!$('#dlg').open)$('#dlgForm').removeEventListener('click',mv);return}$('#dlgForm').removeEventListener('click',mv);const t=S.tx.find(x=>x.id===b.dataset.mv);if(!t)return;
     const old=t.ym;t.ym=ym;if(b.dataset.d)t.d=b.dataset.d;S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
-    save();render();toast(`„${t.desc}“ von ${ymLong(old)} in ${ymLong(ym)} verschoben`);showRecon(ym,upto)};
+    save();render();toast(`„${t.desc}“ von ${ymLong(old)} in ${ymLong(ym)} verschoben`);showRecon(ym,upto)});
 }
 // Ø der Vormonate (Kontoauszug-Tagessummen) bis zu einem Tag – wie in der Karte „Ausgaben im Monat“
 function spendAvgTo(ym,day){const keys=Object.keys(S.spend||{});if(!keys.length)return null;
@@ -5785,6 +5791,8 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.07','Ausgabenkurve und „Was fehlt?“ korrigiert','Ältere importierte Posten wurden als Barzahlung von Hand gewertet und dadurch doppelt gezählt. Außerdem schließt das ✕ die Fenster wieder.'],
+  ['2.06','Kontoimport: Tage nicht mehr teilweise überschreiben','Ein neuerer Export ersetzt nur noch die Tage ab seinem ersten Buchungstag. Vorher konnte ein kürzerer Export einen Tag mit Kartenzahlungen vom Vortag überschreiben und dabei andere Buchungen dieses Tages (z. B. einen Dauerauftrag) verlieren. „Was fehlt?“ zeigt außerdem genauer, wo ein passender Posten liegt.'],
   ['2.05','Gleiche Beträge nicht verwechseln','Beim Import und in „Was fehlt?“ zählt ein Posten nur noch als passend, wenn Betrag und Datum (höchstens eine Woche auseinander) stimmen. Häufige Beträge wie beim Bäcker werden so nicht mehr mit einem Einkauf aus einem anderen Monat verwechselt.'],
   ['2.04','Daueraufträge an Familie zählen','Überweisungen, die der Import als Umbuchung erkannt hat (z. B. an eine Person mit gleichem Nachnamen), zählen in der Ausgabenkurve doch mit, wenn es im Monat einen Posten mit genau diesem Betrag gibt – z. B. Kindesunterhalt.'],
   ['2.03','„Was fehlt?“ findet Posten im Nachbarmonat','Steht ein Kontobetrag unter „Auf dem Konto, aber kein Posten“, zeigt das Fenster jetzt, ob ein Posten mit demselben Betrag im Monat davor oder danach liegt – mit Knopf zum Verschieben.'],
