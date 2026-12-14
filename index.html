@@ -76,6 +76,16 @@ h2{font-size:15px;margin:0 0 2px;font-weight:620}
 .tile .val{font-size:26px;font-weight:650;margin-top:2px;letter-spacing:-.01em}
 .tile .delta{font-size:12px;margin-top:2px;color:var(--ink-2)}
 .up-good{color:var(--good-ink)} .down-bad{color:var(--bad-ink)}
+#ov30{display:none}.ov30-on #ov30{display:block}.ov30-on>:not(.ovtop):not(#ov30){display:none!important}
+.r30-opts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px}.r30-fix{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.r30-t{width:100%;border-collapse:collapse;font-size:14px}.r30-t th{text-align:left;font-weight:500;color:var(--ink-2);font-size:12px;padding:4px 8px;border-bottom:1px solid var(--border)}
+.r30-t td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}.r30-t .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.r30-t th.r30-bc,.r30-t td.r30-bc{width:28%}.r30-bar{display:block;height:8px;border-radius:4px;background:var(--surface-2,#f1f1f1)}.r30-bar i{display:block;height:100%;border-radius:4px}
+tr.r30-g{cursor:pointer}tr.r30-g:hover,tr.r30-m:hover{background:var(--surface-2,#f4f4f4)}.r30-car{display:inline-block;width:12px;color:var(--ink-2);transition:transform .15s}tr.r30-g.open .r30-car{transform:rotate(90deg)}
+tr.r30-m{cursor:pointer;font-size:13px}tr.r30-m td:first-child{padding-left:38px}.r30-same td{border-bottom:0}
+.r30-tag{font-size:11px;padding:1px 6px;border-radius:6px;font-weight:600}.r30-tag.new{background:rgba(214,64,64,.12);color:var(--bad-ink)}.r30-tag.gone{background:rgba(40,150,80,.12);color:var(--good-ink)}
+.linkbtn{background:none;border:0;padding:0;color:var(--ink-2);font:inherit;font-size:13px;cursor:pointer}
+@media (max-width:700px){.r30-t .r30-bc,.r30-t .r30-cc{display:none}.r30-t td,.r30-t th{padding:7px 4px}tr.r30-m td:first-child{padding-left:20px}}
 .chart{position:relative;height:300px}
 .chart.tall{height:380px}
 .chart.short{height:220px}
@@ -1343,6 +1353,7 @@ html.fm-locked #fmLock{display:flex}
 <!-- ÜBERSICHT -->
 <section class="view active" id="v-overview">
   <div class="filters ovtop"><div class="chips" id="ovRange"></div><span class="muted small" id="ovNote"></span></div>
+  <div id="ov30"></div>
   <div class="grid g4 kpis mb" id="ovKpis"></div>
   <div id="ovSpendTop"></div>
   <div id="ovReview"></div>
@@ -1851,7 +1862,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 213; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 214; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2105,7 +2116,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncTh
 let OV_RANGE='cur';
 function rangeChips(el,cur,cb){
   const ys=agg().years.filter(y=>agg().list.some(o=>o.complete&&o.ym.startsWith(y)));
-  const items=[['cur','Aktueller Monat'],['12','Letzte 12 Monate'],...ys.slice().reverse().map(y=>[y,y]),['all','Alles']];
+  const items=[['cur','Aktueller Monat'],...(el.id==='ovRange'?[['30','Letzte 30 Tage']]:[]),['12','Letzte 12 Monate'],...ys.slice().reverse().map(y=>[y,y]),['all','Alles']];
   el.innerHTML=items.map(([k,n])=>`<button class="chip ${k===cur?'on':''}" data-k="${k}">${n}</button>`).join('');
   el.onclick=e=>{const b=e.target.closest('.chip');if(b)cb(b.dataset.k)};
 }
@@ -2136,8 +2147,62 @@ function rPhoneHome(CUR){
   more.textContent=document.documentElement.classList.contains('ph-all')?'Weniger anzeigen':'Monatsabschluss, Hinweise & Diagramme anzeigen';
   if(!$('#phHelp')){const h=document.createElement('button');h.type='button';h.id='phHelp';h.className='ph-help';h.textContent='Hilfe';h.onclick=()=>showHelp();more.after(h)}
 }
+// ---------- 2.14: Letzte 30 Tage ----------
+const R30_CMP='fm-30-vergleich', R30_FIX='fm-30-fixkosten';
+const r30get=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
+const r30set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let R30_OPEN=new Set(), R30_SAME=false;
+function txDay30(t){return t.d||(t.at?isoDay(new Date(t.at)):t.ym+'-15')}
+function r30(){
+  const el=$('#ov30');
+  const cmpMode=r30get(R30_CMP,'avg3')==='prev'?'prev':'avg3', withFix=r30get(R30_FIX,'')==='1';
+  const today=new Date();today.setHours(12,0,0,0);
+  const dayAdd=(n)=>{const d=new Date(today);d.setDate(d.getDate()+n);return isoDay(d)};
+  const win=k=>({from:dayAdd(-29-30*k),to:dayAdd(-30*k)}); // k=0: heute einschließlich die letzten 30 Tage
+  const W=[win(0),win(1),win(2),win(3)], nCmp=cmpMode==='prev'?1:3;
+  const isExp=t=>CATN[t.cat]&&!XCATS.some(x=>x.k===t.cat)&&CATS.some(c=>c.k===t.cat)&&(withFix||!t.fix);
+  const T=S.tx.filter(isExp).map(t=>({t,day:txDay30(t)}));
+  const inW=(x,w)=>x.day>=w.from&&x.day<=w.to;
+  const NOW=T.filter(x=>inW(x,W[0])), CMP=T.filter(x=>W.slice(1,1+nCmp).some(w=>inW(x,w)));
+  const sNow=sum(NOW.map(x=>x.t.amt)), sCmp=sum(CMP.map(x=>x.t.amt))/nCmp, dTot=sCmp-sNow;
+  const dd=d=>new Date(d+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'numeric'});
+  const rng=w=>dd(w.from)+' – '+dd(w.to);
+  const cmpRng=nCmp===1?rng(W[1]):dd(W[3].from)+' – '+dd(W[1].to)+' (Ø)';
+  const lastDay=S.tx.filter(t=>t.d||t.at).map(txDay30).filter(d=>d<=W[0].to).sort().pop();
+  const sg=v=>Math.abs(v)<0.005?'±0,00 €':(v>0?'+':'−')+fmt(Math.abs(v));
+  const cls=v=>Math.abs(v)<0.005?'':v>0?'up-good':'down-bad';
+  // je Gruppe
+  const G=CATS.filter(c=>!XCATS.some(x=>x.k===c.k)).map(c=>{
+    const a=NOW.filter(x=>x.t.cat===c.k),b=CMP.filter(x=>x.t.cat===c.k);
+    return {k:c.k,n:c.n,now:sum(a.map(x=>x.t.amt)),cmp:sum(b.map(x=>x.t.amt))/nCmp,a,b}}).filter(g=>Math.abs(g.now)>=0.005||Math.abs(g.cmp)>=0.005)
+    .map(g=>({...g,d:g.now-g.cmp})).sort((x,y)=>y.d-x.d);
+  const small=g=>Math.abs(g.d)<10||(g.cmp?Math.abs(g.d)/Math.abs(g.cmp)<0.1:false);
+  const big=G.filter(g=>!small(g)), same=G.filter(small);
+  const maxD=Math.max(1,...G.map(g=>Math.abs(g.d)));
+  const bar=d=>`<span class="r30-bar"><i style="width:${Math.max(2,Math.abs(d)/maxD*100)}%;background:${d>0?'var(--bad-ink)':'var(--good-ink)'}"></i></span>`;
+  const cnt=v=>(Math.round(v*10)/10).toLocaleString('de-DE')+'×';
+  const merch=g=>{const M=new Map();const add=(x,f)=>{const k=normKey(x.t.desc);let m=M.get(k);if(!m){m={k,desc:x.t.desc||'(ohne Beschreibung)',now:0,cmp:0,cn:0,cc:0};M.set(k,m)}if(f){m.now+=x.t.amt;m.cn++}else{m.cmp+=x.t.amt/nCmp;m.cc+=1/nCmp}};
+    g.a.forEach(x=>add(x,true));g.b.forEach(x=>add(x,false));
+    return [...M.values()].map(m=>({...m,d:m.now-m.cmp})).sort((x,y)=>y.d-x.d)};
+  const row=g=>{const op=R30_OPEN.has(g.k);return `<tr class="r30-g${op?' open':''}" data-g="${g.k}"><td><span class="r30-car">›</span><i class="sw" style="background:${catColor(g.k)}"></i> ${esc(g.n)}</td><td class="r30-bc">${bar(g.d)}</td><td class="num">${fmt(g.now)}</td><td class="num r30-cc">${fmt(g.cmp)}</td><td class="num ${cls(-g.d)}">${sg(-g.d)}</td></tr>`+
+    (op?merch(g).map(m=>{const tag=m.cn&&!m.cc?' <span class="r30-tag new">neu</span>':!m.cn&&m.cc?' <span class="r30-tag gone">weggefallen</span>':'';
+      return `<tr class="r30-m" data-m="${esc(m.desc)}"><td>${esc(m.desc)}${tag} <span class="muted small">${m.cn}×${m.cc?' statt '+cnt(m.cc):''}</span></td><td class="r30-bc"></td><td class="num">${fmt(m.now)}</td><td class="num r30-cc">${fmt(m.cmp)}</td><td class="num ${cls(-m.d)}">${sg(-m.d)}</td></tr>`}).join(''):'')};
+  const head=`<tr><th>Gruppe</th><th class="r30-bc"></th><th class="num">jetzt</th><th class="num r30-cc">Vergleich</th><th class="num">Differenz</th></tr>`;
+  el.innerHTML=`<div class="r30-opts"><span class="small muted">Vergleich mit:</span><div class="seg seg-sm" id="r30Cmp">${[['prev','den 30 Tagen davor'],['avg3','Ø der 3 Zeiträume davor']].map(([v,l])=>`<label><input type="radio" name="r30c" value="${v}"${v===cmpMode?' checked':''}><span>${l}</span></label>`).join('')}</div>
+    <label class="r30-fix"><input type="checkbox" id="r30Fix"${withFix?' checked':''}> Fixkosten einbeziehen</label></div>
+   <div class="grid g4 kpis mb">${kpi('Ausgaben letzte 30 Tage',fmt0(sNow),rng(W[0]))+kpi('Vergleich',fmt0(sCmp),cmpRng)+kpi('Differenz',`<span class="${cls(dTot)}">${sg(dTot).replace(/,\d\d €/,' €')}</span>`,Math.abs(dTot)<0.5?'gleich viel ausgegeben':dTot>0?'weniger ausgegeben':'mehr ausgegeben')+kpi('Letzte Buchung',lastDay?new Date(lastDay+'T12:00').toLocaleDateString('de-DE'):'–',lastDay&&lastDay<W[0].to?'<span class="down-bad">neuere Buchungen noch nicht importiert</span>':lastDay?'aktuell':'')}</div>
+   <div class="card"><div class="head"><div><h2>Ausgaben nach Gruppen</h2><p class="desc">${withFix?'mit':'ohne'} Fixkosten · sortiert nach Mehrausgabe · Gruppe antippen für die Posten</p></div></div>
+   ${G.length?`<div class="scroll-x"><table class="r30-t">${head}${big.map(row).join('')}${same.length?`<tr class="r30-same"><td colspan="5"><button type="button" class="linkbtn" id="r30Same">${R30_SAME?'▾':'▸'} ${same.length} ${same.length===1?'Gruppe':'Gruppen'} etwa gleich</button></td></tr>${R30_SAME?same.map(row).join(''):''}`:''}</table></div>`:'<p class="muted">Keine Ausgaben in diesen Zeiträumen.</p>'}</div>`;
+  el.querySelectorAll('#r30Cmp input').forEach(i=>i.onchange=()=>{r30set(R30_CMP,i.value);r30()});
+  $('#r30Fix').onchange=e=>{r30set(R30_FIX,e.target.checked?'1':'');r30()};
+  const sb=$('#r30Same');if(sb)sb.onclick=()=>{R30_SAME=!R30_SAME;r30()};
+  el.querySelectorAll('tr.r30-g').forEach(tr=>tr.onclick=()=>{const k=tr.dataset.g;R30_OPEN.has(k)?R30_OPEN.delete(k):R30_OPEN.add(k);r30()});
+  el.querySelectorAll('tr.r30-m').forEach(tr=>tr.onclick=()=>showMerchant(tr.dataset.m));
+}
 function rOverview(){
   rangeChips($('#ovRange'),OV_RANGE,k=>{OV_RANGE=k;render()});
+  $('#v-overview').classList.toggle('ov30-on',OV_RANGE==='30');
+  if(OV_RANGE==='30'){$('#ovNote').textContent='nur Ausgaben-Gruppen · Datum der Buchung';rPhoneHome(false);r30();return}
   const CUR=OV_RANGE==='cur';
   const ms=monthsIn(OV_RANGE);
   const inc0=agg().list.filter(o=>!o.complete&&(o.inc||o.exp)).map(o=>ymLong(o.ym));
@@ -5803,6 +5868,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.14','Übersicht: Letzte 30 Tage','Neuer Zeitraum „Letzte 30 Tage“ in der Übersicht: Ausgaben der letzten 30 Tage (über Monatsgrenzen hinweg) im Vergleich zu den 30 Tagen davor oder zum Ø der 3 Zeiträume davor, wahlweise mit oder ohne Fixkosten. Je Gruppe siehst du, wo du mehr oder weniger ausgegeben hast – antippen zeigt die Händler, mit „neu“ und „weggefallen“.'],
   ['2.13','Depot: „Stand heute“ und „Zeitraum“ getrennt','Die obere Kachelreihe heißt jetzt „Stand heute“ – sie ändert sich nicht mit dem Zeitraum. Darunter, abgetrennt, die Zeitraum-Auswahl mit den Kennzahlen für den gewählten Zeitraum bzw. das Jahr.'],
   ['2.12','Depot: Zeitraum-Leiste bleibt','Die Zeitraum-Auswahl verschwand bei Jahren ohne Trade-Republic-Kontostände (z. B. 2022). Sie bleibt jetzt stehen, dazu ein Hinweis, warum die Kennzahlen fehlen.'],
   ['2.11','Depot: einzelne Jahre','Bei „Zeitraum“ im Depot gibt es neben 1M … Max jetzt auch die einzelnen Jahre (2026, 2025, 2024 …). Kennzahlen, Gewinn je Position, Eingezahlt und Wert sowie die Käufe beziehen sich dann genau auf dieses Kalenderjahr.'],
