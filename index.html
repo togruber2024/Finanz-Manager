@@ -1862,7 +1862,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 214; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 215; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2528,7 +2528,9 @@ function parseCsv(text){
 }
 function impVisible(){
   if(!IMP) return [];
-  return IMP.map((r,i)=>[r,i]).filter(([r])=>IMP_F==='all'||(IMP_F==='todo'&&(r.kind==='review'||r.kind==='check'))||(IMP_F==='take'&&r.act)||(IMP_F==='skip'&&!r.act));
+  // 2.15: „Bitte prüfen“ oben, dann „Übernehmen“, dann „Übersprungen“ – Rang wird beim ersten Anzeigen festgehalten, damit Zeilen beim Bearbeiten nicht springen
+  IMP.forEach(r=>{if(r._rk==null)r._rk=(r.kind==='review'||r.kind==='check')?0:r.act?1:2});
+  return IMP.map((r,i)=>[r,i]).sort((x,y)=>x[0]._rk-y[0]._rk||x[1]-y[1]).filter(([r])=>IMP_F==='all'||(IMP_F==='todo'&&(r.kind==='review'||r.kind==='check'))||(IMP_F==='take'&&r.act)||(IMP_F==='skip'&&!r.act));
 }
 function catOptions(sel){return ALLCATS.filter(c=>c.k!=='steuer').map(c=>`<option value="${c.k}" ${c.k===sel?'selected':''}>${c.n}</option>`).join('')}
 function rImport(){rMisc();
@@ -5868,6 +5870,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.15','Import: zu prüfende Buchungen oben','In der Import-Liste stehen jetzt zuerst die Buchungen, die du prüfen musst, dann die, die übernommen werden, und zuletzt die übersprungenen (z. B. schon importierte). Innerhalb davon bleibt die Reihenfolge nach Datum.'],
   ['2.14','Übersicht: Letzte 30 Tage','Neuer Zeitraum „Letzte 30 Tage“ in der Übersicht: Ausgaben der letzten 30 Tage (über Monatsgrenzen hinweg) im Vergleich zu den 30 Tagen davor oder zum Ø der 3 Zeiträume davor, wahlweise mit oder ohne Fixkosten. Je Gruppe siehst du, wo du mehr oder weniger ausgegeben hast – antippen zeigt die Händler, mit „neu“ und „weggefallen“.'],
   ['2.13','Depot: „Stand heute“ und „Zeitraum“ getrennt','Die obere Kachelreihe heißt jetzt „Stand heute“ – sie ändert sich nicht mit dem Zeitraum. Darunter, abgetrennt, die Zeitraum-Auswahl mit den Kennzahlen für den gewählten Zeitraum bzw. das Jahr.'],
   ['2.12','Depot: Zeitraum-Leiste bleibt','Die Zeitraum-Auswahl verschwand bei Jahren ohne Trade-Republic-Kontostände (z. B. 2022). Sie bleibt jetzt stehen, dazu ein Hinweis, warum die Kennzahlen fehlen.'],
