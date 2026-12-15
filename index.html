@@ -76,6 +76,7 @@ h2{font-size:15px;margin:0 0 2px;font-weight:620}
 .tile .val{font-size:26px;font-weight:650;margin-top:2px;letter-spacing:-.01em}
 .tile .delta{font-size:12px;margin-top:2px;color:var(--ink-2)}
 .up-good{color:var(--good-ink)} .down-bad{color:var(--bad-ink)}
+html.fl-few .fl-opt{display:none}
 #ov30{display:none}.ov30-on #ov30{display:block}.ov30-on>:not(.ovtop):not(#ov30){display:none!important}
 .r30-opts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 14px}.r30-fix{display:inline-flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
 .r30-t{width:100%;border-collapse:collapse;font-size:14px}.r30-t th{text-align:left;font-weight:500;color:var(--ink-2);font-size:12px;padding:4px 8px;border-bottom:1px solid var(--border)}
@@ -1419,7 +1420,8 @@ html.fm-locked #fmLock{display:flex}
     <div id="mInfoLegend" hidden>
       <div class="small muted mlegend" style="margin:10px 0 0;padding-top:10px;border-top:1px solid var(--grid)">
         <div><b>Je Posten:</b> <span class="catbtn demo" style="background:var(--s2)"></span> Gruppe und Merkmale – antippen zum Ändern · <span class="flagdemo">Tag</span> Datum – öffnet den Kalender</div>
-        <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken · <span class="flagdemo on">A</span> Auslage · <span class="flagdemo on">↔</span> mit Erstattung verknüpft · <span class="flagdemo on">#</span> Projekt – stehen nur da, wo gesetzt; ändern über den Farbpunkt</div>
+        <div><b>Merkmale:</b> <span class="flagdemo on">F</span> Fixkosten/Vertrag · <span class="flagdemo on">O</span> online gekauft · <span class="fl-opt"><span class="flagdemo on">W</span> Werbungskosten · <span class="flagdemo on">T</span> Tanken · </span><span class="flagdemo on">A</span> Auslage · <span class="flagdemo on">↔</span> mit Erstattung verknüpft · <span class="flagdemo on">#</span> Projekt – stehen nur da, wo gesetzt; ändern über den Farbpunkt</div>
+        <div><button type="button" class="linkbtn" id="flagsAllBtn"></button></div>
         <div><b>Gruppen:</b> <span id="mCatLegend"></span></div>
       </div>
     </div>
@@ -1862,7 +1864,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 215; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 216; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -1884,6 +1886,9 @@ const SERVAR = ['lebensmittel','mobilitaet','kleidung','freizeit','haushalt','ur
 function serOf(t){if(t.fix)return 'fixc';return SERVAR.includes(t.cat)?t.cat:'weitere'}
 const FIXCOL = {wohnen:'--s1',versicherung:'--s2',unterhalt:'--s3',mobilitaet:'--s4',abos:'--s5',freizeit:'--s6',sonstiges:'--s7'};
 const FLAGS = [['fix','F','Fixkosten / Vertrag'],['online','O','online gekauft'],['wk','W','Werbungskosten'],['fuel','T','Tanken'],['ausl','A','Auslage – wird erstattet']];
+// 2.16: W und T standardmäßig ausgeblendet (gesetzte Werte bleiben gespeichert); einblenden über die Symbol-Erklärung bei Buchungen
+const FLAGS_OPT=['wk','fuel'];
+const FLAGSV=()=>(typeof S!=='undefined'&&S&&S.settings&&S.settings.flagsAll)?FLAGS:FLAGS.filter(([f])=>!FLAGS_OPT.includes(f));
 const MN = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const MNL = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 let S; // state
@@ -2109,7 +2114,7 @@ function rOvIns(){const el=$('#ovIns');if(!el)return;if(OV_RANGE!=='cur'){el.inn
   insGo(el); el.querySelector('[data-insall]').onclick=()=>show('insights');}
 // Legenden grundsätzlich unter das Diagramm
 function legendsBelow(){$$('.legend').forEach(l=>{const n=l.nextElementSibling;if(n&&n.classList.contains('chart')){n.after(l);l.classList.add('below')}})}
-function render(){if(!S)return;try{rPill()}catch(e){}try{const R=rfData(),n=R.open.length,e=$('#mRfN');if(e){e.hidden=!n;e.textContent=n}}catch(e){}({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,refunds:rRefunds,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,depot:rDepotView,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
+function render(){if(!S)return;try{flagsUi()}catch(e){}try{rPill()}catch(e){}try{const R=rfData(),n=R.open.length,e=$('#mRfN');if(e){e.hidden=!n;e.textContent=n}}catch(e){}({projects:rProjects,insights:rInsights,overview:rOverview,month:rMonth,refunds:rRefunds,import:rImport,pay:rPay,analysis:rAnalysis,search:rSearch,fixed:rFixed,wealth:rWealth,depot:rDepotView,carpower:rCarPower,budget:rBudget,data:rData})[VIEW]();if(VIEW==='overview'){rClosing();rGiro();rRecent();rOvIns()}if(VIEW==='pay')rTaxPrev();rBackupBanner();legendsBelow()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{syncThemeColor();render()});
 
 // ---------- ÜBERSICHT ----------
@@ -2279,7 +2284,7 @@ function parseDay(s,ym){ // „7“, „7.12.“, „07.12.2026“ → ISO; ohne
   const dt=new Date(`${y}-${mo}-${d}T12:00:00`); if(isNaN(dt)||dt.getDate()!==+d) return null;
   return `${y}-${mo}-${d}`;
 }
-function flagChips(t){return `<span class="flags">${t.tag?`<button type="button" class="fl on tagchip" data-catmenu="${t.id}" title="Projekt: ${esc(t.tag)}">#</button>`:''}${t.link?`<button type="button" class="fl on lk" data-catmenu="${t.id}" title="mit Gegenbuchung verknüpft">↔</button>`:''}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
+function flagChips(t){return `<span class="flags">${t.tag?`<button type="button" class="fl on tagchip" data-catmenu="${t.id}" title="Projekt: ${esc(t.tag)}">#</button>`:''}${t.link?`<button type="button" class="fl on lk" data-catmenu="${t.id}" title="mit Gegenbuchung verknüpft">↔</button>`:''}${FLAGSV().filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
 function rMonth(){rMisc();
   const yms=allYms();
   if(!CUR_M||!yms.includes(CUR_M)) CUR_M=yms.includes(NOW_YM)?NOW_YM:(lastComplete()||yms[yms.length-1]);
@@ -2331,6 +2336,8 @@ $('#mCmpMore').addEventListener('toggle',()=>{if($('#mCmpMore').open)rMonth()});
 $('#ovMore').addEventListener('toggle',()=>{if($('#ovMore').open)render()});
 function setMonthField(f,v){S.months[CUR_M]=S.months[CUR_M]||{};S.months[CUR_M][f]=v===''?(f==='note'?'':null):(f==='note'?v:parseFloat(v));save();rMonth()}
 $('#mInfoEdit').onclick=()=>{const f=$('#mInfoForm');f.hidden=!f.hidden;$('#mInfoEdit').textContent=f.hidden?'Bearbeiten':'Fertig';if(!f.hidden)$('#mSal').focus()};
+function flagsUi(){const on=!!(S&&S.settings&&S.settings.flagsAll);document.documentElement.classList.toggle('fl-few',!on);const b=$('#flagsAllBtn');if(b)b.textContent=on?'Merkmale W (Werbungskosten) und T (Tanken) ausblenden':'Weitere Merkmale einblenden: W (Werbungskosten), T (Tanken)'}
+$('#flagsAllBtn').onclick=()=>{S.settings.flagsAll=!S.settings.flagsAll;save();flagsUi();render()};
 $('#mInfoHelp').onclick=()=>{const l=$('#mInfoLegend');l.hidden=!l.hidden;$('#mInfoHelp').classList.toggle('on',!l.hidden)};
 [['#mSal','salary'],['#mExtra','extra'],['#mInt','interest'],['#mNote','note']].forEach(([s,f])=>$(s).addEventListener('change',e=>setMonthField(f,e.target.value)));
 $('#mFind').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const q=e.target.value.trim();show('search');$('#sQ').value=q;rSearch();e.target.value='';setTimeout(()=>$('#sQ').focus(),50)}});
@@ -2563,7 +2570,7 @@ function rImport(){rMisc();
       <td><input type="month" data-a="ym" value="${r.ym}" style="width:130px"></td>
       <td>${sal?'<span class="muted small">Gehaltsfeld</span>':`<select data-a="cat">${catOptions(r.cat)}</select>`}</td>
       <td>${sal?'':`<input type="text" data-a="desc" value="${esc(r.desc)}" placeholder="${r.key==='AMAZON'||r.key==='PAYPAL'?'Was wurde gekauft?':'Beschreibung'}" style="width:100%;min-width:140px">`}</td>
-      <td>${sal?'':`<span class="flags">${FLAGS.map(([f,l,n])=>`<button type="button" class="fl ${r.flags[f]?'on':''}" data-flag="${f}" title="${n}">${l}</button>`).join('')}</span>`}</td>
+      <td>${sal?'':`<span class="flags">${FLAGSV().map(([f,l,n])=>`<button type="button" class="fl ${r.flags[f]?'on':''}" data-flag="${f}" title="${n}">${l}</button>`).join('')}</span>`}</td>
       <td><span class="badge"><i class="dot" style="background:var(${k[1]})"></i>${k[0]}</span>${r.note?`<div class="small muted">${esc(r.note)}</div>`:''}</td></tr>`}).join('')+'</tbody>';
 }
 function rRules(){
@@ -2786,7 +2793,7 @@ function rAnalysis(){
 function initSearch(){
   const ys=agg().years;
   $('#sCat').innerHTML=`<option value="">Alle Gruppen</option>`+ALLCATS.map(c=>`<option value="${c.k}">${c.n}</option>`).join('');
-  $('#sFlag').innerHTML=`<option value="">Alle Merkmale</option>`+FLAGS.map(([f,l,n])=>`<option value="${f}">${l} – ${n}</option>`).join('');
+  $('#sFlag').innerHTML=`<option value="">Alle Merkmale</option>`+FLAGSV().map(([f,l,n])=>`<option value="${f}">${l} – ${n}</option>`).join('');
   $('#sYear').innerHTML=`<option value="">Alle Jahre</option>`+ys.slice().reverse().map(y=>`<option>${y}</option>`).join('');
   ['#sQ','#sCat','#sFlag','#sYear','#sMin','#sMax'].forEach(s=>$(s).addEventListener('input',rSearch));
 }
@@ -2813,7 +2820,7 @@ function rSearch(){
   const k=S_SORT.k,d=S_SORT.d; r.sort((a,b)=>(k==='amt'?a.amt-b.amt:k==='desc'?a.desc.localeCompare(b.desc):k==='cat'?a.cat.localeCompare(b.cat):a.ym.localeCompare(b.ym))*d);
   const th=(k,n,cls='')=>`<th class="${cls}" style="cursor:pointer" data-sort="${k}">${n}${S_SORT.k===k?(S_SORT.d>0?' ▲':' ▼'):''}</th>`;
   $('#sTbl').innerHTML=`<thead><tr>${th('ym','Monat')}${th('desc','Beschreibung')}${th('cat','Gruppe')}<th>Merkmale</th>${th('amt','Betrag','num')}<th></th></tr></thead><tbody>`+
-    r.slice(0,1500).map(t=>`<tr><td class="muted small">${ymLong(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="small">${CATN[t.cat]||t.cat}</td><td class="small muted">${FLAGS.filter(([f])=>t[f]).map(([,l])=>l).join(' ')}</td><td class="num">${fmt(t.amt)}</td><td class="right"><button class="btn sm" data-edit="${t.id}">Bearbeiten</button></td></tr>`).join('')+
+    r.slice(0,1500).map(t=>`<tr><td class="muted small">${ymLong(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="small">${CATN[t.cat]||t.cat}</td><td class="small muted">${FLAGSV().filter(([f])=>t[f]).map(([,l])=>l).join(' ')}</td><td class="num">${fmt(t.amt)}</td><td class="right"><button class="btn sm" data-edit="${t.id}">Bearbeiten</button></td></tr>`).join('')+
     (r.length>1500?`<tr><td colspan="6" class="muted">… ${r.length-1500} weitere – Suche eingrenzen</td></tr>`:'')+'</tbody>';
 }
 $('#sTbl').addEventListener('click',e=>{
@@ -2829,8 +2836,8 @@ function editTx(id){
     <div class="formrow"><label>Betrag €</label>${isBank(t)?`<div><div class="lockrow"><input type="number" step="0.01" name="amt" value="${t.amt}" readonly><button type="button" class="btn sm" id="unlockAmt">Betrag ändern</button></div><p class="small muted" style="margin:4px 0 0;text-align:left">Laut Kontoauszug – nur ändern, wenn der Auszug falsch gelesen wurde.</p></div>`:`<input type="number" step="0.01" name="amt" value="${t.amt}">`}</div>
     <div class="formrow"><label>Gruppe</label><select name="cat">${ALLCATS.map(c=>`<option value="${c.k}" ${c.k===t.cat?'selected':''}>${c.n}</option>`).join('')}</select></div>
     <div class="formrow"><label>Monat</label><input type="month" name="ym" value="${t.ym}"></div>
-    <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGS.map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}" ${t[f]?'checked':''}> ${n}</label>`).join('')}</div></div>`,
-    [['Löschen','danger',()=>{S.tx=S.tx.filter(x=>x.id!==id);save();render();toastUndo('Gelöscht: '+(t.desc||'Posten')+' · '+fmt(t.amt))}],['Abbrechen'],['Speichern','primary',f=>{t.desc=f.desc.value.trim();t.amt=r2(parseFloat(f.amt.value)||0);t.cat=f.cat.value;if(f.ym.value)t.ym=f.ym.value;for(const [fl] of FLAGS){if(f['f_'+fl].checked)t[fl]=true;else delete t[fl]}save();render();toast('Gespeichert')}]]);
+    <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGSV().map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}" ${t[f]?'checked':''}> ${n}</label>`).join('')}</div></div>`,
+    [['Löschen','danger',()=>{S.tx=S.tx.filter(x=>x.id!==id);save();render();toastUndo('Gelöscht: '+(t.desc||'Posten')+' · '+fmt(t.amt))}],['Abbrechen'],['Speichern','primary',f=>{t.desc=f.desc.value.trim();t.amt=r2(parseFloat(f.amt.value)||0);t.cat=f.cat.value;if(f.ym.value)t.ym=f.ym.value;for(const [fl] of FLAGSV()){if(f['f_'+fl].checked)t[fl]=true;else delete t[fl]}save();render();toast('Gespeichert')}]]);
   const u=$('#unlockAmt');if(u)u.onclick=()=>{const i=$('#dlgForm [name=amt]');i.readOnly=false;i.focus();i.select();u.remove()};
 }
 
@@ -3884,12 +3891,12 @@ $('#quickAdd').onclick=()=>{
     <div class="formrow"><label>Betrag €</label><input type="text" inputmode="decimal" name="amt" placeholder="0,00" autofocus></div>
     <div class="formrow"><label>Beschreibung</label><input type="text" name="desc" placeholder="z. B. Bäckerei, Döner, Flohmarkt"></div>
     <div class="formrow"><label>Gruppe</label><select name="cat">${CATS.map(c=>`<option value="${c.k}" ${c.k===(last.cat||'lebensmittel')?'selected':''}>${c.n}</option>`).join('')}</select></div>
-    <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGS.map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}"> ${n}</label>`).join('')}</div></div>`,
+    <div class="formrow"><label>Merkmale</label><div class="flex">${FLAGSV().map(([f,l,n])=>`<label class="small"><input type="checkbox" name="f_${f}"> ${n}</label>`).join('')}</div></div>`,
     [['Speichern','primary',f=>{
       const v0=numIn(f.amt.value); const v=isNaN(v0)?v0:(f.kind.value==='in'?-Math.abs(v0):Math.abs(v0));
       if(isNaN(v)){toast('Bitte einen Betrag eingeben');setTimeout(()=>$('#quickAdd').click(),50);return}
       const dd=f.d.value||isoDay(new Date()); const ym=dd.slice(0,7); S.months[ym]=S.months[ym]||{salary:null,extra:0,interest:null,note:''};
-      const t={id:newId(),ym,d:dd,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGS)if(f['f_'+fl].checked)t[fl]=true;
+      const t={id:newId(),ym,d:dd,cat:f.cat.value,desc:f.desc.value.trim()||'Barzahlung',amt:r2(v)};for(const [fl] of FLAGSV())if(f['f_'+fl].checked)t[fl]=true;
       S.tx.push(t);save();render();if(t.amt<0)setTimeout(()=>refundMatch(t),80);else checkAmount(t);
       if(t.amt>0)try{localStorage.setItem('finanz-manager-quick',JSON.stringify({cat:t.cat}))}catch(e){}
       toast(`${fmt(t.amt)} · ${CATN[t.cat]} · ${dmy(dd)}${dd.slice(0,4)} gespeichert`);
@@ -4462,7 +4469,7 @@ function fixMigrate(){
 document.body.insertAdjacentHTML('beforeend','<div class="tabmenu catmenu" id="catMenu" role="menu" hidden></div>');
 function closeCatMenu(){$('#catMenu').hidden=true}
 function fillCatMenu(t){$('#catMenu').innerHTML=`<div class="small muted" style="padding:6px 12px 4px">Gruppe für „<span class="pvd">${esc(t.desc)}</span>“</div>`+ALLCATS.map(c=>`<button type="button" data-setcat="${c.k}" class="${c.k===t.cat?'on':''}"><span class="dot" style="background:${catColor(c.k)}"></span>${c.n}</button>`).join('')
-  +`<button type="button" data-cmmer="1" class="cm-link">Alle Posten von „${esc(t.desc||'')}“ ›</button><div class="small muted cm-sep">Merkmale</div>`+FLAGS.map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')
+  +`<button type="button" data-cmmer="1" class="cm-link">Alle Posten von „${esc(t.desc||'')}“ ›</button><div class="small muted cm-sep">Merkmale</div>`+FLAGSV().map(([f,l,n])=>`<button type="button" data-setflag="${f}" class="cm-flag ${t[f]?'on':''}"><span class="cm-box">${t[f]?'✓':''}</span>${n}</button>`).join('')
   +`<div class="small muted cm-sep">Verknüpfen</div><button type="button" data-cmtag="1">Projekt / Reise …${t.tag?` <span class="muted">(${esc(t.tag)})</span>`:''}</button>`
   +(t.link?(()=>{const o=S.tx.find(x=>x.id===t.link);return `<button type="button" data-cmunlink="1">↔ ${o?esc(o.desc||'–')+' '+fmt(o.amt):'Gegenbuchung'} – Verknüpfung lösen</button>`})():`<button type="button" data-cmlink="1">${t.amt<0?'Zu welcher Ausgabe gehört diese Erstattung? …':'Mit Erstattung verknüpfen …'}</button>`)+'<button type="button" data-cmedit="1">Posten bearbeiten …</button>'}
 $('#mCats').addEventListener('click',e=>{
@@ -5444,7 +5451,7 @@ function showCatPeriod(k,yms){
   const shown=L.slice(0,200);
   openDlg(`<h2><i class="sw" style="background:${FX?css(SER.c):catColor(k)};width:12px;height:12px;border-radius:4px;display:inline-block"></i> ${FX?SER.n:CATN[k]} · ${periodLabel(yms)}</h2>
     <p class="desc" style="text-align:left">${L.length} Posten · <b>${fmt(tot)}</b>${one?(av!=null?` · Ø der 12 Monate davor ${fmt(av)}`:''):` · Ø ${fmt(tot/yms.length)} pro Monat`}</p>
-    <table class="md-t md-click">${shown.map(t=>`<tr data-dmer="${esc(t.desc||'')}"><td class="small muted" style="white-space:nowrap;width:${one?52:84}px">${t.d?dmy(t.d)+(one?'':t.ym.slice(2,4)):ymLabel(t.ym)}</td><td>${esc(t.desc||'–')}${FX&&SK!=='fixc'?` <span class="small muted">${CATN[t.cat]}</span>`:''}${FLAGS.filter(([f])=>t[f]).map(([f,l,n])=>` <span class="fl on mini" title="${n}">${l}</span>`).join('')}${t.link?' <span class="fl on mini lk" title="mit Erstattung verknüpft">↔</span>':''}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>${L.length>200?'<p class="small muted">… nur die neuesten 200</p>':''}`,
+    <table class="md-t md-click">${shown.map(t=>`<tr data-dmer="${esc(t.desc||'')}"><td class="small muted" style="white-space:nowrap;width:${one?52:84}px">${t.d?dmy(t.d)+(one?'':t.ym.slice(2,4)):ymLabel(t.ym)}</td><td>${esc(t.desc||'–')}${FX&&SK!=='fixc'?` <span class="small muted">${CATN[t.cat]}</span>`:''}${FLAGSV().filter(([f])=>t[f]).map(([f,l,n])=>` <span class="fl on mini" title="${n}">${l}</span>`).join('')}${t.link?' <span class="fl on mini lk" title="mit Erstattung verknüpft">↔</span>':''}</td><td class="num">${fmt(t.amt)}</td></tr>`).join('')}</table>${L.length>200?'<p class="small muted">… nur die neuesten 200</p>':''}`,
     one?[['‹ '+ymLong(yms[0]),'',()=>showMonthDetail(yms[0])],['Im Monat bearbeiten','primary',()=>{CUR_M=yms[0];if(!FX)MFILT=k;show('month')}]]:[['In der Suche öffnen','primary',()=>{show('search');$('#sQ').value='';$('#sFlag').value='';$('#sCat').value=FX?(SVAR_ONE(SK)):k;if(SK==='fixc')$('#sFlag').value='fix';rSearch()}]]);
   $('#dlg').style.maxWidth='640px'; suppressTips();
 }
@@ -5870,6 +5877,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.16','Weniger Merkmale','Die Merkmale W (Werbungskosten) und T (Tanken) sind ausgeblendet – übrig bleiben F (Vertrag), O (online) und A (Auslage). Schon gesetzte Markierungen bleiben gespeichert. Wieder einblenden: Buchungen → ⓘ (Erklärung der Symbole) → „Weitere Merkmale einblenden“.'],
   ['2.15','Import: zu prüfende Buchungen oben','In der Import-Liste stehen jetzt zuerst die Buchungen, die du prüfen musst, dann die, die übernommen werden, und zuletzt die übersprungenen (z. B. schon importierte). Innerhalb davon bleibt die Reihenfolge nach Datum.'],
   ['2.14','Übersicht: Letzte 30 Tage','Neuer Zeitraum „Letzte 30 Tage“ in der Übersicht: Ausgaben der letzten 30 Tage (über Monatsgrenzen hinweg) im Vergleich zu den 30 Tagen davor oder zum Ø der 3 Zeiträume davor, wahlweise mit oder ohne Fixkosten. Je Gruppe siehst du, wo du mehr oder weniger ausgegeben hast – antippen zeigt die Händler, mit „neu“ und „weggefallen“.'],
   ['2.13','Depot: „Stand heute“ und „Zeitraum“ getrennt','Die obere Kachelreihe heißt jetzt „Stand heute“ – sie ändert sich nicht mit dem Zeitraum. Darunter, abgetrennt, die Zeitraum-Auswahl mit den Kennzahlen für den gewählten Zeitraum bzw. das Jahr.'],
