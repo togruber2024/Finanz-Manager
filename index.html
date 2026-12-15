@@ -373,7 +373,8 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .formrow .seg{justify-self:start;width:max-content}
 
 .catbtn{width:12px;height:12px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--ctl-border)}
-.catbtn:hover{transform:scale(1.25)}
+.catbtn:hover{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ui-t)}
+.catbtn:focus{outline:none}.catbtn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ui-t)}
 .catmenu{max-height:70vh;overflow-y:auto}
 .catmenu button{display:flex;align-items:center;gap:8px}
 .catmenu button.on{font-weight:600;background:var(--surface-2)}
@@ -1865,7 +1866,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 218; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 219; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5886,6 +5887,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.19','Farbpunkt korrigiert','Der farbige Gruppen-Punkt vor den Posten wurde beim Draufzeigen bzw. nach dem Antippen größer und saß schief in seinem Ring. Jetzt bleibt er gleich groß, nur der Ring färbt sich.'],
   ['2.18','Posten direkt bearbeiten','In den Detailfenstern (Gruppe im Monat/Zeitraum, Händlerprofil, größte Posten) hat jeder Posten jetzt rechts einen Stift. Antippen öffnet den Posten zum Bearbeiten – z. B. um die Gruppe zu ändern.'],
   ['2.17','Kachel „Variable Ausgaben“','Im Monat ersetzt die Kachel „Variable Ausgaben“ die Werbungskosten: alles ohne Verträge, verglichen mit dem Ø der 12 Monate davor – im laufenden Monat bis zum selben Tag. Darunter steht, wie viel davon Fixkosten sind.'],
   ['2.16','Weniger Merkmale','Die Merkmale W (Werbungskosten) und T (Tanken) sind ausgeblendet – übrig bleiben F (Vertrag), O (online) und A (Auslage). Schon gesetzte Markierungen bleiben gespeichert. Wieder einblenden: Buchungen → ⓘ (Erklärung der Symbole) → „Weitere Merkmale einblenden“.'],
