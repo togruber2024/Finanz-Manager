@@ -1864,7 +1864,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 216; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 217; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2303,7 +2303,14 @@ function rMonth(){rMisc();
       if(A!=null)return deltaTxt(o.exp,A,false,`ggü. Ø bis zum ${day}. (${fmt0(A)})`);
       const n=new Date(+CUR_M.slice(0,4),+CUR_M.slice(5),0).getDate(), pr=aExp*day/n;return deltaTxt(o.exp,pr,false,`ggü. Ø anteilig bis zum ${day}. (${fmt0(pr)})`)})())+
     kpi('Ersparnis',fmt(o.save),'Sparquote '+pct(o.inc?o.save/o.inc:0)+(o.complete?'':' · Monat noch offen'))+
-    kpi('Werbungskosten',fmt(o.wk),'Merkmal „W“');
+    (()=>{ // 2.17: variable Ausgaben (ohne Verträge) statt Werbungskosten
+      const fx=o.fix||0, vv=o.exp-fx, isX=t=>CATN[t.cat]&&!XCATS.some(x=>x.k===t.cat)&&!t.fix;
+      const sub=`davon Fixkosten ${fmt0(fx)}`;
+      if(!prev12.length)return kpi('Variable Ausgaben',fmt(vv),'ohne Verträge · '+sub);
+      if(CUR_M!==NOW_YM||o.complete)return kpi('Variable Ausgaben',fmt(vv),deltaTxt(vv,avg(prev12.map(x=>x.exp-(x.fix||0))),false,'ggü. Ø 12 Monate')+' · '+sub);
+      const day=new Date().getDate();
+      const A=avg(prev12.map(x=>{const n=new Date(+x.ym.slice(0,4),+x.ym.slice(5),0).getDate();return sum(S.tx.filter(t=>t.ym===x.ym&&isX(t)).map(t=>t.d?(+t.d.slice(8)<=day&&t.d.slice(0,7)===x.ym?t.amt:(t.d.slice(0,7)<x.ym?t.amt:0)):t.amt*Math.min(1,day/n)))}));
+      return kpi('Variable Ausgaben',fmt(vv),deltaTxt(vv,A,false,`ggü. Ø bis zum ${day}. (${fmt0(A)})`)+'<br>'+sub)})();
   const cmpC=CATS.filter(c=>o.cats[c.k]||avg(prev12.map(x=>x.cats[c.k]))>1);
   chart('cMonthCmp',{type:'bar',data:{labels:cmpC.map(c=>c.n),datasets:[
     {label:'Dieser Monat',data:cmpC.map(c=>o.cats[c.k]),backgroundColor:css('--s1'),...barStyle,borderSkipped:false},
@@ -5877,6 +5884,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.17','Kachel „Variable Ausgaben“','Im Monat ersetzt die Kachel „Variable Ausgaben“ die Werbungskosten: alles ohne Verträge, verglichen mit dem Ø der 12 Monate davor – im laufenden Monat bis zum selben Tag. Darunter steht, wie viel davon Fixkosten sind.'],
   ['2.16','Weniger Merkmale','Die Merkmale W (Werbungskosten) und T (Tanken) sind ausgeblendet – übrig bleiben F (Vertrag), O (online) und A (Auslage). Schon gesetzte Markierungen bleiben gespeichert. Wieder einblenden: Buchungen → ⓘ (Erklärung der Symbole) → „Weitere Merkmale einblenden“.'],
   ['2.15','Import: zu prüfende Buchungen oben','In der Import-Liste stehen jetzt zuerst die Buchungen, die du prüfen musst, dann die, die übernommen werden, und zuletzt die übersprungenen (z. B. schon importierte). Innerhalb davon bleibt die Reihenfolge nach Datum.'],
   ['2.14','Übersicht: Letzte 30 Tage','Neuer Zeitraum „Letzte 30 Tage“ in der Übersicht: Ausgaben der letzten 30 Tage (über Monatsgrenzen hinweg) im Vergleich zu den 30 Tagen davor oder zum Ø der 3 Zeiträume davor, wahlweise mit oder ohne Fixkosten. Je Gruppe siehst du, wo du mehr oder weniger ausgegeben hast – antippen zeigt die Händler, mit „neu“ und „weggefallen“.'],
