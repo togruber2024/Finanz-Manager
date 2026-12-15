@@ -355,7 +355,7 @@ nav.tabs .tabmore{flex-shrink:0;font-weight:600;letter-spacing:1px;padding:8px 1
 .ovpair .recent .rc{width:14px;padding-right:0}
 .ovpair .recent td{padding-top:7px;padding-bottom:7px}
 @media (max-width:1100px){.ovpair{grid-template-columns:1fr}.ovpair .recent .rc .cn{display:inline}.ovpair .recent .rc{width:auto}}
-.entry{grid-template-columns:12px minmax(0,1fr) 46px 74px auto 18px;gap:4px}.addrow{grid-template-columns:minmax(0,1fr) 46px 84px 40px}
+.entry{grid-template-columns:22px minmax(0,1fr) 46px 74px auto 18px;gap:4px}.entry .catbtn{justify-self:center;margin-left:2px}.addrow{grid-template-columns:minmax(0,1fr) 46px 84px 40px}
 .entry input.dt,.addrow input.dt{width:46px;font-size:13px;text-align:center;padding-left:4px!important;padding-right:4px!important;font-variant-numeric:tabular-nums}
 .entry input.dt::placeholder,.addrow input.dt::placeholder{color:var(--ink-3)}
 .entry input.dt,.addrow input.dt{cursor:pointer;caret-color:transparent}
@@ -1866,7 +1866,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 219; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 220; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5887,6 +5887,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.20','Farbpunkt etwas nach rechts','Der Gruppen-Punkt vor den Posten hat mehr Platz bekommen, damit sein Ring links nicht mehr abgeschnitten wird.'],
   ['2.19','Farbpunkt korrigiert','Der farbige Gruppen-Punkt vor den Posten wurde beim Draufzeigen bzw. nach dem Antippen größer und saß schief in seinem Ring. Jetzt bleibt er gleich groß, nur der Ring färbt sich.'],
   ['2.18','Posten direkt bearbeiten','In den Detailfenstern (Gruppe im Monat/Zeitraum, Händlerprofil, größte Posten) hat jeder Posten jetzt rechts einen Stift. Antippen öffnet den Posten zum Bearbeiten – z. B. um die Gruppe zu ändern.'],
   ['2.17','Kachel „Variable Ausgaben“','Im Monat ersetzt die Kachel „Variable Ausgaben“ die Werbungskosten: alles ohne Verträge, verglichen mit dem Ø der 12 Monate davor – im laufenden Monat bis zum selben Tag. Darunter steht, wie viel davon Fixkosten sind.'],
