@@ -1866,7 +1866,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 221; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 222; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3547,7 +3547,7 @@ $('#wTbl').addEventListener('click',e=>{const b=e.target.closest('[data-wedit]')
 // ---------- AUTO & STROM ----------
 function seriesWithDelta(arr){
   const a=arr.slice().sort((x,y)=>x.ym.localeCompare(y.ym));
-  return a.map((r,i)=>({...r,d:r.delta!=null&&r.delta!==''?+r.delta:(i>0&&r.reading!=null&&a[i-1].reading!=null?r.reading-a[i-1].reading:null)}));
+  return a.map((r,i)=>({...r,d:r.delta!=null&&r.delta!==''?+r.delta:(i>0&&r.reading!=null&&a[i-1].reading!=null?(r.swapOld!=null?(r.swapOld-a[i-1].reading)+(r.reading-(r.swapNew||0)):r.reading-a[i-1].reading):null)}));
 }
 // Detailansicht einer Position (wie bei Finanzfluss)
 // kleiner Punkt für Legenden (gleich groß wie die Linien-Symbole)
@@ -3606,7 +3606,7 @@ function posDetail(k){
   $('#cpCarYear').innerHTML='<table><tr><th>Jahr</th><th class="num">Tanken</th><th class="num">Fix (Vers./Steuer)</th><th class="num">Sonstige</th><th class="num">Gesamt</th><th class="num">km</th><th class="num">€/km</th></tr>'+years.map(y=>{
     const yy=mob.filter(t=>t.ym.startsWith(y)); const fu=sum(yy.filter(t=>t.fuel).map(t=>t.amt)), fi=sum(yy.filter(t=>t.fix).map(t=>t.amt)), ot=sum(yy.filter(t=>!t.fuel&&!t.fix).map(t=>t.amt)), tot=fu+fi+ot, k=kmY(y);
     return `<tr><td>${y}</td><td class="num">${fmt0(fu)}</td><td class="num">${fmt0(fi)}</td><td class="num">${fmt0(ot)}</td><td class="num"><b>${fmt0(tot)}</b></td><td class="num">${k?fnum(k):'–'}</td><td class="num">${k&&kmN(y)>=10?fmt(tot/k):'–'}</td></tr>`}).join('')+'</table><p class="small muted">€/km erst ab 10 Monaten mit Kilometerstand. „Sonstige“ = Werkstatt, Waschanlage, Parken, Bahn …</p>';
-  const tbl=(arr,key,unit)=>'<table><tr><th>Monat</th><th class="num">Zählerstand</th><th class="num">'+unit+'/Monat</th><th>Notiz</th><th></th></tr>'+arr.slice().reverse().map(r=>`<tr><td>${ymLong(r.ym)}</td><td class="num">${fnum(r.reading)}</td><td class="num">${r.d!=null?fnum(r.d):'–'}${r.delta!=null&&r.delta!==''?' <span class="badge">manuell</span>':''}</td><td class="small muted">${esc(r.note)}</td><td class="right"><button class="btn sm" data-cpedit="${key}|${r.ym}">Bearbeiten</button></td></tr>`).join('')+'</table>';
+  const tbl=(arr,key,unit)=>'<table><tr><th>Monat</th><th class="num">Zählerstand</th><th class="num">'+unit+'/Monat</th><th>Notiz</th><th></th></tr>'+arr.slice().reverse().map(r=>`<tr><td>${ymLong(r.ym)}</td><td class="num">${fnum(r.reading)}${r.swapOld!=null?' <span class="badge" title="Zählerwechsel: alt bis '+fnum(r.swapOld)+', neu ab '+fnum(r.swapNew||0)+'">Wechsel</span>':''}</td><td class="num">${r.d!=null?fnum(r.d):'–'}${r.delta!=null&&r.delta!==''?' <span class="badge">manuell</span>':''}</td><td class="small muted">${esc(r.note)}</td><td class="right"><button class="btn sm" data-cpedit="${key}|${r.ym}">Bearbeiten</button></td></tr>`).join('')+'</table>';
   $('#cpCarTbl').innerHTML=tbl(car,'car','km'); $('#cpPowTbl').innerHTML=tbl(pow,'power','kWh');
   // Strom: Verbrauch ↔ Abschläge
   {const pc=(a,b)=>b?(a-b)/Math.abs(b):0;const ST_RE=/strom|\bewe\b|stadtwerke|vattenfall|e\.?on\b|enbw|yello|tibber|lichtblick|naturstrom|eprimo|\brwe\b|energieversorg|montana|ostrom|octopus|e wie einfach|extraenergie|stromio|grünwelt|gruenwelt/i;
@@ -3625,11 +3625,17 @@ function cpDialog(key,ym){
   openDlg(`<h2>${key==='car'?'Kilometerstand':'Stromzähler'}</h2>
     <div class="formrow"><label>Monat</label><input type="month" name="ym" value="${r?r.ym:(last?nextYm(last.ym):NOW_YM)}"></div>
     <div class="formrow"><label>Zählerstand</label><input type="number" name="reading" value="${r?.reading??''}"></div>
+    <div class="formrow"><label></label><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="swap" ${r&&r.swapOld!=null?'checked':''} onchange="this.form.querySelector('.cp-swap').hidden=!this.checked"> ${key==='car'?'Tacho getauscht':'Zählerwechsel seit dem letzten Stand'}</label></div>
+    <div class="cp-swap" ${r&&r.swapOld!=null?'':'hidden'}>
+      <div class="formrow"><label>Endstand alter Zähler</label><input type="number" name="swapOld" value="${r?.swapOld??''}" placeholder="laut Ausbau-Protokoll"></div>
+      <div class="formrow"><label>Anfangsstand neuer Zähler</label><input type="number" name="swapNew" value="${r?.swapNew??''}" placeholder="meist 0"></div>
+      <p class="small muted" style="margin:0 0 10px">Verbrauch = (Endstand alt − letzter Stand) + (Zählerstand oben − Anfangsstand neu). Oben trägst du den Stand vom <b>neuen</b> Zähler ein.</p>
+    </div>
     <div class="formrow"><label>${unit}/Monat manuell</label><input type="number" name="delta" value="${r&&r.delta!=null?r.delta:''}" placeholder="leer = automatisch"></div>
     <div class="formrow"><label>Notiz</label><input type="text" name="note" value="${esc(r?.note||'')}"></div>`,
     [...(r?[['Löschen','danger',()=>{S[key]=arr.filter(x=>x!==r);save();render()}]]:[]),['Abbrechen'],['Speichern','primary',f=>{
-      const o={ym:f.ym.value,reading:f.reading.value===''?null:+f.reading.value,delta:f.delta.value===''?null:+f.delta.value,note:f.note.value.trim()};
-      if(r)Object.assign(r,o);else{S[key]=arr.filter(x=>x.ym!==o.ym);S[key].push(o)} save();render();toast('Gespeichert')}]]);
+      const sw=f.swap.checked&&f.swapOld.value!=='';const o={ym:f.ym.value,reading:f.reading.value===''?null:+f.reading.value,delta:f.delta.value===''?null:+f.delta.value,note:f.note.value.trim(),swapOld:sw?+f.swapOld.value:null,swapNew:sw?(f.swapNew.value===''?0:+f.swapNew.value):null};if(!sw){delete o.swapOld;delete o.swapNew}
+      if(r){delete r.swapOld;delete r.swapNew;Object.assign(r,o)}else{S[key]=arr.filter(x=>x.ym!==o.ym);S[key].push(o)} save();render();toast('Gespeichert')}]]);
 }
 $('#v-carpower').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a)cpDialog(a.dataset.add);const b=e.target.closest('[data-cpedit]');if(b){const [k,ym]=b.dataset.cpedit.split('|');cpDialog(k,ym)}});
 
@@ -5887,6 +5893,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.22','Zählerwechsel','Beim Stromzähler (und Kilometerstand) gibt es jetzt „Zählerwechsel seit dem letzten Stand“: Endstand des alten und Anfangsstand des neuen Zählers eintragen – der Verbrauch des Monats wird daraus richtig berechnet, statt ins Minus zu springen.'],
   ['2.21','App-Symbol am Mac','Das App-Symbol für Mac und Dock ist jetzt genauso aufgebaut wie beim Classroom-Manager (abgerundetes Quadrat, €-Plakette an derselben Stelle und in derselben Größe). Vorher wurde am Mac eine verkleinerte Variante benutzt, bei der der orangene Punkt zu klein und verrutscht wirkte.'],
   ['2.20','Farbpunkt etwas nach rechts','Der Gruppen-Punkt vor den Posten hat mehr Platz bekommen, damit sein Ring links nicht mehr abgeschnitten wird.'],
   ['2.19','Farbpunkt korrigiert','Der farbige Gruppen-Punkt vor den Posten wurde beim Draufzeigen bzw. nach dem Antippen größer und saß schief in seinem Ring. Jetzt bleibt er gleich groß, nur der Ring färbt sich.'],
