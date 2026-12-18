@@ -1866,7 +1866,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 222; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 223; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4378,7 +4378,7 @@ function rGiro(){
     {label:'Ø '+prev.length+' Monate',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
     {label:mName,data:curve,borderColor:css('--s1'),borderWidth:2.5,pointRadius:0,stepped:true,order:0,
       // Farbe je Abschnitt: grün unter dem Ø, rot darüber, blau fast genau darauf (±2 %)
-      segment:avgC?{borderColor:c=>{const i=c.p1DataIndex,v=curve[i],a=avgC[i];if(v==null||a==null)return css('--s1');const tol=Math.max(15,Math.abs(a)*0.02);return v<a-tol?css('--good-ink'):v>a+tol?css('--bad-ink'):css('--s1')}}:undefined}]},
+      segment:avgC?{borderColor:c=>{const i=c.p0DataIndex,v=curve[i],a=avgC[i]; /* Treppe: waagerechtes Stück liegt auf dem Wert von p0 */if(v==null||a==null)return css('--s1');const tol=Math.max(15,Math.abs(a)*0.02);return v<a-tol?css('--good-ink'):v>a+tol?css('--bad-ink'):css('--s1')}}:undefined}]},
     options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>'bis zum '+it[0].label+'.',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
 }
 
@@ -5893,6 +5893,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.23','Ausgabenkurve: richtige Farbe','Ein Stück der Ausgabenkurve konnte grün sein, obwohl es über dem Durchschnitt lag – die Farbe richtete sich nach dem nächsten Tag statt nach dem gezeichneten Wert (z. B. vor einer Gutschrift). Jetzt passt die Farbe zu dem, was du siehst.'],
   ['2.22','Zählerwechsel','Beim Stromzähler (und Kilometerstand) gibt es jetzt „Zählerwechsel seit dem letzten Stand“: Endstand des alten und Anfangsstand des neuen Zählers eintragen – der Verbrauch des Monats wird daraus richtig berechnet, statt ins Minus zu springen.'],
   ['2.21','App-Symbol am Mac','Das App-Symbol für Mac und Dock ist jetzt genauso aufgebaut wie beim Classroom-Manager (abgerundetes Quadrat, €-Plakette an derselben Stelle und in derselben Größe). Vorher wurde am Mac eine verkleinerte Variante benutzt, bei der der orangene Punkt zu klein und verrutscht wirkte.'],
   ['2.20','Farbpunkt etwas nach rechts','Der Gruppen-Punkt vor den Posten hat mehr Platz bekommen, damit sein Ring links nicht mehr abgeschnitten wird.'],
