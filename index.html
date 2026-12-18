@@ -1866,7 +1866,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 224; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 225; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2807,10 +2807,18 @@ function initSearch(){
   ['#sQ','#sCat','#sFlag','#sYear','#sMin','#sMax'].forEach(s=>$(s).addEventListener('input',rSearch));
 }
 let S_SORT={k:'ym',d:-1};
+function linkNote(t){
+  if(t.amt>0){const C=S.tx.filter(x=>x.amt<0&&x.link===t.id);if(!C.length)return '';const rest=r2(t.amt+sum(C.map(x=>x.amt)));
+    return `<div class="small muted">↔ erstattet: ${C.map(x=>esc(x.desc||'Gutschrift')+' '+fmt(x.amt)).join(' · ')} · ${Math.abs(rest)<0.005?'ausgeglichen':'bleibt '+fmt(rest)}</div>`}
+  const o=t.link&&S.tx.find(x=>x.id===t.link);return o?`<div class="small muted">↔ Erstattung zu: ${esc(o.desc||'Ausgabe')} ${fmt(o.amt)}${o.d?' ('+dmy(o.d)+')':''}</div>`:(t.amt<0&&!t.nolink&&t.cat!=='verkauf'?'<div class="small muted">↔ noch keiner Ausgabe zugeordnet</div>':'')}
 function searchResults(){
   const q=$('#sQ').value.trim().toLowerCase(), c=$('#sCat').value, fl=$('#sFlag').value, y=$('#sYear').value, mn=parseFloat($('#sMin').value), mx=parseFloat($('#sMax').value);
   const terms=q.split(/\s+/).filter(Boolean);
-  return S.tx.filter(t=>(!c||t.cat===c)&&(!fl||t[fl])&&(!y||t.ym.startsWith(y))&&(isNaN(mn)||t.amt>=mn)&&(isNaN(mx)||t.amt<=mx)&&terms.every(w=>t.desc.toLowerCase().includes(w)));
+  const txt=t=>((t.desc||'')+' '+(t.raw||'')).toLowerCase();
+  const r=S.tx.filter(t=>(!c||t.cat===c)&&(!fl||t[fl])&&(!y||t.ym.startsWith(y))&&(isNaN(mn)||t.amt>=mn)&&(isNaN(mx)||t.amt<=mx)&&terms.every(w=>txt(t).includes(w)));
+  // 2.25: mit Suchbegriff auch die verknüpften Gegenbuchungen zeigen (Kauf ↔ Erstattungen), damit die Summe stimmt
+  if(terms.length){const ids=new Set(r.map(t=>t.id));for(const t of r.slice()){for(const o of S.tx){if(ids.has(o.id))continue;if(o.id===t.link||o.link===t.id){if(y&&!o.ym.startsWith(y))continue;ids.add(o.id);r.push(o)}}}}
+  return r;
 }
 function rSearch(){
   if(!$('#sCat').options.length) initSearch();
@@ -2829,7 +2837,7 @@ function rSearch(){
   const k=S_SORT.k,d=S_SORT.d; r.sort((a,b)=>(k==='amt'?a.amt-b.amt:k==='desc'?a.desc.localeCompare(b.desc):k==='cat'?a.cat.localeCompare(b.cat):a.ym.localeCompare(b.ym))*d);
   const th=(k,n,cls='')=>`<th class="${cls}" style="cursor:pointer" data-sort="${k}">${n}${S_SORT.k===k?(S_SORT.d>0?' ▲':' ▼'):''}</th>`;
   $('#sTbl').innerHTML=`<thead><tr>${th('ym','Monat')}${th('desc','Beschreibung')}${th('cat','Gruppe')}<th>Merkmale</th>${th('amt','Betrag','num')}<th></th></tr></thead><tbody>`+
-    r.slice(0,1500).map(t=>`<tr><td class="muted small">${ymLong(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span></td><td class="small">${CATN[t.cat]||t.cat}</td><td class="small muted">${FLAGSV().filter(([f])=>t[f]).map(([,l])=>l).join(' ')}</td><td class="num">${fmt(t.amt)}</td><td class="right"><button class="btn sm" data-edit="${t.id}">Bearbeiten</button></td></tr>`).join('')+
+    r.slice(0,1500).map(t=>`<tr><td class="muted small">${ymLong(t.ym)}</td><td><span class="pvd">${esc(t.desc)}</span>${linkNote(t)}</td><td class="small">${CATN[t.cat]||t.cat}</td><td class="small muted">${FLAGSV().filter(([f])=>t[f]).map(([,l])=>l).join(' ')}</td><td class="num">${fmt(t.amt)}</td><td class="right"><button class="btn sm" data-edit="${t.id}">Bearbeiten</button></td></tr>`).join('')+
     (r.length>1500?`<tr><td colspan="6" class="muted">… ${r.length-1500} weitere – Suche eingrenzen</td></tr>`:'')+'</tbody>';
 }
 $('#sTbl').addEventListener('click',e=>{
@@ -5898,6 +5906,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.25','Suche zeigt Erstattungen mit Kauf','In der Suche steht bei einer Erstattung jetzt, zu welcher Ausgabe sie gehört – und beim Kauf, welche Erstattungen es gab und was übrig bleibt. Gesucht wird auch im Original-Buchungstext; verknüpfte Käufe bzw. Erstattungen erscheinen automatisch mit in der Trefferliste.'],
   ['2.24','„Gehört das zu …?“ findet mehr','Bei einer Gutschrift schlägt die App jetzt auch Ausgaben mit gleichem Händler oder Stichwort vor (z. B. „Girav“), auch wenn der Betrag nicht passt – und auch Ausgaben, die schon teilweise erstattet sind (zwei Jacken gekauft, beide zurückgeschickt). Dort steht dann, wie viel noch offen ist.'],
   ['2.23','Ausgabenkurve: richtige Farbe','Ein Stück der Ausgabenkurve konnte grün sein, obwohl es über dem Durchschnitt lag – die Farbe richtete sich nach dem nächsten Tag statt nach dem gezeichneten Wert (z. B. vor einer Gutschrift). Jetzt passt die Farbe zu dem, was du siehst.'],
   ['2.22','Zählerwechsel','Beim Stromzähler (und Kilometerstand) gibt es jetzt „Zählerwechsel seit dem letzten Stand“: Endstand des alten und Anfangsstand des neuen Zählers eintragen – der Verbrauch des Monats wird daraus richtig berechnet, statt ins Minus zu springen.'],
