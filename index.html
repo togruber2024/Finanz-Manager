@@ -76,6 +76,7 @@ h2{font-size:15px;margin:0 0 2px;font-weight:620}
 .tile .val{font-size:26px;font-weight:650;margin-top:2px;letter-spacing:-.01em}
 .tile .delta{font-size:12px;margin-top:2px;color:var(--ink-2)}
 .up-good{color:var(--good-ink)} .down-bad{color:var(--bad-ink)}
+.fs-t td{vertical-align:middle;hyphens:manual;-webkit-hyphens:manual}.fs-t td.num{white-space:nowrap;text-align:right}.fs-t .fs-b{white-space:nowrap;text-align:right;width:1%}@media (max-width:700px){.fs-t .fs-b{white-space:normal}.fs-t .fs-b .btn{margin:2px 0}}
 .md-t td.md-ed{width:34px;padding:2px 0 2px 6px;text-align:right}.md-edb{border:1px solid var(--border);background:var(--surface);border-radius:8px;width:28px;height:28px;display:inline-grid;place-items:center;cursor:pointer;color:var(--ink-2);padding:0}.md-edb:hover{border-color:var(--ui-t);color:var(--ui-t)}.md-edb .hi{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 html.fl-few .fl-opt{display:none}
 #ov30{display:none}.ov30-on #ov30{display:block}.ov30-on>:not(.ovtop):not(#ov30){display:none!important}
@@ -1866,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 226; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 227; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5252,6 +5253,50 @@ async function pickFolder(){try{const d=await showDirectoryPicker({mode:'readwri
 // ---------- Glocke: Mitteilungen sammeln ----------
 function nRead(id){return !!((S.settings.nread||{})[id])}
 function nMark(id){S.settings.nread=S.settings.nread||{};S.settings.nread[id]=true;save()}
+// ---------- 2.27: Mögliche Verträge erkennen (regelmäßige Abbuchungen ohne Merkmal F) ----------
+const FIXS_SKIP=new Set(['lebensmittel','mobilitaet','freizeit','kleidung','urlaub','geschenke','haushalt','verkauf','steuer']);
+const FIXS_P=[[30,'monatlich',6,3],[61,'alle 2 Monate',9,2],[91,'vierteljährlich',12,2],[182,'halbjährlich',20,2],[365,'jährlich',25,2]];
+function fixSuggest(){
+  if(!S)return [];
+  const no=new Set((S.settings&&S.settings.fixNo)||[]), today=new Date(), lim=new Date(today);lim.setMonth(lim.getMonth()-26);
+  const day=t=>new Date((t.d||t.ym+'-15')+'T12:00');
+  const G=new Map();
+  for(const t of S.tx){if(t.amt<=0||!CATN[t.cat]||FIXS_SKIP.has(t.cat)||XCATS.some(x=>x.k===t.cat)||t.ausl||t.link)continue;if(day(t)<lim)continue;
+    const k=normKey(t.desc||'');if(!k)continue;(G.get(k)||G.set(k,[]).get(k)).push(t)}
+  const out=[];
+  for(const [k,L] of G){
+    if(no.has(k)||L.length<2)continue;
+    if(L.some(t=>t.fix))continue; // schon (teilweise) als Vertrag markiert
+    L.sort((a,b)=>day(a)-day(b));
+    // Betragsgruppe um den Median (±5 %, mind. 1 €)
+    const med=L.map(t=>t.amt).sort((a,b)=>a-b)[Math.floor(L.length/2)], tol=Math.max(1,med*0.05);
+    const M=L.filter(t=>Math.abs(t.amt-med)<=tol);if(M.length<2)continue;
+    const gaps=[];for(let i=1;i<M.length;i++)gaps.push((day(M[i])-day(M[i-1]))/864e5);
+    let best=null;
+    for(const [P,lab,tl,minN] of FIXS_P){if(M.length<minN)continue;
+      const ok=gaps.filter(g=>Math.abs(g-P)<=tl).length;
+      // die letzten (minN-1) Abstände müssen passen, insgesamt mind. 75 %
+      const tail=gaps.slice(-(minN-1));if(!tail.every(g=>Math.abs(g-P)<=tl))continue;
+      if(ok/gaps.length<0.75)continue;
+      const last=day(M[M.length-1]);if((today-last)/864e5>P*1.6)continue; // läuft nicht mehr
+      best={P,lab};break}
+    if(!best)continue;
+    const last=M[M.length-1], nx=new Date(day(last));nx.setDate(nx.getDate()+best.P);
+    out.push({k,desc:last.desc,cat:last.cat,amt:r2(avg(M.map(t=>t.amt))),per:best.lab,P:best.P,n:M.length,last:last.d||last.ym+'-15',next:isoDay(nx),ids:M.map(t=>t.id)});
+  }
+  return out.sort((a,b)=>b.amt*365/b.P-a.amt*365/a.P);
+}
+function showFixSugg(){
+  const F=fixSuggest();
+  if(!F.length){toast('Keine weiteren möglichen Verträge gefunden');return}
+  const nx=d=>new Date(d+'T12:00').toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+  openDlg(`<h2>Mögliche Verträge</h2><p class="desc" style="text-align:left">Diese Ausgaben kommen regelmäßig in etwa gleicher Höhe, sind aber nicht als Vertrag (F) markiert. „Als Vertrag“ markiert die Posten und merkt sich den Händler für künftige Importe.</p>
+    <table class="md-t fs-t">${F.map((f,i)=>`<tr data-fs="${i}"><td><i class="sw" style="background:${catColor(f.cat)}"></i> <b>${esc(f.desc)}</b><div class="small muted">${CATN[f.cat]} · ${f.n}× · zuletzt ${dmy(f.last)} · nächste etwa ${nx(f.next)}</div></td><td class="num">${fmt(f.amt)}<div class="small muted">${f.per}</div></td><td class="fs-b"><button type="button" class="btn sm primary" data-fsy="${i}">Als Vertrag</button> <button type="button" class="btn sm ghost" data-fsn="${i}">Kein Vertrag</button></td></tr>`).join('')}</table>`,[['Fertig','primary']]);
+  $('#dlg').style.maxWidth='760px';
+  $$('#dlgForm [data-fsy]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.fsy];for(const id of f.ids){const t=S.tx.find(x=>x.id===id);if(!t)continue;t.fix=true;const r=t.ruleKey&&S.rules.find(x=>x.k===t.ruleKey);if(r){r.fix=true;r.desc=r.desc||t.desc}}
+    save();b.closest('td').innerHTML='<span class="small up-good">✓ als Vertrag markiert</span>';render()});
+  $$('#dlgForm [data-fsn]').forEach(b=>b.onclick=()=>{const f=F[+b.dataset.fsn];S.settings.fixNo=[...new Set([...(S.settings.fixNo||[]),f.k])];save();b.closest('td').innerHTML='<span class="small muted">ausgeblendet</span>';render()});
+}
 function notifs(){
   if(!S) return [];
   const out=[], pm=prevYm(NOW_YM), A=agg();
@@ -5276,6 +5321,8 @@ function notifs(){
   // Verträge, die teurer geworden sind (letzte 2 Monate)
   {const lim=prevYm(prevYm(NOW_YM));for(const c of fixChanges(S.tx.filter(t=>t.fix)).filter(c=>c.ym>=lim&&c.to>0&&c.from>0)){const up=c.to>c.from,id=(up?'fixup-':'fixdn-')+normKey(c.desc)+'-'+c.ym,d=Math.abs(c.to-c.from);
     out.push({id,ic:up?'up':'down',h:`Vertrag ${up?'teurer':'günstiger'}: <span class="pvd">${esc(c.desc)}</span>`,t:`ab ${ymLong(c.ym)} ${fmt(c.to)} statt ${fmt(c.from)} (${up?'+':'−'}${fmt(d)} pro Monat, ${fmt0(d*12)} im Jahr)`,old:nRead(id),act:()=>showMerchant(c.desc)})}}
+  // Mögliche Verträge
+  {const F=fixSuggest(); if(F.length){const id='fs-'+F.map(f=>f.k).sort().join('|').slice(0,200); out.push({id,ic:'↻',h:`Mögliche Verträge (${F.length})`,t:F.slice(0,3).map(f=>esc(f.desc)+' '+fmt(f.amt)+' '+f.per).join(' · ')+(F.length>3?' …':''),old:nRead(id),act:()=>showFixSugg()})}}
   // Hinweise aus Einblicke (einmal pro Monat neu)
   {const D=insightData(); if(D&&D.R.length){const id='ins-'+NOW_YM; out.push({id,ic:'💡',h:`${D.R.length} ${D.R.length===1?'Hinweis':'Hinweise'} aus deinen Zahlen`,t:D.R.map(r=>r.h).join(' · '),old:nRead(id),act:()=>show('insights')})}}
   return out.map(n=>({...n,unread:n.sticky||!n.old}));
@@ -5911,6 +5958,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.27','Mögliche Verträge','Die App sucht jetzt selbst nach Ausgaben, die regelmäßig in etwa gleicher Höhe kommen (monatlich, alle 2 Monate, vierteljährlich, halbjährlich, jährlich), aber noch nicht als Vertrag (F) markiert sind. Sie erscheinen unter der Glocke als „Mögliche Verträge“ – mit „Als Vertrag“ oder „Kein Vertrag“ entscheidest du pro Eintrag.'],
   ['2.26','Ausgabenkurve ohne Fixkosten','In der Karte „Ausgaben im Monat“ gibt es oben rechts den Knopf „Ohne Fixkosten“: Dann zieht die App alle Verträge (Merkmal F) an ihrem Buchungstag ab – beim laufenden Monat und beim Durchschnitt. So siehst du, wie du bei dem liegst, was du beeinflussen kannst. „Fixkosten einblenden“ schaltet zurück; die Einstellung bleibt gespeichert.'],
   ['2.25','Suche zeigt Erstattungen mit Kauf','In der Suche steht bei einer Erstattung jetzt, zu welcher Ausgabe sie gehört – und beim Kauf, welche Erstattungen es gab und was übrig bleibt. Gesucht wird auch im Original-Buchungstext; verknüpfte Käufe bzw. Erstattungen erscheinen automatisch mit in der Trefferliste.'],
   ['2.24','„Gehört das zu …?“ findet mehr','Bei einer Gutschrift schlägt die App jetzt auch Ausgaben mit gleichem Händler oder Stichwort vor (z. B. „Girav“), auch wenn der Betrag nicht passt – und auch Ausgaben, die schon teilweise erstattet sind (zwei Jacken gekauft, beide zurückgeschickt). Dort steht dann, wie viel noch offen ist.'],
