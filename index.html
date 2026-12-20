@@ -706,7 +706,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .msearch{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 10px;border:1px solid var(--ctl-border,var(--border));border-radius:10px;background:var(--surface);width:240px;box-sizing:border-box;cursor:text}
 .msearch .hi{width:16px;height:16px;fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;flex-shrink:0}
 .msearch input{border:0!important;background:transparent!important;height:36px!important;min-height:0!important;padding:0!important;width:100%;outline:none;box-shadow:none!important;font:inherit}
-@media (max-width:700px){#v-month>.flex{flex-wrap:wrap;gap:8px}.msearch{order:5;width:100%}}
+@media (max-width:700px){#v-month>.flex{flex-wrap:wrap;gap:8px}.msearch{order:5;width:100%}#v-month>.flex>div:first-child{flex:1 1 100%}#v-month>.flex>.spacer{display:none}#v-month>.flex{gap:8px}#mPrev{order:1;flex:0 0 44px;padding:0}#mSel{order:2;flex:1 1 calc(100% - 104px);min-width:0;width:auto}#mNext{order:3;flex:0 0 44px;padding:0}.msearch{order:4;flex:1 1 0;width:auto;min-width:0}#mRefunds{order:5;flex:0 0 auto}#mRefunds .rf-n{margin-left:4px}}
 .md-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 6px}
 .md-k span{background:var(--surface-2);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}
 .md-k small{color:var(--ink-2);font-size:12px}.md-k b{font-size:18px;font-variant-numeric:tabular-nums}
@@ -1400,7 +1400,7 @@ html.fm-locked #fmLock{display:flex}
     <div class="spacer"></div>
     <button type="button" class="btn" id="mQuick" title="Ausgabe schnell erfassen (z. B. Barzahlung)"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ausgabe</button>
     <button type="button" class="btn" id="mRefunds" title="Erstattungen">Erstattungen<span class="rf-n" id="mRfN" hidden></span></button>
-    <label class="msearch"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mFind" placeholder="Alle Posten durchsuchen …" data-plain></label>
+    <label class="msearch"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="mFind" placeholder="Alle Posten suchen …" data-plain></label>
     <button class="btn" id="mPrev">‹</button>
     <select id="mSel"></select>
     <button class="btn" id="mNext">›</button>
@@ -1867,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 235; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 236; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5995,6 +5995,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.36','iPhone: Monatsleiste aufgeräumt','Auf dem iPhone steht im Monat oben ‹ Monat › in einer Zeile, darunter Suche und „Erstattungen“ – der Pfeil › rutscht nicht mehr allein in die nächste Zeile und der Monatsname wird nicht abgeschnitten.'],
   ['2.35','Trendlinie statt eckiger Linie','Der Knopf „Trendlinie“ zeigt den typischen Monat jetzt als glatte blaue Linie statt der eckigen gestrichelten – „Eckige Linie“ schaltet zurück. Deine Monatskurve bleibt dabei unverändert.'],
   ['2.34','Trend bis Monatsende','In der Karte „Ausgaben im Monat“ blendet der Knopf „Trend“ eine Linie bis zum Monatsende ein: dein heutiger Stand plus das, was in einem typischen Monat ab heute noch dazukommt. Darunter steht, wo du damit am Monatsende etwa landest. „Trend ausblenden“ schaltet sie wieder ab.'],
   ['2.33','Typischer Monat: ruhigere Linie','Die gestrichelte Linie entsteht jetzt aus den Ausgaben je Tag: Für jeden Tag zählen die Vormonate ohne die jeweils höchsten und niedrigsten Werte, dann wird aufsummiert. Der Sprung am 24./25. kam daher, dass deine Vormonate sehr unterschiedlich verliefen und der Median zwischen ihnen hin- und hersprang.'],
