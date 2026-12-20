@@ -1867,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 232; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 233; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4388,7 +4388,10 @@ function rGiro(){
   const curveAll=spendCurve(cur,last), curve=nf(curveAll,cur);
   const col=i=>prev.map(c=>c[i]).filter(v=>v!=null);
   // 2.30: Median statt Durchschnitt – einzelne Ausreißer-Monate (z. B. Urlaub) verzerren die Vergleichslinie nicht
-  const avgC=prev.length?Array.from({length:31},(_,i)=>{const c=col(i);return c.length?r2(quantile(c,0.5)):null}):null;
+  // 2.33: typischer Monat = Tagesausgaben je Tag gemittelt ohne die höchsten und niedrigsten Monate (getrimmtes Mittel), dann aufsummiert.
+  // Der Median der aufsummierten Kurven springt, wenn die Vormonate weit auseinanderliegen; so bleibt die Linie ruhig und robust gegen Ausreißer.
+  const avgC=prev.length?(()=>{const k=prev.length>=5?Math.max(1,Math.floor(prev.length*0.15)):0;let run=0;const o=[];
+    for(let i=0;i<31;i++){const inc=prev.map(c=>c[i]==null?null:c[i]-(i?(c[i-1]??0):0)).filter(v=>v!=null).sort((a,b)=>a-b);const tr=inc.slice(k,inc.length-k);run+=tr.length?sum(tr)/tr.length:0;o.push(r2(run))}return o})():null;
   const lo=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.25)):[];
   const hi=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.75)):[];
   const now=curve[dIdx], av=avgC?avgC[dIdx]:null, diff=av!=null?r2(av-now):null;
@@ -4400,7 +4403,7 @@ function rGiro(){
     <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>typischer Monat</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
     <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>
     ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(curveAll[dIdx]-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
-    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter typisch, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>typischer Monat <span class="muted">(Median aus ${prev.length})</span></span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
+    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter typisch, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>typischer Monat <span class="muted">(${prev.length} Vormonate, ohne Ausreißer)</span></span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div>
     <p class="small muted" style="margin:8px 0 0">Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen und ohne Bargeldabhebungen; dafür zählen die von Hand erfassten Barzahlungen an ihrem Tag; Erstattungen und von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) werden abgezogen. Stand: letzter Buchungstag im Import (${day}.${last.slice(5,7)}.). Üblicher Bereich = mittlere Hälfte der Vormonate.</p></div>`;
   {const b=$('#stRecon');if(b)b.onclick=()=>showRecon(cur,last)}
@@ -5984,6 +5987,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.33','Typischer Monat: ruhigere Linie','Die gestrichelte Linie entsteht jetzt aus den Ausgaben je Tag: Für jeden Tag zählen die Vormonate ohne die jeweils höchsten und niedrigsten Werte, dann wird aufsummiert. Der Sprung am 24./25. kam daher, dass deine Vormonate sehr unterschiedlich verliefen und der Median zwischen ihnen hin- und hersprang.'],
   ['2.32','Ohne Fixkosten: auch ältere Monate','Für Monate aus älteren Importen fehlten der App die einzelnen Abbuchungsbeträge – dort wurden Verträge wie die Miete bei „Ohne Fixkosten“ nicht abgezogen, und der typische Monat sprang am Miettag nach oben. Jetzt nutzt die App dafür die gemerkten importierten Buchungen.'],
   ['2.31','Ohne Fixkosten: Miete in Teilbeträgen','Geht ein Vertrag bei der Bank in mehreren Teilen ab (z. B. Miete, Nebenkosten und Heizung als drei Überweisungen, aber ein Posten), erkennt die App das jetzt und zieht ihn bei „Ohne Fixkosten“ ebenfalls ab.'],
   ['2.30','Ausgabenkurve: typischer Monat','Die gestrichelte Vergleichslinie zeigt jetzt den typischen Monat (Median der Vormonate) statt des Durchschnitts. Einzelne teure Monate – etwa die Kreditkarten-Abrechnung nach einem Urlaub – lassen die Linie dadurch nicht mehr plötzlich nach oben springen.'],
