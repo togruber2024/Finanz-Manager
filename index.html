@@ -1867,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 233; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 234; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4395,23 +4395,30 @@ function rGiro(){
   const lo=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.25)):[];
   const hi=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.75)):[];
   const now=curve[dIdx], av=avgC?avgC[dIdx]:null, diff=av!=null?r2(av-now):null;
+  // 2.34: Trend bis Monatsende = heutiger Stand + typischer Rest des Monats (ab dem letzten Buchungstag)
+  const TREND=(()=>{try{return localStorage.getItem('fm-giro-trend')==='1'}catch(e){return false}})();
+  const nDays=new Date(+cur.slice(0,4),+cur.slice(5),0).getDate();
+  const trend=(TREND&&avgC&&now!=null&&cur===NOW_YM&&dIdx<nDays-1)?Array.from({length:31},(_,i)=>i<dIdx||i>=nDays?null:r2(now+(avgC[i]-avgC[dIdx]))):null;
+  const trendEnd=trend?trend[nDays-1]:null;
   const mName=MNL[+cur.slice(5)-1];
   const bal=diff==null?'–':`<span class="${diff>=0?'up-good':'down-bad'}">${diff>=0?'+':'−'}${fmt0(Math.abs(diff))}</span>`;
   if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';
   el.innerHTML=`<div class="card mb spendcard">
-    <div class="st-cap" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Ausgaben im ${mName}${NOFIX?' <b>ohne Fixkosten</b>':''} · bis zum ${day}.</span><button type="button" class="chip${NOFIX?' on':''}" id="giroFix" title="Fixkosten (Merkmal F) aus der Kurve und dem Durchschnitt herausnehmen bzw. wieder einrechnen">${NOFIX?'Fixkosten einblenden':'Ohne Fixkosten'}</button></div>
+    <div class="st-cap" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Ausgaben im ${mName}${NOFIX?' <b>ohne Fixkosten</b>':''} · bis zum ${day}.</span><button type="button" class="chip${NOFIX?' on':''}" id="giroFix" title="Fixkosten (Merkmal F) aus der Kurve und dem Durchschnitt herausnehmen bzw. wieder einrechnen">${NOFIX?'Fixkosten einblenden':'Ohne Fixkosten'}</button>${cur===NOW_YM&&avgC?`<button type="button" class="chip${TREND?' on':''}" id="giroTrend" title="Trend bis Monatsende: heutiger Stand plus das, was in einem typischen Monat noch dazukommt">${TREND?'Trend ausblenden':'Trend'}</button>`:''}</div>
     <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>typischer Monat</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
-    <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>
+    <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>${trendEnd!=null?`<div class="small muted" style="margin-top:2px">Trend: bis Monatsende etwa <b>${fmt0(trendEnd)}</b> (typischer Monat: ${fmt0(avgC[nDays-1])})</div>`:''}
     ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(curveAll[dIdx]-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
-    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter typisch, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>typischer Monat <span class="muted">(${prev.length} Vormonate, ohne Ausreißer)</span></span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
+    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter typisch, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>typischer Monat <span class="muted">(${prev.length} Vormonate, ohne Ausreißer)</span></span>${trend?'<span><i class="sw" style="background:var(--s1);height:3px;border-radius:2px;align-self:center"></i>Trend bis Monatsende</span>':''}${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div>
     <p class="small muted" style="margin:8px 0 0">Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen und ohne Bargeldabhebungen; dafür zählen die von Hand erfassten Barzahlungen an ihrem Tag; Erstattungen und von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) werden abgezogen. Stand: letzter Buchungstag im Import (${day}.${last.slice(5,7)}.). Üblicher Bereich = mittlere Hälfte der Vormonate.</p></div>`;
   {const b=$('#stRecon');if(b)b.onclick=()=>showRecon(cur,last)}
+  {const t=$('#giroTrend');if(t)t.onclick=()=>{try{localStorage.setItem('fm-giro-trend',TREND?'':'1')}catch(e){}rGiro()}}
   $('#giroFix').onclick=()=>{try{localStorage.setItem('fm-giro-ohne-fix',NOFIX?'':'1')}catch(e){}rGiro()};
   chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
     {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
     {label:'typischer Monat',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
+    ...(trend?[{label:'Trend',data:trend,borderColor:css('--s1'),borderWidth:2,pointRadius:0,stepped:false,cubicInterpolationMode:'monotone',order:0}]:[]),
     {label:mName,data:curve,borderColor:css('--s1'),borderWidth:2.5,pointRadius:0,stepped:true,order:0,
       // Farbe je Abschnitt: grün unter dem Ø, rot darüber, blau fast genau darauf (±2 %)
       segment:avgC?{borderColor:c=>{
@@ -5987,6 +5994,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.34','Trend bis Monatsende','In der Karte „Ausgaben im Monat“ blendet der Knopf „Trend“ eine Linie bis zum Monatsende ein: dein heutiger Stand plus das, was in einem typischen Monat ab heute noch dazukommt. Darunter steht, wo du damit am Monatsende etwa landest. „Trend ausblenden“ schaltet sie wieder ab.'],
   ['2.33','Typischer Monat: ruhigere Linie','Die gestrichelte Linie entsteht jetzt aus den Ausgaben je Tag: Für jeden Tag zählen die Vormonate ohne die jeweils höchsten und niedrigsten Werte, dann wird aufsummiert. Der Sprung am 24./25. kam daher, dass deine Vormonate sehr unterschiedlich verliefen und der Median zwischen ihnen hin- und hersprang.'],
   ['2.32','Ohne Fixkosten: auch ältere Monate','Für Monate aus älteren Importen fehlten der App die einzelnen Abbuchungsbeträge – dort wurden Verträge wie die Miete bei „Ohne Fixkosten“ nicht abgezogen, und der typische Monat sprang am Miettag nach oben. Jetzt nutzt die App dafür die gemerkten importierten Buchungen.'],
   ['2.31','Ohne Fixkosten: Miete in Teilbeträgen','Geht ein Vertrag bei der Bank in mehreren Teilen ab (z. B. Miete, Nebenkosten und Heizung als drei Überweisungen, aber ein Posten), erkennt die App das jetzt und zieht ihn bei „Ohne Fixkosten“ ebenfalls ab.'],
