@@ -1867,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 228; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 229; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4398,7 +4398,14 @@ function rGiro(){
     {label:'Ø '+prev.length+' Monate',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
     {label:mName,data:curve,borderColor:css('--s1'),borderWidth:2.5,pointRadius:0,stepped:true,order:0,
       // Farbe je Abschnitt: grün unter dem Ø, rot darüber, blau fast genau darauf (±2 %)
-      segment:avgC?{borderColor:c=>{const i=c.p0DataIndex,v=curve[i],a=avgC[i]; /* Treppe: waagerechtes Stück liegt auf dem Wert von p0 */if(v==null||a==null)return css('--s1');const tol=Math.max(15,Math.abs(a)*0.02);return v<a-tol?css('--good-ink'):v>a+tol?css('--bad-ink'):css('--s1')}}:undefined}]},
+      segment:avgC?{borderColor:c=>{
+        // 2.29: senkrechter Farbverlauf mit harter Kante am Ø – alles über der gestrichelten Linie rot, darunter grün (auch die senkrechten Sprünge)
+        const i=c.p0DataIndex,a=avgC[i];if(curve[i]==null||a==null)return css('--s1');
+        const ch=c.chart,Y=ch.scales.y,area=ch.chartArea;if(!Y||!area)return css('--s1');
+        const tol=Math.max(15,Math.abs(a)*0.02),top=area.top,bot=area.bottom,h=bot-top||1;
+        const f=v=>Math.min(1,Math.max(0,(Y.getPixelForValue(v)-top)/h));
+        const g=ch.ctx.createLinearGradient(0,top,0,bot),R=css('--bad-ink'),B=css('--s1'),G=css('--good-ink'),fa=f(a+tol),fb=f(a-tol);
+        g.addColorStop(0,R);g.addColorStop(fa,R);g.addColorStop(fa,B);g.addColorStop(fb,B);g.addColorStop(fb,G);g.addColorStop(1,G);return g}}:undefined}]},
     options:(()=>{const b=baseOpts();return baseOpts({plugins:{...b.plugins,legend:{display:false},tooltip:{...b.plugins.tooltip,mode:'index',intersect:false,filter:i=>i.datasetIndex>=2&&i.parsed.y!=null,callbacks:{title:it=>'bis zum '+it[0].label+'.',label:i=>i.dataset.label+': '+fmt0(i.parsed.y)}}},scales:{...b.scales,x:{...b.scales.x,grid:{display:false}}}})})()});
 }
 
@@ -5964,6 +5971,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.29','Ausgabenkurve: Farbe genau an der Ø-Linie','Die Kurve wechselt die Farbe jetzt genau dort, wo sie die gestrichelte Durchschnittslinie kreuzt: darüber rot, darunter grün – auch bei den senkrechten Sprüngen.'],
   ['2.28','Ausgabenkurve ohne Fixkosten: korrigiert','Ohne Fixkosten konnte die Kurve ins Minus rutschen, weil Verträge an ihrem Posten-Datum abgezogen wurden – auch wenn die Bank sie erst später (oder gar nicht über das Girokonto) abgebucht hat. Jetzt wird ein Vertrag nur abgezogen, wenn der Betrag im Kontoauszug wirklich auftaucht, und zwar an dem Tag der Abbuchung.'],
   ['2.27','Mögliche Verträge','Die App sucht jetzt selbst nach Ausgaben, die regelmäßig in etwa gleicher Höhe kommen (monatlich, alle 2 Monate, vierteljährlich, halbjährlich, jährlich), aber noch nicht als Vertrag (F) markiert sind. Sie erscheinen unter der Glocke als „Mögliche Verträge“ – mit „Als Vertrag“ oder „Kein Vertrag“ entscheidest du pro Eintrag.'],
   ['2.26','Ausgabenkurve ohne Fixkosten','In der Karte „Ausgaben im Monat“ gibt es oben rechts den Knopf „Ohne Fixkosten“: Dann zieht die App alle Verträge (Merkmal F) an ihrem Buchungstag ab – beim laufenden Monat und beim Durchschnitt. So siehst du, wie du bei dem liegst, was du beeinflussen kannst. „Fixkosten einblenden“ schaltet zurück; die Einstellung bleibt gespeichert.'],
