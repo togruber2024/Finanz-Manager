@@ -1866,7 +1866,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 225; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 226; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4361,8 +4361,12 @@ function rGiro(){
   if(!last||ymDiff(NOW_YM,last.slice(0,7))>1){if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';el.innerHTML=`<div class="card mb"><h2>Ausgaben im Monat</h2><p class="desc">Für den Vergleich mit den Vormonaten braucht die App die Buchungstage. Ziehe einmal deine DKB-Kontoauszüge der letzten 12 Monate (PDF) oder die CSV-Umsatzliste ins Fenster – die Tagessummen werden dabei automatisch gespeichert (danach einfach „Verwerfen“).</p></div>`;return}
   const cur=last.slice(0,7), day=+last.slice(8), dIdx=day-1;
   const covered=ym=>{const k=keys.filter(x=>x.startsWith(ym));return k.length&&k[0]<=ym+'-05'&&k[k.length-1]>=ym+'-25'};
-  const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(spendCurve(ym))}
-  const curve=spendCurve(cur,last);
+  // 2.26: Fixkosten (Merkmal F) wahlweise herausrechnen – an ihrem Buchungstag von der Kurve abziehen
+  const NOFIX=(()=>{try{return localStorage.getItem('fm-giro-ohne-fix')==='1'}catch(e){return false}})();
+  const fixCum=m=>{const a=Array(31).fill(0);for(const t of S.tx)if(t.fix&&t.ym===m&&CATN[t.cat]&&!XCATS.some(x=>x.k===t.cat)){const dd=t.d&&t.d.slice(0,7)===m?+t.d.slice(8):1;a[Math.min(31,dd)-1]+=t.amt}for(let i=1;i<31;i++)a[i]+=a[i-1];return a};
+  const nf=(c,m)=>{if(!NOFIX)return c;const f=fixCum(m);return c.map((v,i)=>v==null?null:r2(v-f[i]))};
+  const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(nf(spendCurve(ym),ym))}
+  const curveAll=spendCurve(cur,last), curve=nf(curveAll,cur);
   const col=i=>prev.map(c=>c[i]).filter(v=>v!=null);
   const avgC=prev.length?Array.from({length:31},(_,i)=>r2(avg(col(i)))):null;
   const lo=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.25)):[];
@@ -4372,14 +4376,15 @@ function rGiro(){
   const bal=diff==null?'–':`<span class="${diff>=0?'up-good':'down-bad'}">${diff>=0?'+':'−'}${fmt0(Math.abs(diff))}</span>`;
   if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';
   el.innerHTML=`<div class="card mb spendcard">
-    <div class="st-cap">Ausgaben im ${mName} · bis zum ${day}.</div>
+    <div class="st-cap" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Ausgaben im ${mName}${NOFIX?' <b>ohne Fixkosten</b>':''} · bis zum ${day}.</span><button type="button" class="chip${NOFIX?' on':''}" id="giroFix" title="Fixkosten (Merkmal F) aus der Kurve und dem Durchschnitt herausnehmen bzw. wieder einrechnen">${NOFIX?'Fixkosten einblenden':'Ohne Fixkosten'}</button></div>
     <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>Ø ${prev.length} Monate</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
     <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>
-    ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(now-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
+    ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(curveAll[dIdx]-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
     <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter Ø, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div>
     <p class="small muted" style="margin:8px 0 0">Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen und ohne Bargeldabhebungen; dafür zählen die von Hand erfassten Barzahlungen an ihrem Tag; Erstattungen und von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) werden abgezogen. Stand: letzter Buchungstag im Import (${day}.${last.slice(5,7)}.). Üblicher Bereich = mittlere Hälfte der Vormonate.</p></div>`;
   {const b=$('#stRecon');if(b)b.onclick=()=>showRecon(cur,last)}
+  $('#giroFix').onclick=()=>{try{localStorage.setItem('fm-giro-ohne-fix',NOFIX?'':'1')}catch(e){}rGiro()};
   chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
     {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
@@ -5906,6 +5911,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.26','Ausgabenkurve ohne Fixkosten','In der Karte „Ausgaben im Monat“ gibt es oben rechts den Knopf „Ohne Fixkosten“: Dann zieht die App alle Verträge (Merkmal F) an ihrem Buchungstag ab – beim laufenden Monat und beim Durchschnitt. So siehst du, wie du bei dem liegst, was du beeinflussen kannst. „Fixkosten einblenden“ schaltet zurück; die Einstellung bleibt gespeichert.'],
   ['2.25','Suche zeigt Erstattungen mit Kauf','In der Suche steht bei einer Erstattung jetzt, zu welcher Ausgabe sie gehört – und beim Kauf, welche Erstattungen es gab und was übrig bleibt. Gesucht wird auch im Original-Buchungstext; verknüpfte Käufe bzw. Erstattungen erscheinen automatisch mit in der Trefferliste.'],
   ['2.24','„Gehört das zu …?“ findet mehr','Bei einer Gutschrift schlägt die App jetzt auch Ausgaben mit gleichem Händler oder Stichwort vor (z. B. „Girav“), auch wenn der Betrag nicht passt – und auch Ausgaben, die schon teilweise erstattet sind (zwei Jacken gekauft, beide zurückgeschickt). Dort steht dann, wie viel noch offen ist.'],
   ['2.23','Ausgabenkurve: richtige Farbe','Ein Stück der Ausgabenkurve konnte grün sein, obwohl es über dem Durchschnitt lag – die Farbe richtete sich nach dem nächsten Tag statt nach dem gezeichneten Wert (z. B. vor einer Gutschrift). Jetzt passt die Farbe zu dem, was du siehst.'],
