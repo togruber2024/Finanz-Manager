@@ -1867,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 230; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 231; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4370,6 +4370,15 @@ function rGiro(){
     const P1=pool([m]),P2=pool([prevYm(m),nextYm(m)]);
     for(const d of Object.keys(S.spendD||{}).filter(d=>d.startsWith(m)).sort())for(const k in S.spendD[d]){if(k.endsWith('x'))continue;const amt=r2(-(+k));if(amt<=0)continue;const kk=amt.toFixed(2);
       for(let i=0;i<S.spendD[d][k];i++){const P=(P1.get(kk)||0)>0?P1:(P2.get(kk)||0)>0?P2:null;if(!P)break;P.set(kk,P.get(kk)-1);a[+d.slice(8)-1]+=amt}}
+    // 2.31: ein Vertrags-Posten kann bei der Bank in 2–3 Teilen abgehen (z. B. Miete + Nebenkosten + Heizung als ein Posten) – Teilbeträge am selben Tag suchen
+    const left=[...P1,...P2].flatMap(([k,n])=>Array(Math.max(0,n)).fill(+k));
+    const used={};
+    for(const want of left){let done=false;
+      for(const d of Object.keys(S.spendD||{}).filter(d=>d.startsWith(m)).sort()){if(done)break;
+        const L=[];for(const k in S.spendD[d]){if(k.endsWith('x')||k.startsWith('_'))continue;const v=r2(-(+k));if(v<=0)continue;for(let i=0;i<S.spendD[d][k]-((used[d]&&used[d][k])||0);i++)L.push([k,v])}
+        const n=L.length;let hit=null;
+        for(let x=0;x<n&&!hit;x++)for(let y=x+1;y<n&&!hit;y++){if(Math.abs(L[x][1]+L[y][1]-want)<0.005)hit=[x,y];else for(let z=y+1;z<n&&!hit;z++)if(Math.abs(L[x][1]+L[y][1]+L[z][1]-want)<0.005)hit=[x,y,z]}
+        if(hit){used[d]=used[d]||{};for(const j of hit){const k=L[j][0];used[d][k]=(used[d][k]||0)+1}a[+d.slice(8)-1]+=want;done=true}}}
     for(let i=1;i<31;i++)a[i]+=a[i-1];return a};
   const nf=(c,m)=>{if(!NOFIX)return c;const f=fixCum(m);return c.map((v,i)=>v==null?null:r2(v-f[i]))};
   const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(nf(spendCurve(ym),ym))}
@@ -5972,6 +5981,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.31','Ohne Fixkosten: Miete in Teilbeträgen','Geht ein Vertrag bei der Bank in mehreren Teilen ab (z. B. Miete, Nebenkosten und Heizung als drei Überweisungen, aber ein Posten), erkennt die App das jetzt und zieht ihn bei „Ohne Fixkosten“ ebenfalls ab.'],
   ['2.30','Ausgabenkurve: typischer Monat','Die gestrichelte Vergleichslinie zeigt jetzt den typischen Monat (Median der Vormonate) statt des Durchschnitts. Einzelne teure Monate – etwa die Kreditkarten-Abrechnung nach einem Urlaub – lassen die Linie dadurch nicht mehr plötzlich nach oben springen.'],
   ['2.29','Ausgabenkurve: Farbe genau an der Ø-Linie','Die Kurve wechselt die Farbe jetzt genau dort, wo sie die gestrichelte Durchschnittslinie kreuzt: darüber rot, darunter grün – auch bei den senkrechten Sprüngen.'],
   ['2.28','Ausgabenkurve ohne Fixkosten: korrigiert','Ohne Fixkosten konnte die Kurve ins Minus rutschen, weil Verträge an ihrem Posten-Datum abgezogen wurden – auch wenn die Bank sie erst später (oder gar nicht über das Girokonto) abgebucht hat. Jetzt wird ein Vertrag nur abgezogen, wenn der Betrag im Kontoauszug wirklich auftaucht, und zwar an dem Tag der Abbuchung.'],
