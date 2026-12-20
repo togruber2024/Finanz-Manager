@@ -1867,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 229; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 230; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4375,7 +4375,8 @@ function rGiro(){
   const prev=[];let ym=cur;for(let i=0;i<12;i++){ym=prevYm(ym);if(covered(ym))prev.push(nf(spendCurve(ym),ym))}
   const curveAll=spendCurve(cur,last), curve=nf(curveAll,cur);
   const col=i=>prev.map(c=>c[i]).filter(v=>v!=null);
-  const avgC=prev.length?Array.from({length:31},(_,i)=>r2(avg(col(i)))):null;
+  // 2.30: Median statt Durchschnitt – einzelne Ausreißer-Monate (z. B. Urlaub) verzerren die Vergleichslinie nicht
+  const avgC=prev.length?Array.from({length:31},(_,i)=>{const c=col(i);return c.length?r2(quantile(c,0.5)):null}):null;
   const lo=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.25)):[];
   const hi=prev.length>=4?Array.from({length:31},(_,i)=>quantile(col(i),0.75)):[];
   const now=curve[dIdx], av=avgC?avgC[dIdx]:null, diff=av!=null?r2(av-now):null;
@@ -4384,10 +4385,10 @@ function rGiro(){
   if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';
   el.innerHTML=`<div class="card mb spendcard">
     <div class="st-cap" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Ausgaben im ${mName}${NOFIX?' <b>ohne Fixkosten</b>':''} · bis zum ${day}.</span><button type="button" class="chip${NOFIX?' on':''}" id="giroFix" title="Fixkosten (Merkmal F) aus der Kurve und dem Durchschnitt herausnehmen bzw. wieder einrechnen">${NOFIX?'Fixkosten einblenden':'Ohne Fixkosten'}</button></div>
-    <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>Ø ${prev.length} Monate</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
+    <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>typischer Monat</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
     <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>
     ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(curveAll[dIdx]-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
-    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter Ø, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>Ø ${prev.length} Monate</span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
+    <div class="legend" style="margin-top:12px"><span><i class="sw" style="background:linear-gradient(90deg,var(--good-ink) 50%,var(--bad-ink) 50%)"></i>${mName} <span class="muted">(grün = unter typisch, rot = darüber)</span></span><span><i class="sw" style="background:var(--ink-3)"></i>typischer Monat <span class="muted">(Median aus ${prev.length})</span></span>${hi.length?'<span><i class="sw" style="background:rgba(128,128,128,.2)"></i>üblicher Bereich</span>':''}</div>
     <div class="chart"><canvas id="cGiro"></canvas></div>
     <p class="small muted" style="margin:8px 0 0">Gezählt wird alles, was vom Girokonto abgeht – ohne Umbuchungen aufs eigene Konto/Sparen und ohne Bargeldabhebungen; dafür zählen die von Hand erfassten Barzahlungen an ihrem Tag; Erstattungen und von Hand erfasste Gutschriften (z. B. Geld bar zurückbekommen) werden abgezogen. Stand: letzter Buchungstag im Import (${day}.${last.slice(5,7)}.). Üblicher Bereich = mittlere Hälfte der Vormonate.</p></div>`;
   {const b=$('#stRecon');if(b)b.onclick=()=>showRecon(cur,last)}
@@ -4395,7 +4396,7 @@ function rGiro(){
   chart('cGiro',{type:'line',data:{labels:Array.from({length:31},(_,i)=>String(i+1)),datasets:[
     {label:'max',data:hi,borderWidth:0,pointRadius:0,backgroundColor:'rgba(128,128,128,0.10)',fill:'+1',stepped:true,order:3},
     {label:'min',data:lo,borderWidth:0,pointRadius:0,fill:false,stepped:true,order:2},
-    {label:'Ø '+prev.length+' Monate',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
+    {label:'typischer Monat',data:avgC||[],borderColor:css('--ink-3'),borderDash:[5,4],borderWidth:2,pointRadius:0,stepped:true,order:1},
     {label:mName,data:curve,borderColor:css('--s1'),borderWidth:2.5,pointRadius:0,stepped:true,order:0,
       // Farbe je Abschnitt: grün unter dem Ø, rot darüber, blau fast genau darauf (±2 %)
       segment:avgC?{borderColor:c=>{
@@ -5971,6 +5972,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.30','Ausgabenkurve: typischer Monat','Die gestrichelte Vergleichslinie zeigt jetzt den typischen Monat (Median der Vormonate) statt des Durchschnitts. Einzelne teure Monate – etwa die Kreditkarten-Abrechnung nach einem Urlaub – lassen die Linie dadurch nicht mehr plötzlich nach oben springen.'],
   ['2.29','Ausgabenkurve: Farbe genau an der Ø-Linie','Die Kurve wechselt die Farbe jetzt genau dort, wo sie die gestrichelte Durchschnittslinie kreuzt: darüber rot, darunter grün – auch bei den senkrechten Sprüngen.'],
   ['2.28','Ausgabenkurve ohne Fixkosten: korrigiert','Ohne Fixkosten konnte die Kurve ins Minus rutschen, weil Verträge an ihrem Posten-Datum abgezogen wurden – auch wenn die Bank sie erst später (oder gar nicht über das Girokonto) abgebucht hat. Jetzt wird ein Vertrag nur abgezogen, wenn der Betrag im Kontoauszug wirklich auftaucht, und zwar an dem Tag der Abbuchung.'],
   ['2.27','Mögliche Verträge','Die App sucht jetzt selbst nach Ausgaben, die regelmäßig in etwa gleicher Höhe kommen (monatlich, alle 2 Monate, vierteljährlich, halbjährlich, jährlich), aber noch nicht als Vertrag (F) markiert sind. Sie erscheinen unter der Glocke als „Mögliche Verträge“ – mit „Als Vertrag“ oder „Kein Vertrag“ entscheidest du pro Eintrag.'],
