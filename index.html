@@ -918,6 +918,18 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .tp-row{display:flex;align-items:center;gap:5px;height:8px;padding:0 4px;border-top:1px solid var(--pl)}
 .tp-row i{display:block;height:2px;width:40%;border-radius:2px;background:var(--pl)}
 .tp-row i:last-child{width:22%;background:var(--pa);opacity:.65}
+/* 2.42: Farbvorschau im Dunkelmodus dunkel – wie im Classroom-Manager */
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .theme-preview{--pa2:color-mix(in srgb,var(--pa) 62%,#fff);background:color-mix(in srgb,var(--pa) 9%,#141414);border-color:rgba(255,255,255,.10)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-head{background:color-mix(in srgb,var(--pa) 6%,#1c1c1c);border-bottom-color:rgba(255,255,255,.08)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-logo,:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-action,:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-tabs i:first-child{background:var(--pa2)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-title{background:#8a8a8a}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-tabs{background:color-mix(in srgb,var(--pa) 14%,#222)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-tabs i{background:color-mix(in srgb,var(--pa) 22%,#2a2a2a)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-card{background:#191919;border-color:rgba(255,255,255,.08)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-th{background:color-mix(in srgb,var(--pa) 18%,#232323)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-row{border-top-color:rgba(255,255,255,.07)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-row i{background:rgba(255,255,255,.14)}
+:is(:root[data-theme="dark"],:root.os-dark:not([data-theme="light"])) .tp-row i:last-child{background:var(--pa2)}
 .tm-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 4px 0;padding:12px 2px 2px;border-top:1px solid var(--ui-line);color:#7d8aa0}
 /* 1.83: wie im Classroom-Manager – Ergebnis der Update-Suche direkt unter der Versionsnummer */
 .tm-v{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px;color:#7d8aa0}
@@ -1869,7 +1881,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 241; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 242; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -6022,6 +6034,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.42','Farbgestaltung im Dunkelmodus','Im Menü „Farbgestaltung“ sind die kleinen Vorschaubilder im Dunkelmodus jetzt dunkel – wie im Classroom-Manager.'],
   ['2.41','Positionsfenster: gleiche Zeitachse','Im Fenster einer Position haben „Kaufkurse“ und „Investiert und Stückzahl“ jetzt dieselbe Zeitachse, die Jahre stehen also genau übereinander. Die Investiert-Linie läuft bis heute weiter.'],
   ['2.40','Bitcoin: Kursverlauf','Im Fenster einer Position zeigt das Diagramm „Kaufkurse“ bei Bitcoin jetzt den echten Kursverlauf in Euro (Wochenschlusskurse) – auch wenn es nur wenige Käufe gibt. So siehst du, wo deine Käufe im Verlauf liegen.'],
   ['2.39','Dunkelmodus: Sparplan-Zeile','Die „Sparplan“-Zeile im Depot war im Dunkelmodus fast weiß. Sie ist jetzt dunkelblau.'],
