@@ -1869,7 +1869,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 240; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 241; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3592,9 +3592,10 @@ function posDetail(k){
       ...(now?[{type:'line',label:'Kurs heute',pointStyle:'line',data:[{x:+new Date(B[0].d),y:now},{x:Date.now(),y:now}],borderColor:avg&&now<avg?'#d64545':'#2e9d5b',borderWidth:2,pointRadius:0}]:[])]},
       options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:true,position:'bottom',labels:{usePointStyle:true,pointStyleWidth:22,boxHeight:8,font:{size:11},generateLabels:ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>({...l,lineDash:ch.data.datasets[l.datasetIndex].borderDash||[],fillStyle:ch.data.datasets[l.datasetIndex].pointStyle==='circle'?l.fillStyle:'transparent',...(ch.data.datasets[l.datasetIndex].pointStyle==='circle'?{pointStyle:legDot('rgba(37,125,224,.6)')}:{})}))}},tooltip:{...baseOpts().plugins.tooltip,callbacks:{title:it2=>new Date(it2[0].parsed.x).toLocaleDateString('de-DE'),label:c=>' '+c.dataset.label+': '+fmt(c.parsed.y)}}},scales:{x:{...baseOpts().scales.x,type:'linear',afterBuildTicks:yearTicks,ticks:{callback:v=>new Date(v).getFullYear()}},y:{...baseOpts().scales.y,ticks:{callback:v=>fmt0(v)}}}})});
     if(qId(p)==='BTC'&&!TR.length)btcHistInto('cPosBuy',BS.length?+new Date(BS[0].d):Date.now()-365*864e5);
-    let cs=0,cq=0;const pts=buys.map(r=>{cs+=-r.a;cq+=r.sh;return {x:+new Date(r.d),y:r2(cs),q:cq}});
+    let cs=0,cq=0;const pts=buys.map(r=>{cs+=-r.a;cq+=r.sh;return {x:+new Date(r.d),y:r2(cs),q:cq}});if(pts.length)pts.push({...pts[pts.length-1],x:Date.now()});
     chart('cPosCum',{type:'line',data:{datasets:[{label:'investiert',data:pts,borderColor:DP_COLS[0],backgroundColor:'rgba(37,125,224,.10)',fill:true,borderWidth:2,pointRadius:0,stepped:true}]},
       options:baseOpts({plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{title:it2=>new Date(it2[0].parsed.x).toLocaleDateString('de-DE'),label:c=>' investiert '+fmt0(c.parsed.y)+' · '+pts[c.dataIndex].q.toLocaleString('de-DE',{maximumFractionDigits:2})+' Stück'}}},scales:{x:{...baseOpts().scales.x,type:'linear',afterBuildTicks:yearTicks,ticks:{callback:v=>new Date(v).getFullYear()}},y:{...baseOpts().scales.y,ticks:{callback:v=>fmt0(v)}}}})})}
+    posSyncX();
 }
 // 2.40: Bitcoin hat zu wenige Käufe für einen Trend aus Kaufkursen – Kursverlauf (Wochenschlusskurse in €) aus dem Netz holen, 12 h zwischenspeichern
 async function btcHist(){
@@ -3604,11 +3605,16 @@ async function btcHist(){
   if(!d)try{const j=await (await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=eur&days=365&interval=daily')).json();if(j&&j.prices)d=j.prices.map(([t,v])=>[t,r2(v)])}catch(e){}
   if(d)try{localStorage.setItem('fm-btc-verlauf',JSON.stringify({t:Date.now(),d}))}catch(e){}
   return d||[]}
+// 2.41: beide Diagramme im Positionsfenster mit derselben Zeitachse
+function posSyncX(){const a=Chart.getChart('cPosBuy'),b=Chart.getChart('cPosCum');if(!a||!b)return;
+  const ax=a.scales.x;if(!ax)return;const mn=ax.min,mx=ax.max;
+  const w=Math.max(a.scales.y?.width||0,b.scales.y?.width||0);
+  for(const c of [a,b]){c.options.scales.x.min=mn;c.options.scales.x.max=mx;if(c.options.scales.y)c.options.scales.y.afterFit=sc=>{sc.width=w};c.update('none')}}
 async function btcHistInto(id,from){
   const d=await btcHist();const ch=Chart.getChart(id);if(!ch||!d.length)return;
   const pts=d.filter(([t])=>t>=from-30*864e5).map(([x,y])=>({x:Math.min(x,Date.now()),y}));if(pts.length<2)return;
   ch.data.datasets.splice(1,0,{type:'line',label:'Kursverlauf',pointStyle:'line',data:pts,borderColor:DP_COLS[0],borderWidth:2.5,pointRadius:0,pointHoverRadius:0,tension:.3});
-  ch.data.datasets[0].backgroundColor='rgba(37,125,224,.28)';ch.update()}
+  ch.data.datasets[0].backgroundColor='rgba(37,125,224,.28)';ch.options.scales.x.min=undefined;ch.options.scales.x.max=undefined;ch.update();posSyncX()}
 function rCarPower(){
   const car=seriesWithDelta(S.car), pow=seriesWithDelta(S.power); const AM=agg().months;
   const c=car.filter(r=>r.d!=null), p=pow.filter(r=>r.d!=null);
@@ -6016,6 +6022,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.41','Positionsfenster: gleiche Zeitachse','Im Fenster einer Position haben „Kaufkurse“ und „Investiert und Stückzahl“ jetzt dieselbe Zeitachse, die Jahre stehen also genau übereinander. Die Investiert-Linie läuft bis heute weiter.'],
   ['2.40','Bitcoin: Kursverlauf','Im Fenster einer Position zeigt das Diagramm „Kaufkurse“ bei Bitcoin jetzt den echten Kursverlauf in Euro (Wochenschlusskurse) – auch wenn es nur wenige Käufe gibt. So siehst du, wo deine Käufe im Verlauf liegen.'],
   ['2.39','Dunkelmodus: Sparplan-Zeile','Die „Sparplan“-Zeile im Depot war im Dunkelmodus fast weiß. Sie ist jetzt dunkelblau.'],
   ['2.38','iPhone: größeres App-Symbol','Das App-Symbol oben links ist auf dem iPhone jetzt genauso groß wie der Plus-Knopf.'],
