@@ -1867,7 +1867,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 236; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 237; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5391,6 +5391,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bellMenu').hidde
 
 // Touch: erster Tipp zeigt das kleine Fenster (Tooltip), ein Tipp darauf öffnet die Details. Maus: Klick öffnet direkt.
 Chart.register({id:'ttMemo',beforeEvent(c,a){const ev=a.event;if(ev.type==='touchstart'||ev.type==='mousedown'||(ev.native&&ev.native.type==='pointerdown')){const tt=c.tooltip;c.$tt=tt&&tt.opacity>0&&tt.dataPoints&&tt.dataPoints.length?{x:tt.x,y:tt.y,w:tt.width,h:tt.height,i:tt.dataPoints[0].dataIndex}:null}}});
+// 2.37: Tipp auf das kleine Fenster schließt es (bei Diagrammen ohne eigene Detailansicht); Tipp neben ein Diagramm schließt alle offenen Fenster
+Chart.register({id:'ttClose',afterEvent(c,a){const ev=a.event;if(ev.type!=='click'||c.options.onClick)return;const t=c.$tt;if(!t)return;
+  if(ev.x>=t.x&&ev.x<=t.x+t.w&&ev.y>=t.y&&ev.y<=t.y+t.h){c.$tt=null;try{c.setActiveElements([]);c.tooltip.setActiveElements([],{x:0,y:0});c.update('none')}catch(x){}a.changed=true}}});
+document.addEventListener('pointerdown',e=>{if(e.target&&e.target.tagName==='CANVAS')return;try{for(const c of Object.values(Chart.instances||{})){const tt=c.tooltip;if(tt&&tt.opacity>0){c.setActiveElements([]);tt.setActiveElements([],{x:0,y:0});c.update('none')}}}catch(x){}},true);
 function monthChartClick(e,c,ymOf){
   const nat=e.native, touch=(nat&&nat.pointerType==='touch')||matchMedia('(hover: none)').matches;
   const hide=()=>{try{c.tooltip.setActiveElements([],{x:0,y:0});c.update('none')}catch(x){}};
@@ -5995,6 +5999,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.37','Diagramm-Fenster schließen','Die kleinen Infofenster in den Diagrammen schließen sich jetzt mit einem Tipp darauf – oder mit einem Tipp irgendwo neben das Diagramm. Bei Diagrammen mit Detailansicht (z. B. Monate) öffnet der Tipp aufs Fenster weiterhin die Details.'],
   ['2.36','iPhone: Monatsleiste aufgeräumt','Auf dem iPhone steht im Monat oben ‹ Monat › in einer Zeile, darunter Suche und „Erstattungen“ – der Pfeil › rutscht nicht mehr allein in die nächste Zeile und der Monatsname wird nicht abgeschnitten.'],
   ['2.35','Trendlinie statt eckiger Linie','Der Knopf „Trendlinie“ zeigt den typischen Monat jetzt als glatte blaue Linie statt der eckigen gestrichelten – „Eckige Linie“ schaltet zurück. Deine Monatskurve bleibt dabei unverändert.'],
   ['2.34','Trend bis Monatsende','In der Karte „Ausgaben im Monat“ blendet der Knopf „Trend“ eine Linie bis zum Monatsende ein: dein heutiger Stand plus das, was in einem typischen Monat ab heute noch dazukommt. Darunter steht, wo du damit am Monatsende etwa landest. „Trend ausblenden“ schaltet sie wieder ab.'],
