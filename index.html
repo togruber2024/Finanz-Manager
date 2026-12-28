@@ -1881,7 +1881,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 244; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 245; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -4440,7 +4440,7 @@ function rGiro(){
   const bal=diff==null?'–':`<span class="${diff>=0?'up-good':'down-bad'}">${diff>=0?'+':'−'}${fmt0(Math.abs(diff))}</span>`;
   if($('#ovSpendTop'))$('#ovSpendTop').innerHTML='';
   el.innerHTML=`<div class="card mb spendcard">
-    <div class="st-cap" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Ausgaben im ${mName}${NOFIX?' <b>ohne Fixkosten</b>':''} · bis zum ${day}.</span><button type="button" class="chip${NOFIX?' on':''}" id="giroFix" title="Fixkosten (Merkmal F) aus der Kurve und dem Durchschnitt herausnehmen bzw. wieder einrechnen">${NOFIX?'Fixkosten einblenden':'Ohne Fixkosten'}</button>${avgC?`<button type="button" class="chip${TREND?' on':''}" id="giroTrend" title="Vergleichslinie umschalten: eckig gestrichelt (Tag für Tag) oder als glatte Trendlinie">${TREND?'Eckige Linie':'Trendlinie'}</button>`:''}</div>
+    <div class="st-cap" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Ausgaben im ${mName}${NOFIX?' <b>ohne Fixkosten</b>':''} · bis zum ${day}.</span><span style="display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="chip${NOFIX?' on':''}" id="giroFix" title="Fixkosten (Merkmal F) aus der Kurve und dem Durchschnitt herausnehmen bzw. wieder einrechnen">${NOFIX?'Fixkosten einblenden':'Ohne Fixkosten'}</button>${avgC?`<button type="button" class="chip${TREND?' on':''}" id="giroTrend" title="Vergleichslinie umschalten: eckig gestrichelt (Tag für Tag) oder als glatte Trendlinie">${TREND?'Eckige Linie':'Trendlinie'}</button>`:''}</span></div>
     <div class="st-grid"><span><small>ausgegeben</small><b>${fmt0(now)}</b></span><span><small>typischer Monat</small><b>${av!=null?fmt0(av):'–'}</b></span><span><small>Bilanz</small><b>${bal}</b></span></div>
     <div class="st-note ${diff==null?'':diff>=0?'up-good':'down-bad'}">${diff==null?'':diff>=0?'weniger ausgegeben als üblich':'mehr ausgegeben als üblich'}</div>${trendEnd!=null?`<div class="small muted" style="margin-top:2px">Trend: bis Monatsende etwa <b>${fmt0(trendEnd)}</b> (typischer Monat: ${fmt0(avgC[nDays-1])})</div>`:''}
     ${(()=>{if(cur!==NOW_YM)return '';const R=spendRecon(cur,last);const d=r2(curveAll[dIdx]-R.txSum);return Math.abs(d)<1?`<div class="small muted st-recon">Stimmt mit den erfassten Posten überein.</div>`:`<div class="small st-recon"><span class="muted">Als Posten erfasst: <b>${fmt0(R.txSum)}</b> · Unterschied ${fmt0(Math.abs(d))}</span> <button type="button" class="btn sm" id="stRecon">Was fehlt?</button></div>`})()}
@@ -6036,6 +6036,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.45','Ausgabenkurve: Knöpfe rechts','„Ohne Fixkosten“ und „Trendlinie“ stehen jetzt zusammen rechtsbündig über der Ausgabenkurve.'],
   ['2.44','Import: falscher Hinweis „nicht abgebucht“','Der Hinweis „steht in der Vorlage, wurde laut Kontoauszug aber nicht abgebucht“ kam auch, wenn die Abbuchung im Auszug stand, beim Import aber als „Vertrag – schon erfasst“ übersprungen wurde (z. B. Kindesunterhalt per Dauerauftrag). Solche Abbuchungen zählen jetzt mit.'],
   ['2.43','Positionsfenster: Achse ab 0 €','„Investiert und Stückzahl“ beginnt wieder bei 0 € statt bei −5.000 €.'],
   ['2.42','Farbgestaltung im Dunkelmodus','Im Menü „Farbgestaltung“ sind die kleinen Vorschaubilder im Dunkelmodus jetzt dunkel – wie im Classroom-Manager.'],
