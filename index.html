@@ -76,6 +76,7 @@ h2{font-size:15px;margin:0 0 2px;font-weight:620}
 .tile .val{font-size:26px;font-weight:650;margin-top:2px;letter-spacing:-.01em}
 .tile .delta{font-size:12px;margin-top:2px;color:var(--ink-2)}
 .up-good{color:var(--good-ink)} .down-bad{color:var(--bad-ink)}
+.dwrap{display:flex;align-items:center;gap:6px;min-width:0}.dwrap>input{flex:1 1 auto;min-width:0;width:100%}.dwrap .lk-rest{flex:0 0 auto}
 .lk-rest{font-size:11px;font-weight:600;color:var(--good-ink);background:color-mix(in srgb,var(--good-ink) 12%,transparent);border-radius:6px;padding:2px 6px;white-space:nowrap;align-self:center}
 .fs-t td{vertical-align:middle;hyphens:manual;-webkit-hyphens:manual}.fs-t td.num{white-space:nowrap;text-align:right}.fs-t .fs-b{white-space:nowrap;text-align:right;width:1%}@media (max-width:700px){.fs-t .fs-b{white-space:normal}.fs-t .fs-b .btn{margin:2px 0}}
 .md-t td.md-ed{width:34px;padding:2px 0 2px 6px;text-align:right}.md-edb{border:1px solid var(--border);background:var(--surface);border-radius:8px;width:28px;height:28px;display:inline-grid;place-items:center;cursor:pointer;color:var(--ink-2);padding:0}.md-edb:hover{border-color:var(--ui-t);color:var(--ui-t)}.md-edb .hi{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
@@ -1882,7 +1883,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 246; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 247; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2307,7 +2308,7 @@ function linkRest(t){if(!(t.amt<0&&t.link))return '';const e=S.tx.find(x=>x.id==
   const C=S.tx.filter(x=>x.amt<0&&x.link===e.id);const rest=r2(e.amt+sum(C.map(x=>x.amt)));if(rest>-0.005)return '';
   if(C.reduce((m,x)=>x.amt<m.amt?x:m,C[0]).id!==t.id)return '';
   return `<span class="lk-rest" title="${fmt(-rest)} mehr zurückbekommen als „${esc(e.desc||'Ausgabe')}“ gekostet hat">+${fmt(-rest)}</span>`}
-function flagChips(t){return `<span class="flags">${t.tag?`<button type="button" class="fl on tagchip" data-catmenu="${t.id}" title="Projekt: ${esc(t.tag)}">#</button>`:''}${t.link?`<button type="button" class="fl on lk" data-catmenu="${t.id}" title="mit Gegenbuchung verknüpft">↔</button>`:''}${linkRest(t)}${FLAGSV().filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
+function flagChips(t){return `<span class="flags">${t.tag?`<button type="button" class="fl on tagchip" data-catmenu="${t.id}" title="Projekt: ${esc(t.tag)}">#</button>`:''}${t.link?`<button type="button" class="fl on lk" data-catmenu="${t.id}" title="mit Gegenbuchung verknüpft">↔</button>`:''}${FLAGSV().filter(([f])=>t[f]).map(([f,l,n])=>`<button type="button" class="fl on" data-catmenu="${t.id}" title="${n} – antippen zum Ändern">${l}</button>`).join('')}</span>`}
 function rMonth(){rMisc();
   const yms=allYms();
   if(!CUR_M||!yms.includes(CUR_M)) CUR_M=yms.includes(NOW_YM)?NOW_YM:(lastComplete()||yms[yms.length-1]);
@@ -2350,7 +2351,7 @@ function rMonth(){rMisc();
   const segs=ALLCATS.map(c=>({c,s:sum(all.filter(t=>t.cat===c.k).map(t=>t.amt)),n:all.filter(t=>t.cat===c.k).length})).filter(x=>x.n);
   const pos=segs.filter(x=>x.s>0&&x.c.k!=='verkauf'), tot=sum(pos.map(x=>x.s))||1;
   const items=all.filter(t=>!MFILT||t.cat===MFILT).sort((a,b)=>(b.d||'').localeCompare(a.d||'')||b.id-a.id);
-  const row=t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="${CATN[t.cat]||''} – Gruppe ändern" style="background:${catColor(t.cat)}"></button><input type="text" value="${esc(t.desc)}" data-f="desc"><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt"${isBank(t)?' readonly class="lockamt" title="Betrag laut Kontoauszug – ändern über den Farbpunkt → „Posten bearbeiten …“"':''}>${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`;
+  const row=t=>`<div class="entry" data-id="${t.id}"><button type="button" class="catbtn" data-catmenu="${t.id}" title="${CATN[t.cat]||''} – Gruppe ändern" style="background:${catColor(t.cat)}"></button><span class="dwrap"><input type="text" value="${esc(t.desc)}" data-f="desc">${linkRest(t)}</span><input type="text" class="dt" value="${dmy(t.d)}" placeholder="Tag" title="Datum wählen" data-f="d" readonly><input type="number" step="0.01" value="${t.amt}" data-f="amt"${isBank(t)?' readonly class="lockamt" title="Betrag laut Kontoauszug – ändern über den Farbpunkt → „Posten bearbeiten …“"':''}>${flagChips(t)}<button class="x" title="Löschen" data-del="${t.id}">×</button></div>`;
   $('#mCats').innerHTML=`<div class="card mlist" data-cat="${MFILT||'sonstiges'}">
     ${pos.length?`<div class="mbar" title="Verteilung der Ausgaben – antippen zum Filtern">${pos.map(x=>`<button type="button" data-mf="${x.c.k}" class="${MFILT===x.c.k?'on':''}" style="flex:${x.s/tot};background:${catColor(x.c.k)}" title="${x.c.n}: ${fmt(x.s)}"></button>`).join('')}</div>`:''}
     <div class="mchips"><button type="button" data-mf="" class="${MFILT?'':'on'}">Alle <b>${all.length}</b></button>${segs.sort((a,b)=>b.s-a.s).map(x=>`<button type="button" data-mf="${x.c.k}" class="${MFILT===x.c.k?'on':''}"><i style="background:${catColor(x.c.k)}"></i>${x.c.n} <b>${fmt0(x.s)}</b></button>`).join('')}</div>
@@ -6042,6 +6043,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.47','Überschuss-Plus links vom Datum','Das grüne Plus bei Erstattungen steht jetzt am Ende der Beschreibung, links vom Datum – die Spalten mit Betrag und Merkmalen bleiben bündig.'],
   ['2.46','Überschuss bei Erstattungen sichtbar','Bekommst du mehr zurück, als die Ausgabe gekostet hat, steht der Überschuss jetzt als kleines grünes Plus (z. B. „+0,18 €“) direkt neben der Erstattung im Monat.'],
   ['2.45','Ausgabenkurve: Knöpfe rechts','„Ohne Fixkosten“ und „Trendlinie“ stehen jetzt zusammen rechtsbündig über der Ausgabenkurve.'],
   ['2.44','Import: falscher Hinweis „nicht abgebucht“','Der Hinweis „steht in der Vorlage, wurde laut Kontoauszug aber nicht abgebucht“ kam auch, wenn die Abbuchung im Auszug stand, beim Import aber als „Vertrag – schon erfasst“ übersprungen wurde (z. B. Kindesunterhalt per Dauerauftrag). Solche Abbuchungen zählen jetzt mit.'],
