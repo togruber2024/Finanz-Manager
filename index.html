@@ -1881,7 +1881,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 243; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 244; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5742,7 +5742,9 @@ function importHints(rows,taken){
       if(/\(\s*[\d.,]+\s*€?\s*\)/.test(t.desc)) continue; // anteilige Jahresbeträge
       const rule=fixRules.find(r=>r.cat===t.cat&&normKey(r.desc)===normKey(t.desc)); if(!rule) continue;
       if(rows.some(r=>r.key===rule.k&&Math.abs(ymDiff(r.ym,ym))<=1)) continue;
-      const from=prevYm(ym)+'-20', to=nextYm(ym)+'-10', hit=(a,b)=>hist.some(h=>h.d>=a&&h.d<=b&&Math.abs(h.a+t.amt)<0.005);
+      // 2.44: auch Abbuchungen zählen, die beim Import übersprungen wurden (z. B. „Vertrag, schon erfasst“) – sie stehen nur in den Tages-Einzelbeträgen (spendD)
+      const kk=(-t.amt).toFixed(2), inSD=(a,b)=>Object.keys(S.spendD||{}).some(d=>d>=a&&d<=b&&(S.spendD[d][kk]||S.spendD[d][kk+'x']));
+      const from=prevYm(ym)+'-20', to=nextYm(ym)+'-10', hit=(a,b)=>hist.some(h=>h.d>=a&&h.d<=b&&Math.abs(h.a+t.amt)<0.005)||inSD(a,b);
       // nur Verträge, die bisher monatlich genau in dieser Höhe abgebucht wurden (keine anteiligen Jahres-/Quartalsbeträge)
       let p=ym,reg=0;for(let i=0;i<3;i++){p=prevYm(p);if(hit(prevYm(p)+'-20',nextYm(p)+'-10'))reg++}
       if(reg<2) continue;
@@ -6034,6 +6036,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.44','Import: falscher Hinweis „nicht abgebucht“','Der Hinweis „steht in der Vorlage, wurde laut Kontoauszug aber nicht abgebucht“ kam auch, wenn die Abbuchung im Auszug stand, beim Import aber als „Vertrag – schon erfasst“ übersprungen wurde (z. B. Kindesunterhalt per Dauerauftrag). Solche Abbuchungen zählen jetzt mit.'],
   ['2.43','Positionsfenster: Achse ab 0 €','„Investiert und Stückzahl“ beginnt wieder bei 0 € statt bei −5.000 €.'],
   ['2.42','Farbgestaltung im Dunkelmodus','Im Menü „Farbgestaltung“ sind die kleinen Vorschaubilder im Dunkelmodus jetzt dunkel – wie im Classroom-Manager.'],
   ['2.41','Positionsfenster: gleiche Zeitachse','Im Fenster einer Position haben „Kaufkurse“ und „Investiert und Stückzahl“ jetzt dieselbe Zeitachse, die Jahre stehen also genau übereinander. Die Investiert-Linie läuft bis heute weiter.'],
