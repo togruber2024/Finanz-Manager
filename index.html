@@ -1514,10 +1514,10 @@ html.fm-locked #fmLock{display:flex}
 <section class="view" id="v-analysis">
   <h1>Analysen</h1>
   <p class="sub">Jahresvergleiche, Trends, Saisonalität und Ausreißer.</p>
-  <div class="card mb"><div class="head"><div><h2>Jahresvergleich (Ø pro Monat)</h2><p class="desc">Veränderung zum Vorjahr in Klammern · Jahre mit weniger als 12 Monaten werden über die erfassten Monate gemittelt</p></div></div><div style="overflow:auto"><table id="aYearTbl"></table></div></div>
   <div class="card mb"><div class="head"><div><h2>Ersparnis – alle Monate</h2><p class="desc">Einnahmen − Ausgaben je Monat, ältere Monate links · seitlich schieben für die Vergangenheit · Monat antippen für Details</p></div></div>
     <div class="legend"><span><i class="sw" style="background:var(--pos)"></i>Überschuss</span><span><i class="sw" style="background:var(--neg)"></i>Defizit</span><span><i class="sw" style="background:var(--ink)"></i>Ø 12 Monate</span></div>
     <div class="sva"><div class="sva-y"><canvas id="cSaveAllY"></canvas></div><div class="sva-s" id="svaScroll"><div class="sva-in" id="svaIn"><canvas id="cSaveAll"></canvas></div></div></div></div>
+  <div class="card mb"><div class="head"><div><h2>Jahresvergleich (Ø pro Monat)</h2><p class="desc">Veränderung zum Vorjahr in Klammern · Jahre mit weniger als 12 Monaten werden über die erfassten Monate gemittelt</p></div></div><div style="overflow:auto"><table id="aYearTbl"></table></div></div>
   <div class="grid g2 mb">
     <div class="card"><div class="head"><div><h2>Trend</h2><p class="desc">Gleitender 12‑Monats‑Durchschnitt – glättet Ausreißer</p></div></div><div class="legend" id="lgSer2"></div><div class="chart"><canvas id="cTrend"></canvas></div></div>
     <div class="card"><div class="head"><div><h2>Saisonalität</h2><p class="desc">Ø Ausgaben je Kalendermonat über alle Jahre</p></div><select id="aSeasonCat"></select></div><div class="chart"><canvas id="cSeason"></canvas></div></div>
@@ -1887,7 +1887,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 248; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 249; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -2770,7 +2770,7 @@ function rSaveAll(list){
   const L=list.filter(o=>o.inc||o.exp);if(!L.length)return;
   const W=Math.max(L.length*26,($('#svaScroll').clientWidth||600));$('#svaIn').style.width=W+'px';
   const v=L.map(o=>r2(o.save)),ma=L.map((o,i)=>i<11?null:r2(avg(L.slice(i-11,i+1).map(x=>x.save))));
-  const mn=Math.min(0,...v),mx=Math.max(0,...v),pad=(mx-mn)*0.06,lo=Math.floor((mn-pad)/500)*500,hi=Math.ceil((mx+pad)/500)*500;
+  const mn=Math.min(0,...v),mx=Math.max(0,...v),pad=(mx-mn)*0.06,st=(mx-mn)>6000?1000:500,lo=Math.floor((mn-pad)/st)*st,hi=Math.ceil((mx+pad)/st)*st;
   const lab=L.map(o=>o.ym.slice(5)==='01'?o.ym.slice(0,4):MN[+o.ym.slice(5)-1].slice(0,1));
   const col=(x,o)=>{const c=css(x>=0?'--pos':'--neg');return o.complete?c:fadeCol(c)};
   chart('cSaveAll',{type:'bar',data:{labels:lab,datasets:[
@@ -2778,9 +2778,9 @@ function rSaveAll(list){
     {label:'Ersparnis',data:v,backgroundColor:v.map((x,i)=>col(x,L[i])),borderRadius:3,maxBarThickness:18,order:1}]},
     options:{...baseOpts(),maintainAspectRatio:false,onClick:(e,a,c)=>monthChartClick(e,c,i=>L[i].ym),
       plugins:{...baseOpts().plugins,legend:{display:false},tooltip:{...baseOpts().plugins.tooltip,callbacks:{title:it=>ymLong(L[it[0].dataIndex].ym)+(L[it[0].dataIndex].complete?'':' (läuft)'),label:c=>`${c.dataset.label}: ${fmt(c.raw)}`}}},
-      scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,font:c=>({weight:lab[c.index]&&lab[c.index].length===4?'600':'400'})}},y:{min:lo,max:hi,ticks:{display:false},grid:{color:css('--grid')},afterFit:sc=>{sc.width=0}}}}});
+      scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,font:c=>({weight:lab[c.index]&&lab[c.index].length===4?'600':'400'})}},y:{min:lo,max:hi,ticks:{display:false,stepSize:st},grid:{color:css('--grid')},afterFit:sc=>{sc.width=0}}}}});
   chart('cSaveAllY',{type:'bar',data:{labels:[''],datasets:[{data:[null]}]},options:{...baseOpts(),maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},
-    scales:{x:{grid:{display:false},ticks:{color:'transparent'}},y:{min:lo,max:hi,ticks:{callback:x=>fmt0(x)},grid:{display:false},afterFit:sc=>{sc.width=64}}}}});
+    scales:{x:{grid:{display:false},ticks:{color:'transparent'}},y:{min:lo,max:hi,ticks:{stepSize:st,callback:x=>fmt0(x)},grid:{display:false},afterFit:sc=>{sc.width=64}}}}});
   const sc=$('#svaScroll');requestAnimationFrame(()=>{sc.scrollLeft=sc.scrollWidth})}
 function rAnalysis(){
   const {list,years:ys0}=agg();rSaveAll(list);
@@ -6064,6 +6064,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.49','Ersparnis – alle Monate ganz oben','Die Karte „Ersparnis – alle Monate“ steht jetzt ganz oben unter Analysen; die €-Achse hat gleichmäßige Schritte.'],
   ['2.48','Ersparnis – alle Monate','Unter Auswertungen zeigt die neue Karte „Ersparnis – alle Monate“ jeden Monat als Säule auf einer Zeitachse, über alle Jahre hinweg. Sie startet beim aktuellen Monat; seitlich schieben zeigt die Vergangenheit, die €-Achse bleibt stehen. Antippen öffnet die Monatsdetails.'],
   ['2.47','Überschuss-Plus links vom Datum','Das grüne Plus bei Erstattungen steht jetzt am Ende der Beschreibung, links vom Datum – die Spalten mit Betrag und Merkmalen bleiben bündig.'],
   ['2.46','Überschuss bei Erstattungen sichtbar','Bekommst du mehr zurück, als die Ausgabe gekostet hat, steht der Überschuss jetzt als kleines grünes Plus (z. B. „+0,18 €“) direkt neben der Erstattung im Monat.'],
