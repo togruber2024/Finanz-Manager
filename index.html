@@ -938,7 +938,7 @@ td:last-child>button.x,td:last-child>.btn.x{margin-right:2px}
 .tm-v{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px;color:#7d8aa0}
 .tm-v b{font-weight:500;color:#7d8aa0}
 .tm-s{font-size:12px;color:#66758a}.tm-s:empty{display:none}.tm-s.ok{color:#2e8a4f}.tm-s.new{color:var(--ui);font-weight:600}.tm-s.err{color:#c2413a}
-.tm-foot button{height:auto;padding:6px 10px;margin-right:-6px;border:0;border-radius:8px;background:none;color:var(--ui);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+.tm-foot button{height:auto;padding:6px 10px;margin-right:-6px;border:0;border-radius:8px;background:none;color:var(--ui);font:inherit;font-size:14px;font-weight:400;cursor:pointer;white-space:nowrap;transition:background .15s}
 .tm-foot button:is(:hover,:focus,:focus-visible,.pri){background:var(--ui-pale);outline:none}
 .tm-foot button:disabled{opacity:.6;cursor:default}
 .theme-menu .theme-choices>button,.theme-menu .appearance-seg>button[aria-checked=true]{font-weight:400}
@@ -1887,7 +1887,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 249; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 250; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -6064,6 +6064,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.50','„Nach Updates suchen“ nicht mehr fett','Im Menü „Farbgestaltung“ steht „Nach Updates suchen“ jetzt in normaler Schrift – wie im Classroom-Manager.'],
   ['2.49','Ersparnis – alle Monate ganz oben','Die Karte „Ersparnis – alle Monate“ steht jetzt ganz oben unter Analysen; die €-Achse hat gleichmäßige Schritte.'],
   ['2.48','Ersparnis – alle Monate','Unter Auswertungen zeigt die neue Karte „Ersparnis – alle Monate“ jeden Monat als Säule auf einer Zeitachse, über alle Jahre hinweg. Sie startet beim aktuellen Monat; seitlich schieben zeigt die Vergangenheit, die €-Achse bleibt stehen. Antippen öffnet die Monatsdetails.'],
   ['2.47','Überschuss-Plus links vom Datum','Das grüne Plus bei Erstattungen steht jetzt am Ende der Beschreibung, links vom Datum – die Spalten mit Betrag und Merkmalen bleiben bündig.'],
