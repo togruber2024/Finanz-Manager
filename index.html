@@ -1887,7 +1887,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 250; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 251; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -3678,7 +3678,7 @@ function rCarPower(){
   $('#cpCarYear').innerHTML='<table><tr><th>Jahr</th><th class="num">Tanken</th><th class="num">Fix (Vers./Steuer)</th><th class="num">Sonstige</th><th class="num">Gesamt</th><th class="num">km</th><th class="num">€/km</th></tr>'+years.map(y=>{
     const yy=mob.filter(t=>t.ym.startsWith(y)); const fu=sum(yy.filter(t=>t.fuel).map(t=>t.amt)), fi=sum(yy.filter(t=>t.fix).map(t=>t.amt)), ot=sum(yy.filter(t=>!t.fuel&&!t.fix).map(t=>t.amt)), tot=fu+fi+ot, k=kmY(y);
     return `<tr><td>${y}</td><td class="num">${fmt0(fu)}</td><td class="num">${fmt0(fi)}</td><td class="num">${fmt0(ot)}</td><td class="num"><b>${fmt0(tot)}</b></td><td class="num">${k?fnum(k):'–'}</td><td class="num">${k&&kmN(y)>=10?fmt(tot/k):'–'}</td></tr>`}).join('')+'</table><p class="small muted">€/km erst ab 10 Monaten mit Kilometerstand. „Sonstige“ = Werkstatt, Waschanlage, Parken, Bahn …</p>';
-  const tbl=(arr,key,unit)=>'<table><tr><th>Monat</th><th class="num">Zählerstand</th><th class="num">'+unit+'/Monat</th><th>Notiz</th><th></th></tr>'+arr.slice().reverse().map(r=>`<tr><td>${ymLong(r.ym)}</td><td class="num">${fnum(r.reading)}${r.swapOld!=null?' <span class="badge" title="Zählerwechsel: alt bis '+fnum(r.swapOld)+', neu ab '+fnum(r.swapNew||0)+'">Wechsel</span>':''}</td><td class="num">${r.d!=null?fnum(r.d):'–'}${r.delta!=null&&r.delta!==''?' <span class="badge">manuell</span>':''}</td><td class="small muted">${esc(r.note)}</td><td class="right"><button class="btn sm" data-cpedit="${key}|${r.ym}">Bearbeiten</button></td></tr>`).join('')+'</table>';
+  const tbl=(arr,key,unit)=>'<table><tr><th>Verbrauch im</th><th class="num">Stand am 1. des Folgemonats</th><th class="num">'+unit+'/Monat</th><th>Notiz</th><th></th></tr>'+arr.slice().reverse().map(r=>`<tr><td>${ymLong(r.ym)}</td><td class="num">${fnum(r.reading)}${r.swapOld!=null?' <span class="badge" title="Zählerwechsel: alt bis '+fnum(r.swapOld)+', neu ab '+fnum(r.swapNew||0)+'">Wechsel</span>':''}</td><td class="num">${r.d!=null?fnum(r.d):'–'}${r.delta!=null&&r.delta!==''?' <span class="badge">manuell</span>':''}</td><td class="small muted">${esc(r.note)}</td><td class="right"><button class="btn sm" data-cpedit="${key}|${r.ym}">Bearbeiten</button></td></tr>`).join('')+'</table>';
   $('#cpCarTbl').innerHTML=tbl(car,'car','km'); $('#cpPowTbl').innerHTML=tbl(pow,'power','kWh');
   // Strom: Verbrauch ↔ Abschläge
   {const pc=(a,b)=>b?(a-b)/Math.abs(b):0;const ST_RE=/strom|\bewe\b|stadtwerke|vattenfall|e\.?on\b|enbw|yello|tibber|lichtblick|naturstrom|eprimo|\brwe\b|energieversorg|montana|ostrom|octopus|e wie einfach|extraenergie|stromio|grünwelt|gruenwelt/i;
@@ -3691,12 +3691,15 @@ function rCarPower(){
    $('#cpStrom').innerHTML=`<div class="head"><div><h2>Strom: Verbrauch & Kosten</h2><p class="desc">Zählerstände verknüpft mit den Strom-Zahlungen aus „Wohnen & Energie“${SL.length?` (erkannt: ${[...new Set(SL.map(t=>t.desc))].slice(0,4).map(esc).join(', ')})`:''}</p></div></div>
      ${SL.length?`<table><tr><th>Jahr</th><th class="num">Verbrauch</th><th class="num">gezahlt</th><th class="num">€ pro kWh</th></tr>${ys.map(y=>{const k=kwhY(y),z=payY(y);return `<tr><td>${y}${y===nowY?' <span class="muted small">bisher</span>':''}</td><td class="num">${k?fnum(Math.round(k))+' kWh':'–'}</td><td class="num">${z?fmt0(z):'–'}</td><td class="num">${k&&z&&z/k>=0.12&&z/k<=0.9?fmt(z/k):`<span class="muted" title="Zahlungen und Verbrauch passen in diesem Jahr nicht zusammen – vermutlich lief der Strom teils über einen anderen Posten (z. B. Nebenkosten) oder es fehlen Zählerstände">–</span>`}</td></tr>`}).join('')}</table><p class="small muted" style="margin:6px 0 0">€ pro kWh nur, wenn Zahlungen und Verbrauch zusammenpassen (12–90 ct).</p>`:'<p class="muted small">Keine Strom-Zahlungen erkannt. Posten mit „Strom“ oder dem Namen deines Anbieters in der Beschreibung werden automatisch verknüpft.</p>'}${progn}`;}
 }
+// 2.51: Zählerstand gilt am 1. des Folgemonats (= Ende des Verbrauchsmonats)
+const cpStLabel=ym=>'Stand am 1. '+ymLong(nextYm(ym));
 function cpDialog(key,ym){
   const arr=S[key]; const r=ym?arr.find(x=>x.ym===ym):null; const last=arr.slice().sort((a,b)=>a.ym.localeCompare(b.ym)).pop();
   const unit=key==='car'?'km':'kWh';
   openDlg(`<h2>${key==='car'?'Kilometerstand':'Stromzähler'}</h2>
-    <div class="formrow"><label>Monat</label><input type="month" name="ym" value="${r?r.ym:(last?nextYm(last.ym):NOW_YM)}"></div>
-    <div class="formrow"><label>Zählerstand</label><input type="number" name="reading" value="${r?.reading??''}"></div>
+    <div class="formrow"><label>Verbrauch im Monat</label><input type="month" name="ym" value="${r?r.ym:(last?nextYm(last.ym):prevYm(NOW_YM))}" oninput="const l=this.form.querySelector('.cp-st');if(l&&this.value)l.textContent=cpStLabel(this.value)"></div>
+    <div class="formrow"><label class="cp-st">${cpStLabel(r?r.ym:(last?nextYm(last.ym):prevYm(NOW_YM)))}</label><input type="number" name="reading" value="${r?.reading??''}" placeholder="Zählerstand"></div>
+    <p class="small muted" style="margin:-4px 0 10px">Du trägst den Stand vom <b>1. des Folgemonats</b> ein – daraus ergibt sich der Verbrauch im gewählten Monat.</p>
     <div class="formrow"><label></label><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" name="swap" ${r&&r.swapOld!=null?'checked':''} onchange="this.form.querySelector('.cp-swap').hidden=!this.checked"> ${key==='car'?'Tacho getauscht':'Zählerwechsel seit dem letzten Stand'}</label></div>
     <div class="cp-swap" ${r&&r.swapOld!=null?'':'hidden'}>
       <div class="formrow"><label>Endstand alter Zähler</label><input type="number" name="swapOld" value="${r?.swapOld??''}" placeholder="laut Ausbau-Protokoll"></div>
@@ -6064,6 +6067,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.51','Zählerstände: Stand am 1.','Beim Kilometer- und Stromzähler steht jetzt klar, was du einträgst: den Stand am 1. des Folgemonats (z. B. „Stand am 1. Januar 2027“) für den Verbrauch im gewählten Monat. Ein neuer Eintrag schlägt den nächsten fehlenden Monat vor.'],
   ['2.50','„Nach Updates suchen“ nicht mehr fett','Im Menü „Farbgestaltung“ steht „Nach Updates suchen“ jetzt in normaler Schrift – wie im Classroom-Manager.'],
   ['2.49','Ersparnis – alle Monate ganz oben','Die Karte „Ersparnis – alle Monate“ steht jetzt ganz oben unter Analysen; die €-Achse hat gleichmäßige Schritte.'],
   ['2.48','Ersparnis – alle Monate','Unter Auswertungen zeigt die neue Karte „Ersparnis – alle Monate“ jeden Monat als Säule auf einer Zeitachse, über alle Jahre hinweg. Sie startet beim aktuellen Monat; seitlich schieben zeigt die Vergangenheit, die €-Achse bleibt stehen. Antippen öffnet die Monatsdetails.'],
