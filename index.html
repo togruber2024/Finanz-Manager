@@ -1887,7 +1887,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 251; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 252; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5705,7 +5705,20 @@ function backupDone(){S.settings.lastBackup=today();S.settings.lastBackupAt=Date
 
 // ---------- Monatsabschluss ----------
 function closingMonth(){return prevYm(NOW_YM)}
+// 2.52: Vermögensstand zum Monatsende selbst ermitteln – Girokonto aus den gespeicherten Tagessalden (letzter Import ab dem 20.),
+// Trade Republic aus Kursen/Buchungen, übrige Konten vom Vormonat. Ein späterer Import korrigiert das Girokonto (auto-Stand).
+function wealthMonthEnd(ym){
+  const W=S.wealth;if(!W||!W.accounts||!W.accounts.length)return false;const date=nextYm(ym)+'-01';if(date>isoDay(new Date()))return false;
+  const gi=W.accounts.findIndex(a=>/girokonto/i.test(a));let ch=false;
+  let sn=(W.snaps||[]).find(x=>x.date>=ym+'-25'&&x.date<=nextYm(ym)+'-15');
+  if(!sn&&gi>=0){const keys=Object.keys(S.giro||{}).sort();if(keys.length&&keys[keys.length-1]>=ym+'-20'){const v=giroAt(lastDay(ym),keys);
+    if(v!=null){const prev=W.snaps.filter(x=>x.values&&x.date<date).sort((a,b)=>a.date.localeCompare(b.date)).pop();const vals=prev?prev.values.slice():W.accounts.map(()=>0);vals[gi]=v;
+      sn={date,values:vals,note:'',auto:true,pending:W.accounts.map((a,i)=>isVolatile(a)?i:-1).filter(i=>i>=0)};W.snaps.push(sn);ch=true}}}
+  if(sn&&sn.auto&&sn.pending&&sn.pending.length){const SG=wealthSuggest(sn.date);const left=sn.pending.filter(i=>{if(SG[i]){sn.values[i]=SG[i].v;ch=true;return false}return true});
+    if(left.length)sn.pending=left;else delete sn.pending}
+  if(ch)save();return ch}
 function closingState(ym){
+  try{wealthMonthEnd(ym)}catch(e){}
   const st=S.settings||{}, C=((st.closing||{})[ym])||{}, nx=nextYm(ym);
   const dates=(S.imported||[]).map(h=>h.slice(0,10));
   const inMonth=dates.filter(d=>d.slice(0,7)===ym).sort();
@@ -6067,6 +6080,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.52','Vermögensstand automatisch','Zum Monatsende legt die App den Vermögensstand jetzt selbst an: Girokonto aus dem letzten Kontoauszug, Trade Republic aus den abgerufenen Kursen und dem Buchungs-Export, die übrigen Konten vom Vormonat. Nur wenn etwas fehlt (z. B. Kurse zu alt), steht im Monatsabschluss noch ein Hinweis.'],
   ['2.51','Zählerstände: Stand am 1.','Beim Kilometer- und Stromzähler steht jetzt klar, was du einträgst: den Stand am 1. des Folgemonats (z. B. „Stand am 1. Januar 2027“) für den Verbrauch im gewählten Monat. Ein neuer Eintrag schlägt den nächsten fehlenden Monat vor.'],
   ['2.50','„Nach Updates suchen“ nicht mehr fett','Im Menü „Farbgestaltung“ steht „Nach Updates suchen“ jetzt in normaler Schrift – wie im Classroom-Manager.'],
   ['2.49','Ersparnis – alle Monate ganz oben','Die Karte „Ersparnis – alle Monate“ steht jetzt ganz oben unter Analysen; die €-Achse hat gleichmäßige Schritte.'],
