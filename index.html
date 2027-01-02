@@ -1887,7 +1887,7 @@ function histPush(str){if(!IDB_OK){MEM_HIST.push(str);if(MEM_HIST.length>HIST_MA
 function histPop(){if(!IDB_OK){const v=MEM_HIST.pop();HIST_N=MEM_HIST.length;return Promise.resolve(v)}
   const p=HQ.then(()=>IDB.hPop()).catch(()=>null);HQ=p.then(()=>{},()=>{});HIST_N=Math.max(0,HIST_N-1);return p}
 function histClear(){MEM_HIST=[];HIST_N=0;if(IDB_OK)HQ=HQ.then(()=>IDB.hClear()).catch(()=>{})}
-const VERSION_FALLBACK = 252; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
+const VERSION_FALLBACK = 253; // Version dieser App-Datei (= VERSION in sw.js beim Bauen)
 const NOW_YM = (()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')})();
 
 // ---------- Gruppen ----------
@@ -5734,6 +5734,9 @@ function closingState(ym){
     (()=>{const sn=(S.wealth.snaps||[]).find(s=>s.date>=ym+'-25'&&s.date<=nx+'-15');const pend=sn&&sn.pending&&sn.pending.length?sn.pending.map(i=>S.wealth.accounts[i]):null;
       if(pend){const tr=pend.every(a=>/trade republic/i.test(a));return {k:'wealth',label:tr?'Trade Republic aktualisieren':'Depotwerte aktualisieren',auto:false,man:!!C.wealth,go:()=>{show('wealth');wealthDialog(sn.date)},detail:`Girokonto steht schon drin – nur noch ${pend.length===1?'1 Wert':pend.length+' Werte'} eintragen`}}
       return {k:'wealth',label:'Vermögensstand eingetragen',auto:snapOk,man:!!C.wealth,go:()=>{show('wealth');setTimeout(()=>wealthDialog(),60)},detail:'Kontostände zum Monatsende – Depot und Trade-Republic-Cash schlägt die App vor'}})(),
+    // 2.53: Trade-Republic-Export (CSV) – liefert Cash, Käufe, Sparplan und Rendite; nur wer ihn schon einmal eingelesen hat
+    ...(S.trx&&S.trx.rows&&S.trx.rows.length?[{k:'trx',label:'Trade-Republic-Export eingelesen',auto:(S.trx.at||'')>=nx+'-01',man:!!C.trx,go:()=>show('import'),
+      detail:`Trade-Republic-App: Profil → Kontoauszüge → Transaktionsexport, dann hier öffnen – zuletzt ${S.trx.at?new Date(S.trx.at).toLocaleDateString('de-DE'):'–'}`}]:[]),
     {k:'interest',label:'Zinsen eingetragen',auto:(S.months[nx]||{}).interest!=null,man:!!C.interest,mark:'keine Zinsen',
       go:()=>{CUR_M=nx;S.months[nx]=S.months[nx]||{salary:null,extra:0,interest:null,note:''};show('month');const f=$('#mInfoForm');if(f.hidden)$('#mInfoEdit').click();setTimeout(()=>$('#mInt').focus(),50)},
       detail:`Zinserträge für ${ymLong(nx)}`},
@@ -6080,6 +6083,7 @@ applyPalette(curPalette());
   let lastTap=0;const menuClose=()=>{const m=document.querySelector('.theme-menu');if(m&&!m.hidden)b0.onclick&&b0.onclick()};const b0=$('#appIcon');}
 
 const NEWS = [
+  ['2.53','Monatsabschluss: Trade-Republic-Export','Im Monatsabschluss steht jetzt auch „Trade-Republic-Export eingelesen“. Er hakt sich selbst ab, sobald du nach Monatsende die CSV aus der Trade-Republic-App eingelesen hast – daraus kommen Cash, Käufe, Sparplan und Rendite.'],
   ['2.52','Vermögensstand automatisch','Zum Monatsende legt die App den Vermögensstand jetzt selbst an: Girokonto aus dem letzten Kontoauszug, Trade Republic aus den abgerufenen Kursen und dem Buchungs-Export, die übrigen Konten vom Vormonat. Nur wenn etwas fehlt (z. B. Kurse zu alt), steht im Monatsabschluss noch ein Hinweis.'],
   ['2.51','Zählerstände: Stand am 1.','Beim Kilometer- und Stromzähler steht jetzt klar, was du einträgst: den Stand am 1. des Folgemonats (z. B. „Stand am 1. Januar 2027“) für den Verbrauch im gewählten Monat. Ein neuer Eintrag schlägt den nächsten fehlenden Monat vor.'],
   ['2.50','„Nach Updates suchen“ nicht mehr fett','Im Menü „Farbgestaltung“ steht „Nach Updates suchen“ jetzt in normaler Schrift – wie im Classroom-Manager.'],
